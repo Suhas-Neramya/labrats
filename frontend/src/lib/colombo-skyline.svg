@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 234" fill="none">
+  <defs>
+    <pattern id="windows" width="8" height="7" patternUnits="userSpaceOnUse">
+      <path d="M2 2h4v2H2z" fill="#59616a" opacity=".42"/>
+    </pattern>
+    <pattern id="glass" width="9" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 .5h9M.5 0v6" stroke="#59616a" stroke-width=".65" opacity=".5"/>
+    </pattern>
+    <linearGradient id="ground">
+      <stop stop-color="#59616a" stop-opacity="0"/>
+      <stop offset=".12" stop-color="#59616a"/>
+      <stop offset=".96" stop-color="#59616a"/>
+      <stop offset="1" stop-color="#59616a" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <g stroke="#59616a" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Old Colombo lighthouse and low Fort buildings -->
+    <path d="M64 224v-67h23v67m-26-67h29l-4-6H65zm6-6v-12h17v12m-20-12 11-8 12 8m-12-8v-5m-6 98v-11a6 6 0 0 1 12 0v11"/>
+    <circle cx="75.5" cy="170" r="5"/>
+    <path d="M75.5 167v3l2 1m-13 13h22m-22 5h22m-21 12h20M38 224v-16h26m23 16v-31h20l14-10 14 10h33v31m-73-23h64m-60 23v-14m11 14v-14m11 14v-14m11 14v-14m11 14v-14m11 14v-14"/>
+    <path d="M171 224v-72l25-13h34v85z" fill="url(#windows)"/>
+    <path d="M196 139v85m-25-62 25-13h34m-59 8 25-13h34"/>
+
+    <!-- Lotus Tower -->
+    <path d="M260 224v-6h35v6m-29-6v-5h23v5m-16-5 2-117m7 117-2-117m-13 0h21m-23-4h25"/>
+    <path d="M268 92c-2-9-11-17-11-28 0-12 10-21 21-27 10 6 20 15 20 27 0 11-9 19-11 28z"/>
+    <path d="M278 37V8m0 10h3m-3 12h2m-5 9V26m6 13V26M261 54h33m-37 10h41m-36 12h31m-27 9h24M278 38c-16 19-14 31-5 54m5-54c16 19 14 31 5 54m-5-52v51m-10-43 25 29m-5-29-25 29"/>
+
+    <!-- World Trade Center twin towers and connecting podium -->
+    <path d="M321 214V98h43v116zm53 0V98h43v116z" fill="url(#glass)"/>
+    <path d="M318 98h49v-5h-49zm53 0h49v-5h-49zm-45-5v-4h33v4m20 0v-4h33v4m-69 5v115m53-115v115m-32-68h10m-10 4h10M310 224v-10h119v10m-111-5h103"/>
+
+    <!-- Curved midrise and stepped high rises -->
+    <path d="M449 224v-76q24-11 48 0v76zM526 224v-59h23v59m31 0V130h14v-15h15v-16h17v-15h31v140zM676 224V113h40v111z" fill="url(#windows)"/>
+    <path d="M453 146v-5q20-9 40 0v5m-20-7v85m-24-64q24-9 48 0m-48 29q24-9 48 0m-48 26q24-9 48 0m-19 9h100m37-138v138m-14-109h22m-41 33h54m-77 41h77m27-76v-6h29v6m-24 11h20m-10-11v111"/>
+    <path d="M507 224v-18h53v18m-31-18v-29h11v29m185 18v-28l15-9h17v37m-32-18h32m-29 9h29"/>
+
+    <!-- Colombo Town Hall -->
+    <path d="M771 224v-27h53v-9h76v9h56v27m-187-27h57m72 0h59m-136-9 41-17 41 17m-39-13 25 10h-50zm-25-1v-12q3-18 23-23 20 5 23 23v12m-39-11q4-16 16-24 12 8 16 24m-16-24v-11m-5 11v-7h10v7m-30 24h50m-52 5h54m-66 27h80m-73 29v-29m12 29v-29m12 29v-29m12 29v-29m12 29v-29m12 29v-29"/>
+    <path d="M778 224v-20h39v20m90 0v-20h42v20m-162 0v-13m10 13v-13m10 13v-13m108 13v-13m9 13v-13m9 13v-13m9 13v-13"/>
+  </g>
+  <path d="M0 224.5h1000m-953 5h930" stroke="url(#ground)" stroke-width="1.25"/>
+</svg>

@@ -52,6 +52,10 @@
   let historyInitialized = false;
   let verificationRequestId = 0;
   let feed: HTMLDivElement;
+  let composer = $state<HTMLFormElement>();
+  const hasChat = $derived(messages.length > 0 || !!lookup || doenetsContent.length > 0);
+  let previousChatLayout: boolean | undefined;
+  let composerMotion: Animation | undefined;
   let activeRequest: AbortController | undefined;
   let activeServiceRequest: AbortController | undefined;
   let lookupRequest: AbortController | undefined;
@@ -61,6 +65,34 @@
   let pollWake: (() => void) | undefined;
 
   const suggestions = ['How can I check A/L results?', 'What do I need to look up O/L results?', 'Check Grade 5 Scholarship results'];
+
+  $effect.pre(() => {
+    const changed = previousChatLayout !== undefined && previousChatLayout !== hasChat;
+    previousChatLayout = hasChat;
+    const form = composer;
+    if (!changed || !form) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      composerMotion?.cancel();
+      return;
+    }
+
+    const before = form.getBoundingClientRect();
+    let superseded = false;
+    void tick().then(() => {
+      if (superseded) return;
+      composerMotion?.cancel();
+      const after = form.getBoundingClientRect();
+      const x = before.left - after.left;
+      const y = before.top - after.top;
+      if (x || y) {
+        composerMotion = form.animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], {
+          duration: 380,
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+        });
+      }
+    });
+    return () => { superseded = true; };
+  });
 
   onMount(() => {
     themePreference = document.documentElement.dataset.themePreference ?? 'system';
@@ -515,10 +547,14 @@
 
 <svelte:head><title>Gov AI · Examination results</title><meta name="description" content="Chat with Gov AI about Sri Lankan examination results." /></svelte:head>
 
+{#snippet wordmark()}
+  <span class="brand-gov" aria-hidden="true">GOV</span><span class="brand-ai" aria-hidden="true"><span class="brand-flipped-a">V</span>I</span>
+{/snippet}
+
 <main class="app-shell">
   {#if historyOpen}<button class="sidebar-backdrop" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}></button>{/if}
   <aside class="sidebar" class:collapsed={sidebarCollapsed} class:open={historyOpen} aria-label={t('Recent')}>
-    <div class="sidebar-heading"><button class="sidebar-toggle icon-button" type="button" aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')} aria-expanded={!sidebarCollapsed} onclick={() => { sidebarCollapsed = !sidebarCollapsed; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg></button><a class="brand" href="/" aria-label={t('GOVAI home')}>GOV<span class="brand-ai">AI</span></a><button class="mobile-menu icon-button" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+    <div class="sidebar-heading"><button class="sidebar-toggle icon-button" type="button" aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')} aria-expanded={!sidebarCollapsed} onclick={() => { sidebarCollapsed = !sidebarCollapsed; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg></button><a class="brand" href="/" aria-label={t('GOVAI home')}>{@render wordmark()}</a><button class="mobile-menu icon-button" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
     <button class="new-chat" aria-label={t('New chat')} title={t('New chat')} onclick={newChat}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M5 19l4-1L20 7a2.1 2.1 0 0 0-3-3L6 15l-1 4Z" /></svg><span>{t('New chat')}</span></button>
     <div class="sidebar-actions"><button class="sidebar-action" aria-label={t('Protected credentials')} title={t('Protected credentials')} onclick={() => { sidebarCollapsed = false; protectedSettingsOpen = !protectedSettingsOpen; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg><span>{t('Protected credentials')}</span></button></div>
     {#if protectedSettingsOpen}<Credentials language={language} />{/if}
@@ -532,14 +568,26 @@
         </div>
       {/each}
     </nav>
-    <label class="language-picker"><span>{t('Language')}</span><select aria-label={t('Language')} value={language} onchange={changeLanguage}><option value="en">{t('English')}</option><option value="si">{t('Sinhala')}</option><option value="ta">{t('Tamil')}</option></select></label>
+    <div class="language-picker">
+      <svg class="language-globe" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" />
+      </svg>
+      <select aria-label={t('Language')} title={t('Language')} value={language} onchange={changeLanguage}>
+        <option value="en" lang="en">English</option>
+        <option value="si" lang="si">සිංහල</option>
+        <option value="ta" lang="ta">தமிழ்</option>
+      </select>
+      <svg class="language-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5" /></svg>
+    </div>
     <div class="sidebar-footer"><span class="device-dot" aria-hidden="true"></span><span>{t('Saved to your private session')}</span></div>
   </aside>
-  <div class="workspace" class:has-chat={messages.length > 0 || !!lookup || doenetsContent.length > 0}>
-    <header class="topbar"><button class="mobile-menu icon-button" aria-label={t('Open chat history')} aria-expanded={historyOpen} onclick={() => { historyOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><span class="mobile-brand">GOV<span class="brand-ai">AI</span></span><button class="theme-toggle" type="button" aria-label={darkTheme ? t('Switch to light theme') : t('Switch to dark theme')} title={t('Toggle color theme')} onclick={() => changeTheme(darkTheme ? 'light' : 'dark')}>
+  <div class="workspace" class:has-chat={hasChat}>
+    <header class="topbar"><button class="mobile-menu icon-button" aria-label={t('Open chat history')} aria-expanded={historyOpen} onclick={() => { historyOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><span class="mobile-brand" role="img" aria-label={t('GOVAI home')}>{@render wordmark()}</span><button class="theme-toggle" type="button" aria-label={darkTheme ? t('Switch to light theme') : t('Switch to dark theme')} title={t('Toggle color theme')} onclick={() => changeTheme(darkTheme ? 'light' : 'dark')}>
       {#if darkTheme}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.2A8.5 8.5 0 0 1 10.8 3.5a8.5 8.5 0 1 0 9.7 9.7Z" /></svg>{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>{/if}
     </button></header>
-  <section class="chat-column" class:is-empty={messages.length === 0 && !lookup && doenetsContent.length === 0} aria-label={t('Examination results assistant')}>
+    <div class="colombo-skyline skyline-left" aria-hidden="true"></div>
+    <div class="colombo-skyline skyline-right" aria-hidden="true"></div>
+  <section class="chat-column" class:is-empty={!hasChat} aria-label={t('Examination results assistant')}>
     <div class="chat-scroll" bind:this={feed}>
       {#if serviceBusy && !a2uiMessages.length}<div class="thinking" role="status"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">{t('Loading government services…')}</span></div>{/if}
       {#if messages.length === 0}
@@ -601,7 +649,7 @@
     <div class="composer-area">
       {#if cacheError || serverError}<p class="cache-notice" role="status">{cacheError || serverError}</p>{/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
-      <form class="composer" class:is-busy={busy} onsubmit={submit}>
+      <form class="composer" bind:this={composer} class:is-busy={busy} onsubmit={submit}>
         <label class="attach-button" title={t('Upload a document; PDFs and images are sent to AI for extraction')}><span aria-hidden="true">＋</span><span class="sr-only">{t('Upload a document; PDFs and images are sent to AI for extraction')}</span><input type="file" accept="text/plain,application/pdf,image/png,image/jpeg,image/webp" multiple onchange={handleUpload} /></label>
         <label class="sr-only" for="message">{t('Your message')}</label><textarea id="message" bind:value={input} maxlength="8000" rows="1" placeholder={t('Ask GOVAI')} disabled={busy} onkeydown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); void send(); } }}></textarea>
         <button class="send-button" disabled={busy || !input.trim()} type="submit" aria-label={t('Send message')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15" /></svg></button>
