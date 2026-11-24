@@ -1,33 +1,49 @@
 # Architecture
 
-The supplied architecture diagram remains the longer-term direction. This version implements a chat UI, one ADK agent, one MCP tool server, and a native examination lookup service. A browser worker remains optional.
+GOVAI implements the supplied layers as a local development application. Examinations are the connected government service. Inland Revenue, Police, and Registrar entries support discovery and planning only; no authenticated transaction is simulated.
 
 ```mermaid
 flowchart TD
-  User[Citizen] --> UI[Svelte chat]
-  UI --> API[Go HTTP API]
-  API --> ADK[ADK agent]
-  ADK --> Provider[Configured AI provider]
-  ADK -->|SDK in-memory transport| MCP[MCP exam tools]
-  External[Local MCP client] -->|Streamable HTTP /mcp| MCP
-  MCP --> Native[Go native lookup sessions]
-  UI -->|Human completes native hCaptcha| Captcha[hCaptcha widget]
-  Captcha -->|Response token to UI only| UI
-  UI -->|Token via /api/lookups/id/captcha| API
-  API --> Native
-  Native -->|Fixed official request| Official[Official results endpoint]
-  Official -->|Matching candidate and year| Native
-  Native -->|Structured result card| UI
-  MCP -. Browser mode .-> Worker[Optional Playwright worker]
-
+  User[Citizen] --> UI[Svelte chat and validated A2UI forms]
+  UI --> API[Go API and owner session]
+  API --> ADK[ADK agent and configured AI provider]
+  ADK --> MCP[MCP service discovery and task planning]
+  MCP --> Router[Government service router]
+  Router --> Exams[Native exam API adapter]
+  Router -. Optional browser mode .-> Browser[Playwright adapter]
+  UI -->|Human CAPTCHA response| Exams
+  Exams --> Official[Official results endpoint]
+  API --> Docs[Document extraction]
+  Docs --> Data[SQLite and private document files]
+  API --> Data
+  UI -->|Protected fields directly| Vault[Local encrypted credential vault]
+  Vault -->|Trusted connector callback only| Router
 ```
 
-Native mode uses no browser worker. It keeps a bounded, expiring lookup record in Go, sends the human-completed token directly to the official endpoint, and validates the result before displaying it. Tokens are never sent through MCP/AI or stored in chat history. Process-local lookup state needs shared storage or session routing before scaling across Go replicas.
+## Protected input boundary
 
-In optional browser mode, the browser worker uses a separate browser context for each lookup and keeps the official page alive during verification. Only UI requests receive screenshot data. The model receives tool status and structured results, not repeated browser screenshots. A normal model conversation still has token costs; deterministic browser execution and UI polling do not invoke a model.
+The vault is an application boundary, not a required cloud product. Username/password inputs remain in the protected component, go directly to `/api/credentials`, and are cleared after a successful save. Responses and lists contain only credential ID, service ID, label, and creation time. AES-GCM ciphertext is stored in SQLite; the local key file is private to the application. The trusted connector API can decrypt inside a callback. No HTTP endpoint or model tool reads plaintext credentials, and no government login connector currently consumes them.
 
-WebMCP tools on the Svelte page are independent from the official site's implementation. The normal MCP server is our own reusable adapter and does not require doenets.lk to provide native WebMCP.
+Examination form index numbers go directly to `/api/lookups`; the form data is not echoed into synthetic chat or saved A2UI data. Human CAPTCHA tokens go directly to the lookup endpoint and never pass through MCP or the AI. Arbitrary sensitive material pasted into ordinary chat or uploaded documents is not automatically detected or protected from the selected AI provider. PDFs/images are sent for AI extraction at upload; selected extracted document text is sent with chat.
 
-The worker's selectors, CAPTCHA viewport, and result parser must be checked against the actual portal before claiming reliable live retrieval. Fixture success is not proof that a genuine examination lookup works. Do not synthesize results when the portal changes or verification fails.
+## Data and ownership
 
-Conversation histories and the latest result card are persisted in localStorage on the user’s browser. Screenshots are not saved. Request-local ADK sessions and expiring browser contexts remain on the backend; restoring a saved conversation resumes a pending lookup only while its browser session is still alive. Before public deployment, add authentication and bind lookup access to the authenticated user rather than relying only on unguessable IDs. Add storage, document extraction, a credential vault, and additional service adapters only as those workflows are implemented.
+`DATA_DIR` defaults to `.govai-data` and contains SQLite, document files, and `vault.key`. Keep this directory private and back up the key with the database. Losing the key makes saved credentials unreadable. Do not commit it. Chats are persisted on the server with a localStorage backup; newer local edits win during synchronization. Browser results/history can contain personal candidate information.
+
+An anonymous HttpOnly SameSite cookie establishes an owner. Chats, documents, credentials, and HTTP lookup access are scoped to that owner. This is local browser isolation, not account authentication or cross-device identity. Clearing cookies loses access to that owner's server records. Pending lookup state and its ownership map remain process-local and expire after ten minutes; a restart invalidates pending lookups. Multiple replicas need shared state or session routing.
+
+## Integration limits
+
+The Svelte WebMCP enhancement is independent of the official site's support. The Go MCP server exposes reusable tools and ADK consumes them using the SDK's in-memory transport. Service plans identify required inputs and adapter availability; they do not claim unavailable integrations work. Dynamic forms accept only the implemented A2UI Basic catalog subset and allowlisted actions, with no arbitrary HTML, scripts, or secret values in model state.
+
+Native retrieval uses no browser worker. The human completes the native hCaptcha widget, then Go calls a fixed official endpoint and validates the matching candidate/year. Optional browser mode forwards human interaction to a clipped challenge. Neither CAPTCHA mode adds model calls for submission or result-card rendering. Fixture tests do not establish live CAPTCHA compatibility or production reliability.
+
+Before public deployment, add authenticated users, HTTPS, quotas, retention controls, an external key-management strategy, and validated service-specific connectors. Local encrypted storage is not a production cloud vault.
+
+## DoENETS WebMCP service layer
+
+GOVAI registers browser-facing tools for section discovery, public-content retrieval, and opening the protected examination form when `navigator.modelContext` is available. The tools belong to GOVAI; they do not modify the official Department website. Public content is fetched by a bounded Go adapter from fixed official sources, then displayed as escaped text in chat with official resource links. Candidate identifiers, credentials, and CAPTCHA tokens stay in the existing protected flows.
+
+The ordinary service panel calls the same HTTP adapter, so public content remains available without WebMCP browser support. The built-in server-side ADK agent uses equivalent MCP tools; it does not access the browser's WebMCP registry directly. Authenticated applications, complaints, certificate ordering, payments, and unverified result workflows are not executed by the public-content adapter. Retrieved public cards are temporary view state and are not copied into stored conversations.
+
+Service discovery controls are generated by the backend as an A2UI Basic catalog surface. The shared renderer accepts only the examination and service-browser binding/action profiles; there is no separate hardcoded DoENETS service form. Opening Government services or the WebMCP `show_doenets_services` tool displays the same in-chat surface.

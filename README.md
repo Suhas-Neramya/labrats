@@ -33,7 +33,7 @@ Open **http://127.0.0.1:5173**. The frontend proxies `/api` to Go on `127.0.0.1:
 
 The screen contains the conversation, message composer, and new-chat action. Lookup status, human verification, and real result cards appear within the conversation. There is no government-site tab in the UI.
 
-For an explicit lookup, the agent collects the exam, year, and index number, then calls `start_exam_lookup` over MCP. The server returns the lookup card immediately after a successful tool call, without asking the model to generate a follow-up response. The lookup response includes the official public hCaptcha sitekey. A native widget renders directly in the chat, and the user completes it there. Its response token is sent only to `POST /api/lookups/{id}/captcha`. Go submits the index and token to the fixed official results endpoint, validates the returned candidate and year, and returns a result card. No hCaptcha account secret is needed on our server because the official endpoint performs verification.
+For a protected lookup, request the examination form from the service panel or agent. The form submits exam, year, and index directly to Go without putting the index into chat. The MCP `start_exam_lookup` tool remains available for explicit tool clients; values entered in ordinary chat are visible to the selected AI provider. The server returns the lookup card immediately after a successful tool call, without asking the model to generate a follow-up response. The lookup response includes the official public hCaptcha sitekey. A native widget renders directly in the chat, and the user completes it there. Its response token is sent only to `POST /api/lookups/{id}/captcha`. Go submits the index and token to the fixed official results endpoint, validates the returned candidate and year, and returns a result card. No hCaptcha account secret is needed on our server because the official endpoint performs verification.
 
 Tokens never go into AI messages, saved chat history, or application logs. Expired/rejected verification resets the native widget and allows a fresh challenge on the same lookup. HTTP 429 and 5xx responses are shown as service failures, with their status, instead of being assumed to be CAPTCHA errors. Other HTTP refusals stop the lookup with a clear message. Widget network/expiry errors offer a local retry without sending another results request. Expired lookup sessions stop verification and request a new lookup. Duplicate submissions are rejected while a request is running or after completion. Results are displayed only when the returned year and index match the request. The official endpoint serves published results and may not provide the historical year requested; a mismatch is reported rather than showing a different year's grades.
 
@@ -54,7 +54,10 @@ Available tools:
 | `list_exam_services` | Supported exam categories; not a live publication list |
 | `get_exam_service` | Instructions for an exam |
 | `start_exam_lookup` | Start the configured native/browser workflow with `exam`, `year`, and `indexNumber` |
-| `get_exam_lookup` | Read status/result using the returned capability `id` |
+| `get_exam_lookup` | Read lookup state using the returned capability `id` |
+| `discover_government_services` | Discover services and adapter availability |
+| `plan_service_task` | Get a deterministic plan and required inputs |
+| `get_service_form` | Request the validated examination A2UI surface |
 
 ADK consumes this same MCP server using the official Go SDK's in-memory transport. Its tool definitions and handlers are not duplicated as separate function tools. Browser WebMCP registration is retained as an optional progressive enhancement; native WebMCP support on doenets.lk is not assumed.
 
@@ -65,7 +68,14 @@ Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk),
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/health` | Configured provider mode; not a provider connectivity check |
-| `POST /api/chat` | Alternating `messages` containing only `role` and `content`; returns `message`, `mode`, optional `lookupId` |
+| `POST /api/chat` | Alternating `messages` and optional selected `documentIds`; returns `message`, `mode`, optional `lookupId` and `a2ui` |
+| `GET /api/services` | Service discovery and adapter availability |
+| `GET /api/services/{id}/plan` | Task planning |
+| `POST /api/services/{id}/form` | Examination A2UI form |
+| `GET/PUT/DELETE /api/chats[/id]` | Owner-scoped history |
+| `GET/POST /api/documents`, `GET/DELETE /api/documents/{id}` | Private documents and extraction |
+| `GET /api/documents/{id}/content` | Original document download |
+| `GET/POST /api/credentials`, `DELETE /api/credentials/{id}` | Protected credentials; metadata responses only |
 | `GET /api/services/exams` | Supported exam categories |
 | `GET /api/services/exams/{exam}` | Instructions |
 | `POST /api/lookups` | Start with `{exam,year,indexNumber}` |
@@ -75,7 +85,7 @@ Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk),
 | `POST /api/lookups/{id}/input` | Human `{type:"click",x,y,viewportId}`, `{type:"key",key}`, or `{type:"text",text}` input |
 | `DELETE /api/lookups/{id}` | Release the lookup and optional browser session |
 
-Chat accepts up to 21 alternating messages ending with a user message, 8,000 bytes per message, and a 64 KiB request body. The frontend sends the latest ten exchanges and current question. Conversations and their latest lookup/result card are saved in browser localStorage. Use the Chats menu to reopen or delete a conversation. New chat preserves the previous conversation. Verification images are kept in memory only; reopening an active lookup fetches a fresh image. Pending lookups still expire after ten minutes or a backend/worker restart; saving a chat does not extend their lifetime. Browser storage can contain candidate identifiers and results, so use chat deletion on shared devices. Storage failures are shown in the UI without silently replacing unreadable history.
+Chat accepts up to 21 alternating messages ending with a user message, 8,000 bytes per message, and a 64 KiB request body. The frontend sends the latest ten exchanges and current question. Conversations and their latest lookup/result card are saved in owner-scoped SQLite storage with a browser localStorage backup. Use the Chats menu to reopen or delete a conversation. New chat preserves the previous conversation. Verification images are kept in memory only; reopening an active lookup fetches a fresh image. Pending lookups still expire after ten minutes or a backend/worker restart; saving a chat does not extend their lifetime. Browser storage can contain candidate identifiers and results, so use chat deletion on shared devices. Storage failures are shown in the UI without silently replacing unreadable history.
 
 ## Checks and build
 
@@ -88,6 +98,18 @@ The optional browser adapter dependencies and Chromium must be installed to run 
 
 ## Data and deployment
 
-This is a loopback-only development prototype, with no user accounts or database. Lookup IDs are bearer capabilities: treat them as private. Chat identifiers are sent to the selected AI provider; the index number is also submitted to the official examination service. Do not send passwords, NICs, or one-time codes. No application chat-content or API-key logging is intended.
+This is a loopback-only development prototype with anonymous browser ownership, not user accounts. `DATA_DIR` defaults to the ignored `.govai-data` directory and contains SQLite, private uploaded documents, and an application-managed encrypted credential vault. Back up the database and `vault.key` together and keep both private. HTTP lookups are bound to the browser session that started them; external MCP lookup IDs remain private capabilities. No application chat-content or API-key logging is intended.
 
-Public deployment needs authentication, user-owned lookup access, quotas, HTTPS, and an agreed data-retention policy. Document extraction, saved credentials, A2UI, and additional government services remain outside this version. See [docs/architecture.md](docs/architecture.md).
+Protected credentials go directly to the vault endpoint, never into chat or agent context. Only metadata is returned; there is no plaintext read endpoint or model tool. Arbitrary secrets pasted in ordinary chat/documents are not automatically filtered. PDF/image upload invokes the configured AI for extraction; selected extracted text is included in chat. Public deployment needs authentication, quotas, HTTPS, retention controls, and production key management. Examination retrieval is connected; other government services expose planning guidance only. See [docs/architecture.md](docs/architecture.md).
+
+## DoENETS public information and WebMCP
+
+Open **Government services** to load a server-generated A2UI form inside chat. The shared renderer uses its section choices, search field, language choices, and allowlisted action to retrieve public information or open the protected examination form. In a compatible browser, GOVAI also registers `list_doenets_sections`, `read_doenets_content`, `show_doenets_services`, and `show_exam_lookup_form` alongside its exam tools. WebMCP is optional; the ordinary controls use the same backend routes:
+
+- `GET /api/doenets/form` (A2UI service browser)
+- `GET /api/doenets/sections`
+- `GET /api/doenets/content?section=news&language=en&limit=20&query=`
+
+The section catalog identifies public retrieval, protected candidate lookup, and external-only workflows. It does not imply every transaction on the official website can be completed by GOVAI. The public adapter never accepts arbitrary URLs or performs official-site submissions. The built-in ADK agent uses equivalent regular MCP tools; browser agents use GOVAI's WebMCP registry.
+
+Official resource links in assistant messages and public-service results also display file cards with filename, format, and Download. PDF cards offer an on-demand inline preview with a download fallback. Files are relayed through `GET /api/doenets/file?url=...` (`download=1` for attachments), restricted to official `/images/resources/` paths. The relay allows PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX, caps transfers at 20 MiB and eight seconds, and serves only verified PDFs inline. Preview bytes are never added to model context or saved chat history. Embedded PDF rendering requires browser support.
