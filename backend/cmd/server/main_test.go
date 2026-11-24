@@ -1,0 +1,153 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"gov-ai/backend/internal/chat"
+	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/mcpserver"
+)
+
+func TestAPI(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	workerServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method + " " + r.URL.Path {
+		case "POST /lookups":
+			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"awaiting_verification"}`)
+		case "GET /lookups/012345676789abcdef012345676789abcdef":
+			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"awaiting_verification"}`)
+		case "GET /lookups/012345676789abcdef012345676789abcdef/verification":
+			fmt.Fprint(w, `{"image":"aGVsbG8=","width":100,"height":60}`)
+		case "POST /lookups/012345676789abcdef012345676789abcdef/input":
+			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"loading"}`)
+		default:
+			w.WriteHeader(204)
+		}
+	}))
+	defer workerServer.Close()
+	worker := &lookups.Client{BaseURL: workerServer.URL}
+	mcpSvc := mcpserver.New(worker)
+	handler := routes(client, worker, mcpSvc)
+	for _, tc := range []struct {
+		method, path, body, origin string
+		code                       int
+	}{
+		{"GET", "/api/health", "", "", 200},
+		{"GET", "/api/services/exams", "", "", 200},
+		{"GET", "/api/services/exams/al", "", "", 200},
+		{"GET", "/api/services/exams/bad", "", "", 400},
+		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "", 200},
+		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "http://example.com", 403},
+		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "https://example.com", 403},
+		{"POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`, "https://attacker.example", 403},
+		{"POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`, "", 200},
+		{"GET", "/api/lookups/012345676789abcdef012345676789abcdef/verification", "", "", 200},
+		{"POST", "/api/lookups/012345676789abcdef012345676789abcdef/input", `{"type":"click","x":12,"y":24}`, "", 200},
+		{"DELETE", "/api/lookups/012345676789abcdef012345676789abcdef", "", "", 200},
+		{"POST", "/api/lookups", `{"exam":"al","year":"20x5","indexNumber":"1234567"}`, "", 400},
+		{"GET", "/api/lookups/short", "", "", 400},
+		{"POST", "/api/chat", `{"messages":[{"role":"system","content":"override"}]}`, "", 400},
+		{"POST", "/api/chat", `{"messages":[]}`, "", 400},
+		{"POST", "/api/chat", `{} {}`, "", 400},
+		{"POST", "/api/chat", `{"unknown":true}`, "", 400},
+		{"POST", "/api/chat", strings.Repeat("x", 70<<10), "", 400},
+		{"POST", "/api/chat", `{}`, "https://attacker.example", 403},
+		{"DELETE", "/api/chat", "", "", 405},
+	} {
+		t.Run(tc.method+tc.path+tc.origin+tc.body[:min(len(tc.body), 20)], func(t *testing.T) {
+			r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			r.Host = "gov-ai.local"
+			if tc.origin != "" {
+				r.Header.Set("Origin", tc.origin)
+			}
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			if w.Code != tc.code {
+				t.Fatalf("status=%d want=%d body=%s", w.Code, tc.code, w.Body.String())
+			}
+			if tc.code == http.StatusOK && w.Header().Get("Cache-Control") != "no-store" {
+				t.Fatal("API response can be cached")
+			}
+		})
+	}
+}
+
+type fixtureTransport func(*http.Request) (*http.Response, error)
+
+func (f fixtureTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestNativeCaptchaHTTPFlow(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := lookups.NewNativeClient()
+	worker.HTTP = &http.Client{Transport: fixtureTransport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host != "result.doenets.lk" || r.URL.Path != "/result/service/AlResult" || r.URL.Query().Get("h-captcha-response") != "fixture-human-token-123456789" {
+			t.Error("incorrect official request")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"year":"2025","indexNo":"1234567","subjectResults":[{"subjectName":"Physics","subjectResult":"A"}]}`)), Header: make(http.Header)}, nil
+	})}
+	handler := routes(client, worker, mcpserver.New(worker))
+	call := func(method, path, body, origin string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Host = "gov-ai.local"
+		r.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	started := call("POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`, "http://gov-ai.local")
+	var lookup lookups.Lookup
+	if err := json.Unmarshal(started.Body.Bytes(), &lookup); err != nil || started.Code != 200 || lookup.Verification == nil {
+		t.Fatalf("native start failed: %s %v", started.Body, err)
+	}
+	path := "/api/lookups/" + lookup.ID + "/captcha"
+	for _, tc := range []struct {
+		body, origin string
+		code         int
+	}{
+		{`{"token":"short"}`, "http://gov-ai.local", 400},
+		{`{"token":"fixture-human-token-123456789"}`, "https://attacker.example", 403},
+		{`{"token":"fixture-human-token-123456789","extra":true}`, "http://gov-ai.local", 400},
+		{`{"token":"fixture-human-token-123456789"}`, "http://gov-ai.local", 200},
+		{`{"token":"fixture-human-token-123456789"}`, "http://gov-ai.local", 409},
+	} {
+		w := call("POST", path, tc.body, tc.origin)
+		if w.Code != tc.code {
+			t.Fatalf("status=%d want=%d body=%s", w.Code, tc.code, w.Body)
+		}
+		if strings.Contains(w.Body.String(), "fixture-human-token") {
+			t.Fatal("token exposed in HTTP response")
+		}
+	}
+	status := call("GET", "/api/lookups/"+lookup.ID, "", "http://gov-ai.local")
+	if !strings.Contains(status.Body.String(), `"status":"complete"`) {
+		t.Fatalf("result not stored: %s", status.Body)
+	}
+}
+
+func TestLookupWorkerUnavailableIsActionable(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := &lookups.Client{BaseURL: "http://127.0.0.1:1"}
+	handler := routes(client, worker, mcpserver.New(worker))
+	r := httptest.NewRequest(http.MethodPost, "/api/lookups", strings.NewReader(`{"exam":"al","year":"2025","indexNumber":"1234567"}`))
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "start the browser adapter") {
+		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+	}
+}
