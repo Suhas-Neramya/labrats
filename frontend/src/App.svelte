@@ -64,6 +64,7 @@
   let pollEpoch = 0;
   let pollWake: (() => void) | undefined;
 
+  const wordmarkImage = new URL('./lib/govai-wordmark-flat.png', import.meta.url).href;
   const suggestions = ['How can I check A/L results?', 'What do I need to look up O/L results?', 'Check Grade 5 Scholarship results'];
 
   $effect.pre(() => {
@@ -76,16 +77,14 @@
       return;
     }
 
-    const before = form.getBoundingClientRect();
+    const beforeTop = form.getBoundingClientRect().top;
     let superseded = false;
     void tick().then(() => {
       if (superseded) return;
       composerMotion?.cancel();
-      const after = form.getBoundingClientRect();
-      const x = before.left - after.left;
-      const y = before.top - after.top;
-      if (x || y) {
-        composerMotion = form.animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], {
+      const y = beforeTop - form.getBoundingClientRect().top;
+      if (y) {
+        composerMotion = form.animate([{ translate: `0 ${y}px` }, { translate: '0 0' }], {
           duration: 380,
           easing: 'cubic-bezier(.22, 1, .36, 1)',
         });
@@ -548,7 +547,10 @@
 <svelte:head><title>Gov AI · Examination results</title><meta name="description" content="Chat with Gov AI about Sri Lankan examination results." /></svelte:head>
 
 {#snippet wordmark()}
-  <span class="brand-gov" aria-hidden="true">GOV</span><span class="brand-ai" aria-hidden="true"><span class="brand-flipped-a">V</span>I</span>
+  <span class="wordmark-art" aria-hidden="true">
+    <img src={wordmarkImage} alt="" width="2172" height="724" />
+    <img class="wordmark-white-ink" src={wordmarkImage} alt="" width="2172" height="724" />
+  </span>
 {/snippet}
 
 <main class="app-shell">
@@ -598,7 +600,9 @@
           {#each messages as message}
             {@const files = message.role === 'assistant' ? extractResourceFiles(message.content) : []}
             <article class:user-message={message.role === 'user'} class="message">
-              <span class="message-avatar" aria-hidden="true">{message.role === 'user' ? t('You') : '✳'}</span>
+              {#if message.role === 'assistant'}
+                <span class="message-avatar" aria-hidden="true"><img src={wordmarkImage} alt="" /></span>
+              {/if}
       <div>
                 <span class="message-label">{message.role === 'user' ? t('You') : 'Gov AI'}</span>
                 {#if message.role === 'assistant'}

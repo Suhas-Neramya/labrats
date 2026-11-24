@@ -1,18 +1,19 @@
 :root {
   color-scheme: light;
-  --page: #faf9fa; --surface: #fff; --surface-muted: #f1f3f4; --surface-hover: #f3f3f3;
-  --text: #202124; --text-secondary: #3c4043; --text-muted: #70757a;
-  --border: #dadce0; --border-soft: #e5e8eb; --selection: #e8f0fe; --user-bubble: #f0edef;
-  --code-bg: #eef0f3; --link: #1967d2; --accent: #1a73e8; --accent-hover: #1765cc;
-  --accent-border: #a8c7fa; --ai-blue: #4285f4; --info: #174ea6; --danger: #a12e25; --warning: #805823;
+  --page: #faf9fa; --surface: #fff; --surface-muted: #f2f2f2; --surface-hover: #f4f3f3;
+  --text: #232223; --text-secondary: #444144; --text-muted: #686568;
+  --border: #dcd8da; --border-soft: #e9e6e7; --selection: #f1e9ed; --user-bubble: #f0edef;
+  --code-bg: #f1f0f1; --link: #23615b; --accent: #81324e; --accent-hover: #6d2941; --on-accent: #fff;
+  --accent-border: #a6677b; --assistant-accent: #8a592e; --info: #285e57; --danger: #a12e25; --warning: #805823;
+  --flag-green: #00534e; --flag-orange: #ff7900; --flag-maroon: #8d153a; --flag-gold: #ffb81c;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #101010; --surface: #1f1f1f; --surface-muted: #171717; --surface-hover: #2a2a2a;
-  --text: #e3e3e3; --text-secondary: #c4c7c5; --text-muted: #aeb2b7;
-  --border: #45474a; --border-soft: #35373a; --selection: #28374d; --user-bubble: #303134;
-  --code-bg: #282a2c; --link: #8ab4f8; --accent: #8ab4f8; --accent-hover: #a8c7fa;
-  --accent-border: #5f85bd; --ai-blue: #8ab4f8; --info: #a8c7fa; --danger: #f28b82; --warning: #fdd663;
+  --page: #101010; --surface: #201f20; --surface-muted: #181718; --surface-hover: #2b292b;
+  --text: #ebe8e9; --text-secondary: #cbc6c8; --text-muted: #b4aeb1;
+  --border: #464145; --border-soft: #363236; --selection: #352a32; --user-bubble: #302a2e;
+  --code-bg: #2a2729; --link: #93ccc1; --accent: #dda5b6; --accent-hover: #edb8c8; --on-accent: #351c27;
+  --accent-border: #ad7589; --assistant-accent: #ddb47f; --info: #a2d5cc; --danger: #f28b82; --warning: #fdd663;
 }
 :root {
   font-family: 'Manrope', Arial, sans-serif;
@@ -38,22 +39,25 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .app-shell { height: 100dvh; display: flex; }
 .sidebar { width: 304px; flex-shrink: 0; padding: 18px 10px 12px; background: var(--surface); display: flex; flex-direction: column; }
 .sidebar-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; height: 32px; margin-bottom: 18px; }
-.brand, .mobile-brand { line-height: 1; letter-spacing: -.02em; white-space: nowrap; }
-.brand { text-decoration: none; font-size: 22px; }
-.brand-gov { color: #000; font-weight: 500; }
-:root[data-theme="dark"] .brand-gov { color: #fff; }
-.brand-ai { color: var(--accent); font-weight: 800; }
-.brand-flipped-a {
-  display: inline-block;
-  transform: translateY(calc(.025em - .5px)) scaleY(-1.065);
-  vertical-align: -.05em;
+.brand, .mobile-brand { flex-shrink: 0; }
+.wordmark-art { position: relative; display: block; width: 102px; }
+.wordmark-art img { display: block; width: 100%; height: auto; }
+/* The diagonal split follows the gap between the V and the barless A. */
+:root[data-theme="dark"] .wordmark-art img:first-child, .message-avatar img {
+  clip-path: polygon(75% 0, 100% 0, 100% 100%, 60% 100%);
 }
-@supports (text-box: trim-both cap alphabetic) {
-  .brand-flipped-a {
-    text-box: trim-both cap alphabetic;
-    vertical-align: baseline;
-  }
+:root[data-theme="dark"] :is(.wordmark-art img:first-child, .message-avatar img) {
+  filter: brightness(1.24) saturate(1.06);
 }
+.wordmark-art .wordmark-white-ink {
+  display: none;
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 75% 0, 60% 100%, 0 100%);
+  filter: brightness(0) invert(1);
+}
+:root[data-theme="dark"] .wordmark-white-ink { display: block; }
+.mobile-brand .wordmark-art { width: 94px; }
 .new-chat { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; border-radius: 24px; background: var(--surface-muted); text-align: left; font-weight: 600; font-size: 14px; }
 .new-chat, .history-row, .sidebar-action, .suggestions button, .icon-button, .send-button, .a2ui-submit, .secondary-button, .composer { transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .22s ease, transform .18s ease; }
 .new-chat:hover { background: var(--surface-hover); }
@@ -106,27 +110,27 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .device-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); }
 .workspace { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; overflow: hidden; background: var(--page); }
 .workspace::before {
-  --flag-green: #00534e32;
-  --flag-orange: #ff790038;
-  --flag-maroon: #8d153a32;
-  --flag-gold: #ffb81c42;
+  --flag-green-strength: 20%;
+  --flag-orange-strength: 22%;
+  --flag-maroon-strength: 20%;
+  --flag-gold-strength: 26%;
   content: "";
   position: absolute;
   inset: auto 0 0;
   height: 25%;
   background:
-    radial-gradient(ellipse 40% 100% at 4% 100%, var(--flag-green), transparent),
-    radial-gradient(ellipse 34% 90% at 32% 100%, var(--flag-orange), transparent),
-    radial-gradient(ellipse 42% 100% at 62% 100%, var(--flag-maroon), transparent),
-    radial-gradient(ellipse 39% 95% at 98% 100%, var(--flag-gold), transparent);
+    radial-gradient(ellipse 40% 100% at 4% 100%, color-mix(in srgb, var(--flag-green) var(--flag-green-strength), transparent), transparent),
+    radial-gradient(ellipse 34% 90% at 32% 100%, color-mix(in srgb, var(--flag-orange) var(--flag-orange-strength), transparent), transparent),
+    radial-gradient(ellipse 42% 100% at 62% 100%, color-mix(in srgb, var(--flag-maroon) var(--flag-maroon-strength), transparent), transparent),
+    radial-gradient(ellipse 39% 95% at 98% 100%, color-mix(in srgb, var(--flag-gold) var(--flag-gold-strength), transparent), transparent);
   pointer-events: none;
   transition: opacity .22s ease;
 }
 :root[data-theme="dark"] .workspace::before {
-  --flag-green: #00534e27;
-  --flag-orange: #ff79001f;
-  --flag-maroon: #8d153a29;
-  --flag-gold: #ffb81c1c;
+  --flag-green-strength: 15%;
+  --flag-orange-strength: 12%;
+  --flag-maroon-strength: 16%;
+  --flag-gold-strength: 11%;
 }
 .colombo-skyline {
   position: absolute;
@@ -180,9 +184,9 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .suggestions button:hover { transform: translateX(3px); }
 .suggestions svg { width: 18px; height: 18px; }
 .composer-area { flex-shrink: 0; padding-top: 10px; }
-.composer { display: flex; align-items: center; gap: 12px; padding: 13px 16px 13px 24px; border: 1px solid var(--border-soft); border-radius: 34px; background: var(--surface); box-shadow: 0 2px 5px color-mix(in srgb, var(--text) 8%, transparent); }
+.composer { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 704px; margin-inline: auto; padding: 13px 16px; border: 1px solid var(--border-soft); border-radius: 34px; background: var(--surface); box-shadow: 0 2px 5px color-mix(in srgb, var(--text) 8%, transparent); }
 :root[data-theme="dark"] .composer { border-color: transparent; box-shadow: none; }
-.attach-button { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; color: var(--text-secondary); font-size: 24px; cursor: pointer; }
+.attach-button { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; color: var(--text-secondary); font-size: 24px; cursor: pointer; }
 .attach-button:hover { background: var(--surface-muted); }
 .attach-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .selected-documents { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 14px 0; color: var(--text-secondary); font-size: 11px; }
@@ -197,7 +201,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .composer textarea { flex: 1; min-width: 0; display: block; resize: none; field-sizing: content; height: auto; min-height: 28px; max-height: 150px; border: 0; background: none; padding: 3px 0; color: var(--text); font-size: 16px; line-height: 1.4; }
 .composer textarea::placeholder { color: var(--text-muted); }
 .composer textarea:focus { outline: none; }
-.send-button { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; padding: 7px; border: 0; border-radius: 50%; color: var(--surface); background: var(--accent); }
+.send-button { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; padding: 7px; border: 0; border-radius: 50%; color: var(--on-accent); background: var(--accent); }
 .send-button:hover { background: var(--accent-hover); }
 .send-button:disabled { background: var(--surface-muted); color: var(--text-secondary); opacity: 1; }
 .privacy-note { margin: 12px 0 0; padding: 0 12px; text-align: center; font-size: 10px; line-height: 1.6; color: var(--text-muted); }
@@ -207,11 +211,11 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .message { animation: message-in .32s ease-out both; }
 .message:not(.user-message) .markdown { animation: response-in .42s ease-out both; }
 .message>div { min-width: 0; }
-.message-avatar { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; color: var(--ai-blue); font-size: 26px; }
+.message-avatar { position: relative; flex-shrink: 0; width: 28px; height: 28px; overflow: hidden; }
+.message-avatar img { position: absolute; top: 50%; right: 0; width: 280%; height: auto; transform: translateY(-50%); }
 .message-label { display: none; }
 .message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.85; }
 .user-message { margin-left: auto; max-width: 85%; }
-.user-message .message-avatar { display: none; }
 .user-message>div { padding: 13px 20px; background: var(--user-bubble); border-radius: 22px; }
 .lookup-card { margin: 28px 0 10px 42px; padding: 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
 .doenets-card { margin: 22px 0 10px 42px; padding: 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 4%, transparent); }
@@ -235,7 +239,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .file-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .file-card-button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 18px; padding: 7px 12px; background: var(--surface); color: var(--text); font-size: 12px; text-decoration: none; cursor: pointer; }
 .file-card-button:hover { background: var(--surface-hover); }
-.file-card-download { border-color: var(--accent); background: var(--accent); color: white; }
+.file-card-download { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .file-card-download:hover { background: var(--accent-hover); }
 .file-card-preview { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--border-soft); padding-top: 10px; }
 .file-card-preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 9px; color: var(--text-secondary); font-size: 12px; }
@@ -253,7 +257,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .a2ui-control input, .a2ui-control select { width: min(100%, 360px); min-height: 42px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
 .a2ui-control input:focus-visible, .a2ui-control select:focus-visible, .a2ui-submit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .a2ui-control input:disabled, .a2ui-control select:disabled { opacity: .65; cursor: wait; }
-.a2ui-submit { min-height: 42px; border: 0; border-radius: 22px; background: var(--accent); color: white; padding: 10px 18px; width: fit-content; font: inherit; cursor: pointer; }
+.a2ui-submit { min-height: 42px; border: 0; border-radius: 22px; background: var(--accent); color: var(--on-accent); padding: 10px 18px; width: fit-content; font: inherit; cursor: pointer; }
 .a2ui-submit:hover { background: var(--accent-hover); }
 .a2ui-submit:disabled { opacity: .55; cursor: default; }
 .a2ui-error { color: var(--danger); font-size: 12px; }
@@ -269,7 +273,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .a2ui-result .a2ui-label { margin: 0; }
 .a2ui-result-saved-label { margin: 0 0 8px !important; color: var(--text-muted); font-size: 10px !important; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .lookup-heading { display: flex; gap: 12px; align-items: center; }
-.assistant-icon { color: var(--ai-blue); font-size: 24px; }
+.assistant-icon { color: var(--assistant-accent); font-size: 24px; }
 .eyebrow { display: block; font-size: 10px; font-weight: 600; letter-spacing: 1px; color: var(--text-secondary); }
 .lookup-heading h2 { font-size: 16px; font-weight: 600; margin: 5px 0 0; }
 .lookup-message { font-size: 13px; line-height: 1.7; color: var(--text-secondary); }
@@ -292,7 +296,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
 .result-details { font-size: 12px; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.7; }
 .thinking { display: flex; gap: 10px; align-items: center; margin: 28px 0 0 42px; color: var(--text-secondary); }
 .thinking-dots { display: inline-flex; align-items: center; gap: 5px; }
-.thinking-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ai-blue); animation: thinking-wave 1.2s ease-in-out infinite; }
+.thinking-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--assistant-accent); animation: thinking-wave 1.2s ease-in-out infinite; }
 .thinking-dots i:nth-child(2) { animation-delay: 140ms; }
 .thinking-dots i:nth-child(3) { animation-delay: 280ms; }
 .error, .cache-notice { margin: 0 12px 12px; font-size: 12px; line-height: 1.6; color: var(--danger); }
@@ -320,7 +324,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColo
   .chat-scroll { padding: 24px 2px; }
   .is-empty { gap: 28px; padding-bottom: 90px; }
   .welcome h1 { font-size: 29px; }
-  .composer { padding: 10px 12px 10px 19px; gap: 8px; }
+  .composer { padding: 10px 12px; gap: 8px; }
   .composer textarea { font-size: 16px; }
   .suggestions { padding: 0 6px; }
   .suggestions button { font-size: 13px; gap: 12px; }
