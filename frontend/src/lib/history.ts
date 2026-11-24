@@ -18,11 +18,12 @@ export function loadHistory(storage: Pick<Storage, 'getItem'>): History | null {
     for (const [i, message] of chat.messages.entries()) {
       if (!message || message.role !== (i % 2 ? 'assistant' : 'user') || typeof message.content !== 'string') throw new Error('Invalid saved message');
     }
-    if (chat.a2ui !== undefined && !parseA2UI(chat.a2ui)) throw new Error('Invalid saved A2UI surface');
+    if (chat.a2ui !== undefined && !['exam', 'doenets'].includes(parseA2UI(chat.a2ui)?.profile ?? '')) throw new Error('Invalid saved A2UI surface');
     if (chat.documentIds !== undefined && (!Array.isArray(chat.documentIds) || chat.documentIds.length > 3 || chat.documentIds.some((id: unknown) => typeof id !== 'string' || id.length > 100))) throw new Error('Invalid saved document selection');
     if (chat.lookup !== null) {
       const lookup = chat.lookup;
       if (!lookup || typeof lookup.id !== 'string' || typeof lookup.message !== 'string' || !['loading', 'awaiting_verification', 'complete', 'failed'].includes(lookup.status)) throw new Error('Invalid saved lookup');
+      if (lookup.a2ui !== undefined && (lookup.status !== 'complete' || parseA2UI(lookup.a2ui)?.profile !== 'result')) throw new Error('Invalid saved result surface');
       if (lookup.verification && (lookup.verification.type !== 'hcaptcha' || typeof lookup.verification.siteKey !== 'string')) throw new Error('Invalid saved verification');
       if (lookup.result && (typeof lookup.result.exam !== 'string' || typeof lookup.result.year !== 'string' || !Array.isArray(lookup.result.subjects) || lookup.result.subjects.some((item: { subject: unknown; grade: unknown }) => !item || typeof item.subject !== 'string' || typeof item.grade !== 'string') || (lookup.result.candidateName !== undefined && typeof lookup.result.candidateName !== 'string') || (lookup.result.details !== undefined && typeof lookup.result.details !== 'string'))) throw new Error('Invalid saved result');
     }
@@ -55,7 +56,7 @@ export function restoreHistory(storage: Pick<Storage, 'getItem' | 'setItem'>): H
   for (const value of source.chats) {
     if (!value || typeof value !== 'object') continue;
     const candidate = { ...(value as Record<string, unknown>) };
-    if (candidate.a2ui !== undefined && !parseA2UI(candidate.a2ui)) delete candidate.a2ui;
+    if (candidate.a2ui !== undefined && !['exam', 'doenets'].includes(parseA2UI(candidate.a2ui)?.profile ?? '')) delete candidate.a2ui;
     try {
       const restored = loadHistory({ getItem: () => JSON.stringify({ activeId, chats: [candidate] }) });
       const chat = restored?.chats[0];

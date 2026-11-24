@@ -16,8 +16,12 @@
   import FileCard from './lib/FileCard.svelte';
   import { extractResourceFiles } from './lib/resourceFiles';
   import type { DoenetsContent } from './lib/api';
+  import { translate, type AppLanguage } from './lib/i18n';
 
   let themePreference = $state('system');
+  let language = $state<AppLanguage>('en');
+  const t = (key: string) => translate(key, language);
+  let darkTheme = $state(false);
   let messages = $state<Message[]>([]);
   let input = $state('');
   let busy = $state(false);
@@ -43,6 +47,7 @@
   let protectedSettingsOpen = $state(false);
   let serviceBusy = $state(false);
   let serviceError = $state('');
+  let serviceNotice = $state('');
   let cacheReady = false;
   let historyInitialized = false;
   let verificationRequestId = 0;
@@ -59,10 +64,12 @@
 
   onMount(() => {
     themePreference = document.documentElement.dataset.themePreference ?? 'system';
+    try { const savedLanguage = localStorage.getItem('govai-language'); if (savedLanguage === 'en' || savedLanguage === 'si' || savedLanguage === 'ta') language = savedLanguage; } catch {}
     const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
     const updateSystemTheme = () => applyTheme();
     colorScheme.addEventListener('change', updateSystemTheme);
     applyTheme();
+    document.documentElement.lang = language === 'si' ? 'si-LK' : language === 'ta' ? 'ta-LK' : 'en';
     try {
       const saved = restoreHistory(localStorage);
       if (saved) {
@@ -84,19 +91,7 @@
     const controller = new AbortController();
     const context = (document as Document & { modelContext?: ModelContext }).modelContext
       ?? (navigator as Navigator & { modelContext?: ModelContext }).modelContext;
-    void registerExamTools(context, controller.signal, (item) => {
-      if (busy) {
-        void deleteLookup(item.id).catch(() => {});
-        throw new Error('Wait for the current chat response before starting another lookup.');
-      }
-      addLookup(item);
-      messages = [...messages,
-        { role: 'user', content: 'Start the examination lookup requested through the browser tool.' },
-        { role: 'assistant', content: item.message },
-      ];
-      cacheCurrent();
-      void scrollToLatest();
-    }, (content) => {
+    void registerExamTools(context, controller.signal, (content) => {
       showDoenetsContent(content);
     }, (form) => {
       void addA2UIForm(form);
@@ -110,8 +105,15 @@
     };
   });
 
+  function changeLanguage(event: Event) {
+    language = (event.currentTarget as HTMLSelectElement).value as AppLanguage;
+    document.documentElement.lang = language === 'si' ? 'si-LK' : language === 'ta' ? 'ta-LK' : 'en';
+    try { localStorage.setItem('govai-language', language); } catch {}
+  }
+
   function applyTheme() {
     const dark = themePreference === 'dark' || (themePreference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    darkTheme = dark;
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.dataset.themePreference = themePreference;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101010' : '#faf9fa');
@@ -269,7 +271,7 @@
     try {
       const result = await api<{ message: string; mode: string; lookupId?: string; a2ui?: A2UIMessage[] }>('/api/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: messages.slice(-21), documentIds: selectedDocumentIds.slice(0, 3) }),
+        body: JSON.stringify({ messages: messages.slice(-21), documentIds: selectedDocumentIds.slice(0, 3), language }),
         signal: AbortSignal.any([activeRequest.signal, AbortSignal.timeout(50_000)]),
       });
       if (epoch !== chatEpoch) {
@@ -277,7 +279,10 @@
         return;
       }
       messages = [...messages, { role: 'assistant', content: result.message }];
-      if (Array.isArray(result.a2ui)) a2uiMessages = result.a2ui;
+      if (Array.isArray(result.a2ui)) {
+        const profile = parseA2UI(result.a2ui)?.profile;
+        a2uiMessages = profile === 'exam' || profile === 'doenets' ? result.a2ui : [];
+      }
       cacheCurrent();
       if (result.lookupId) {
         try {
@@ -308,8 +313,9 @@
   }
 
   async function addA2UIForm(form: A2UIMessage[], addContext = false) {
+    const profile = parseA2UI(form)?.profile;
+    if (profile !== 'exam' && profile !== 'doenets') { serviceError = 'This form could not be displayed safely.'; return; }
     if (addContext || !messages.length) {
-      const profile = parseA2UI(form)?.profile;
       const context: Message[] = profile === 'doenets'
         ? [{ role: 'user', content: 'Show official government services.' }, { role: 'assistant', content: 'Choose a service and language. Search terms stay in this form and are not added to chat.' }]
         : [{ role: 'user', content: 'Show the protected form.' }, { role: 'assistant', content: 'The form shows what information is still needed. Enter private details in the protected form below.' }];
@@ -320,6 +326,29 @@
     await scrollToLatest();
   }
 
+  async function prepareExamLookup(data: { exam: string; year?: string }) {
+    if (busy || serviceBusy) return;
+    const epoch = chatEpoch;
+    activeServiceRequest?.abort();
+    const controller = new AbortController();
+    activeServiceRequest = controller;
+    serviceBusy = true;
+    serviceError = '';
+    serviceNotice = '';
+    try {
+      const response = await requestExamLookupForm(controller.signal, data as { exam?: 'al' | 'ol' | 'scholarship'; year?: string });
+      if (epoch !== chatEpoch || controller.signal.aborted) return;
+      const parsed = parseA2UI(response.a2ui);
+      if (parsed?.profile !== 'exam') throw new Error('The examination form is unavailable.');
+      serviceNotice = typeof response.notice === 'string' && ![...parsed.components.values()].some(component => component.component === 'Text' && component.text === response.notice) ? response.notice : '';
+      await addA2UIForm(response.a2ui as A2UIMessage[]);
+    } catch (err) {
+      if (epoch === chatEpoch && !(err instanceof DOMException && err.name === 'AbortError')) serviceError = err instanceof Error ? err.message : 'The protected examination form is unavailable.';
+    } finally {
+      if (activeServiceRequest === controller) { activeServiceRequest = undefined; serviceBusy = false; }
+    }
+  }
+
   async function readDoenetsService(data: { section: string; query: string; language: string }) {
     if (serviceBusy) return;
     const epoch = chatEpoch;
@@ -328,10 +357,15 @@
     activeServiceRequest = controller;
     serviceBusy = true;
     serviceError = '';
+    serviceNotice = '';
     try {
       if (data.section === 'examresults') {
         const result = await requestExamLookupForm(controller.signal);
-        if (epoch === chatEpoch && !controller.signal.aborted && Array.isArray(result.a2ui)) await addA2UIForm(result.a2ui as A2UIMessage[]);
+        const parsed = parseA2UI(result.a2ui);
+        if (epoch === chatEpoch && !controller.signal.aborted && parsed?.profile === 'exam') {
+          serviceNotice = typeof result.notice === 'string' && ![...parsed.components.values()].some(component => component.component === 'Text' && component.text === result.notice) ? result.notice : '';
+          await addA2UIForm(result.a2ui as A2UIMessage[]);
+        }
         else if (epoch === chatEpoch && !controller.signal.aborted) serviceError = 'The protected examination lookup form is unavailable.';
       } else {
         const content = await readDoenetsContent(data.section, data.query, data.language, 8, controller.signal);
@@ -434,7 +468,7 @@
     cacheCurrent();
     chatEpoch++;
     activeRequest?.abort();
-    activeServiceRequest?.abort(); activeServiceRequest = undefined; serviceBusy = false; serviceError = '';
+    activeServiceRequest?.abort(); activeServiceRequest = undefined; serviceBusy = false; serviceError = ''; serviceNotice = '';
     cleanupLookup(false);
     activeChatId = crypto.randomUUID();
     messages = []; input = ''; error = ''; busy = false;
@@ -450,7 +484,7 @@
     cacheCurrent();
     chatEpoch++;
     activeRequest?.abort();
-    activeServiceRequest?.abort(); activeServiceRequest = undefined; serviceBusy = false; serviceError = '';
+    activeServiceRequest?.abort(); activeServiceRequest = undefined; serviceBusy = false; serviceError = ''; serviceNotice = '';
     cleanupLookup(false);
     activeChatId = chat.id;
     messages = chat.messages; input = ''; error = ''; busy = false; inputBusy = false;
@@ -467,7 +501,7 @@
     void (chatWrites.get(chat.id) ?? Promise.resolve()).then(() => api<void>(`/api/chats/${encodeURIComponent(chat.id)}`, { method: 'DELETE' })).catch(() => { serverError = 'The server copy could not be deleted.'; });
     if (chat.lookup) void deleteLookup(chat.lookup.id).catch(() => {});
     if (chat.id === activeChatId) {
-      chatEpoch++; activeRequest?.abort(); activeServiceRequest?.abort(); activeServiceRequest = undefined; serviceBusy = false; serviceError = ''; cleanupLookup(false);
+      chatEpoch++; activeRequest?.abort(); activeServiceRequest?.abort(); activeServiceRequest = undefined; serviceBusy = false; serviceError = ''; serviceNotice = ''; cleanupLookup(false);
       activeChatId = crypto.randomUUID(); messages = []; input = ''; error = ''; busy = false; inputBusy = false;
       a2uiMessages = []; selectedDocumentIds = [];
       doenetsContent = [];
@@ -482,15 +516,15 @@
 <svelte:head><title>Gov AI · Examination results</title><meta name="description" content="Chat with Gov AI about Sri Lankan examination results." /></svelte:head>
 
 <main class="app-shell">
-  {#if historyOpen}<button class="sidebar-backdrop" aria-label="Close chat history" onclick={() => { historyOpen = false; }}></button>{/if}
-  <aside class="sidebar" class:collapsed={sidebarCollapsed} class:open={historyOpen} aria-label="Chat history">
-    <div class="sidebar-heading"><button class="sidebar-toggle icon-button" type="button" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} onclick={() => { sidebarCollapsed = !sidebarCollapsed; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg></button><a class="brand" href="/" aria-label="GOVAI home">GOV<span class="brand-ai">AI</span></a><button class="mobile-menu icon-button" aria-label="Close chat history" onclick={() => { historyOpen = false; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
-    <button class="new-chat" aria-label="New chat" title="New chat" onclick={newChat}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M5 19l4-1L20 7a2.1 2.1 0 0 0-3-3L6 15l-1 4Z" /></svg><span>New chat</span></button>
-    <div class="sidebar-actions"><button class="sidebar-action" aria-label="Protected credentials" title="Protected credentials" onclick={() => { sidebarCollapsed = false; protectedSettingsOpen = !protectedSettingsOpen; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg><span>Protected credentials</span></button></div>
-    {#if protectedSettingsOpen}<Credentials />{/if}
-    <p class="history-label">Recent</p>
+  {#if historyOpen}<button class="sidebar-backdrop" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}></button>{/if}
+  <aside class="sidebar" class:collapsed={sidebarCollapsed} class:open={historyOpen} aria-label={t('Recent')}>
+    <div class="sidebar-heading"><button class="sidebar-toggle icon-button" type="button" aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')} aria-expanded={!sidebarCollapsed} onclick={() => { sidebarCollapsed = !sidebarCollapsed; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg></button><a class="brand" href="/" aria-label={t('GOVAI home')}>GOV<span class="brand-ai">AI</span></a><button class="mobile-menu icon-button" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+    <button class="new-chat" aria-label={t('New chat')} title={t('New chat')} onclick={newChat}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M5 19l4-1L20 7a2.1 2.1 0 0 0-3-3L6 15l-1 4Z" /></svg><span>{t('New chat')}</span></button>
+    <div class="sidebar-actions"><button class="sidebar-action" aria-label={t('Protected credentials')} title={t('Protected credentials')} onclick={() => { sidebarCollapsed = false; protectedSettingsOpen = !protectedSettingsOpen; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg><span>{t('Protected credentials')}</span></button></div>
+    {#if protectedSettingsOpen}<Credentials language={language} />{/if}
+    <p class="history-label">{t('Recent')}</p>
     <nav class="history-menu" aria-label="Saved conversations">
-      {#if chats.length === 0}<p class="history-empty">Your conversations will appear here.</p>{/if}
+      {#if chats.length === 0}<p class="history-empty">{t('Your conversations will appear here.')}</p>{/if}
       {#each chats as chat (chat.id)}
         <div class="history-row" class:active={chat.id === activeChatId}>
           <button class="history-chat" title={chatTitle(chat)} aria-current={chat.id === activeChatId ? 'true' : undefined} onclick={() => openChat(chat)}><span class="history-title">{chatTitle(chat)}</span></button>
@@ -498,32 +532,30 @@
         </div>
       {/each}
     </nav>
-    <div class="sidebar-footer"><span class="device-dot" aria-hidden="true"></span><span>Saved to your private session</span></div>
+    <label class="language-picker"><span>{t('Language')}</span><select aria-label={t('Language')} value={language} onchange={changeLanguage}><option value="en">{t('English')}</option><option value="si">{t('Sinhala')}</option><option value="ta">{t('Tamil')}</option></select></label>
+    <div class="sidebar-footer"><span class="device-dot" aria-hidden="true"></span><span>{t('Saved to your private session')}</span></div>
   </aside>
   <div class="workspace" class:has-chat={messages.length > 0 || !!lookup || doenetsContent.length > 0}>
-    <header class="topbar"><button class="mobile-menu icon-button" aria-label="Open chat history" aria-expanded={historyOpen} onclick={() => { historyOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><span class="mobile-brand">GOV<span class="brand-ai">AI</span></span><div class="theme-switch" role="group" aria-label="Color theme" style={`--theme-index: ${themePreference === 'light' ? 1 : themePreference === 'dark' ? 2 : 0}`}>
-      <span class="theme-switch-indicator" aria-hidden="true"></span>
-      <button type="button" aria-label="System theme" title="System theme" aria-pressed={themePreference === 'system'} onclick={() => changeTheme('system')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8m-4-4v4" /></svg></button>
-      <button type="button" aria-label="Light theme" title="Light theme" aria-pressed={themePreference === 'light'} onclick={() => changeTheme('light')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg></button>
-      <button type="button" aria-label="Dark theme" title="Dark theme" aria-pressed={themePreference === 'dark'} onclick={() => changeTheme('dark')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.2A8.5 8.5 0 0 1 10.8 3.5a8.5 8.5 0 1 0 9.7 9.7Z" /></svg></button>
-    </div></header>
-  <section class="chat-column" class:is-empty={messages.length === 0 && !lookup && doenetsContent.length === 0} aria-label="Examination results assistant">
+    <header class="topbar"><button class="mobile-menu icon-button" aria-label={t('Open chat history')} aria-expanded={historyOpen} onclick={() => { historyOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><span class="mobile-brand">GOV<span class="brand-ai">AI</span></span><button class="theme-toggle" type="button" aria-label={darkTheme ? t('Switch to light theme') : t('Switch to dark theme')} title={t('Toggle color theme')} onclick={() => changeTheme(darkTheme ? 'light' : 'dark')}>
+      {#if darkTheme}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 13.2A8.5 8.5 0 0 1 10.8 3.5a8.5 8.5 0 1 0 9.7 9.7Z" /></svg>{:else}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>{/if}
+    </button></header>
+  <section class="chat-column" class:is-empty={messages.length === 0 && !lookup && doenetsContent.length === 0} aria-label={t('Examination results assistant')}>
     <div class="chat-scroll" bind:this={feed}>
-      {#if serviceBusy && !a2uiMessages.length}<div class="thinking" role="status"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Loading government services…</span></div>{/if}
+      {#if serviceBusy && !a2uiMessages.length}<div class="thinking" role="status"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">{t('Loading government services…')}</span></div>{/if}
       {#if messages.length === 0}
-        <div class="welcome"><h1>Where should we start?</h1></div>
-        <div class="suggestions">{#each suggestions as suggestion, i}<button style={`--suggestion-index: ${i}`} onclick={() => send(suggestion)} disabled={busy}><svg viewBox="0 0 24 24" aria-hidden="true">{#if i === 0}<path d="M8 3h8l4 4v14H4V3h4Zm6 0v6h6M8 13h8M8 17h5" />{:else if i === 1}<circle cx="11" cy="10" r="6" /><path d="m16 15 5 5M8 10h6M11 7v6" />{:else}<path d="m3 9 9-5 9 5-9 5-9-5Zm4 3v5c3 3 7 3 10 0v-5M21 9v8" />{/if}</svg><span>{suggestion}</span></button>{/each}</div>
+        <div class="welcome"><h1>{t('Where should we start?')}</h1></div>
+        <div class="suggestions">{#each suggestions as suggestion, i}<button style={`--suggestion-index: ${i}`} onclick={() => send(suggestion)} disabled={busy}><svg viewBox="0 0 24 24" aria-hidden="true">{#if i === 0}<path d="M8 3h8l4 4v14H4V3h4Zm6 0v6h6M8 13h8M8 17h5" />{:else if i === 1}<circle cx="11" cy="10" r="6" /><path d="m16 15 5 5M8 10h6M11 7v6" />{:else}<path d="m3 9 9-5 9 5-9 5-9-5Zm4 3v5c3 3 7 3 10 0v-5M21 9v8" />{/if}</svg><span>{t(suggestion)}</span></button>{/each}</div>
       {:else}
-        <div role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions" class="messages">
+        <div role="log" aria-label={t('Conversation')} aria-live="polite" aria-relevant="additions" class="messages">
           {#each messages as message}
             {@const files = message.role === 'assistant' ? extractResourceFiles(message.content) : []}
             <article class:user-message={message.role === 'user'} class="message">
-              <span class="message-avatar" aria-hidden="true">{message.role === 'user' ? 'You' : '✳'}</span>
-              <div>
-                <span class="message-label">{message.role === 'user' ? 'You' : 'Gov AI'}</span>
+              <span class="message-avatar" aria-hidden="true">{message.role === 'user' ? t('You') : '✳'}</span>
+      <div>
+                <span class="message-label">{message.role === 'user' ? t('You') : 'Gov AI'}</span>
                 {#if message.role === 'assistant'}
                   <div class="markdown">{@html renderMarkdown(message.content)}</div>
-                  {#if files.length}<div class="message-file-cards" aria-label="Files mentioned in this response">{#each files as file (file.url)}<FileCard {file} />{/each}</div>{/if}
+                  {#if files.length}<div class="message-file-cards" aria-label={t('Files mentioned in this response')}>{#each files as file (file.url)}<FileCard {file} />{/each}</div>{/if}
                 {:else}
                   <p>{message.content}</p>
                 {/if}
@@ -533,50 +565,51 @@
         </div>
       {/if}
       {#if lookup}
-        <section class="lookup-card" class:verification-only={lookup.status === 'awaiting_verification'} aria-live="polite" aria-label="Official results lookup">
+        <section class="lookup-card" class:verification-only={lookup.status === 'awaiting_verification'} aria-live="polite" aria-label={t('OFFICIAL RESULTS LOOKUP')}>
           {#if lookup.status !== 'awaiting_verification'}
-          <div class="lookup-heading"><span class="assistant-icon" aria-hidden="true">▤</span><div><span class="eyebrow">OFFICIAL RESULTS LOOKUP</span><h2>{lookup.status === 'complete' ? 'Results received' : lookup.status === 'failed' ? 'Lookup needs attention' : 'Opening results lookup'}</h2></div></div>
-          <p class="lookup-message">{lookup.message}</p>
+          <div class="lookup-heading"><span class="assistant-icon" aria-hidden="true">▤</span><div><span class="eyebrow">{t('OFFICIAL RESULTS LOOKUP')}</span><h2>{lookup.status === 'complete' ? t('Results received') : lookup.status === 'failed' ? t('Lookup needs attention') : t('Opening results lookup')}</h2></div></div>
+          <p class="lookup-message">{t(lookup.message)}</p>
           {/if}
           {#if lookup.status === 'awaiting_verification'}
             {#if lookup.verification?.type === 'hcaptcha'}
               {#key lookup.id}<NativeCaptcha siteKey={lookup.verification.siteKey} onverify={submitCaptcha} />{/key}
             {:else}
-            {#if verification}<button class="verification-image-button" type="button" aria-label="Click the official verification challenge" onclick={clickVerification} onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void interact({ type: 'key', key: event.key === ' ' ? 'Space' : 'Enter' }); } }}><img class="verification-image" width={verification.width} height={verification.height} src={`data:image/png;base64,${verification.image}`} alt="Official website verification challenge" /></button>{:else}<p class="verification-loading" role="status">Loading the verification challenge…</p>{/if}
+            {#if verification}<button class="verification-image-button" type="button" aria-label={t('Click the official verification challenge')} onclick={clickVerification} onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void interact({ type: 'key', key: event.key === ' ' ? 'Space' : 'Enter' }); } }}><img class="verification-image" width={verification.width} height={verification.height} src={`data:image/png;base64,${verification.image}`} alt={t('Click the official verification challenge')} /></button>{:else}<p class="verification-loading" role="status">{t('Loading the verification challenge…')}</p>{/if}
             <details class="verification-keyboard">
-              <summary>Keyboard controls</summary>
+              <summary>{t('Keyboard controls')}</summary>
             <div class="verification-controls">
-              <label class="sr-only" for="verification-input">Type into the official verification challenge</label>
-              <input id="verification-input" bind:value={verificationText} placeholder="Type here to enter text on the page" onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void interact({ type: 'key', key: 'Enter' }); } }} />
-              <button disabled={inputBusy || !verificationText} onclick={() => { const text = verificationText; verificationText = ''; void interact({ type: 'text', text }); }}>Type</button>
-              <button disabled={inputBusy} onclick={() => void interact({ type: 'key', key: 'Enter' })}>Enter</button>
-              <button disabled={inputBusy} onclick={() => void interact({ type: 'key', key: 'Tab' })}>Tab</button>
+              <label class="sr-only" for="verification-input">{t('Type into the official verification challenge')}</label>
+              <input id="verification-input" bind:value={verificationText} placeholder={t('Type here to enter text on the page')} onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void interact({ type: 'key', key: 'Enter' }); } }} />
+              <button disabled={inputBusy || !verificationText} onclick={() => { const text = verificationText; verificationText = ''; void interact({ type: 'text', text }); }}>{t('Type')}</button>
+              <button disabled={inputBusy} onclick={() => void interact({ type: 'key', key: 'Enter' })}>{t('Enter')}</button>
+              <button disabled={inputBusy} onclick={() => void interact({ type: 'key', key: 'Tab' })}>{t('Tab')}</button>
             </div>
             </details>
             {/if}
-          {:else if lookup.status === 'complete' && lookup.result}
-            <div class="result"><p>{lookup.result.candidateName ?? ''}</p><h3>{lookup.result.exam} · {lookup.result.year}</h3><dl>{#each lookup.result.subjects as subject}<div><dt>{subject.subject}</dt><dd>{subject.grade}</dd></div>{/each}</dl>{#if lookup.result.details}<p class="result-details">{lookup.result.details}</p>{/if}</div>
+          {:else if lookup.status === 'complete'}
+            {#if lookup.a2ui}<A2UI messages={lookup.a2ui} language={language} />{:else if lookup.result}<div class="result"><p class="a2ui-result-saved-label">{t('Saved result')}</p><p>{lookup.result.candidateName ?? ''}</p><h3>{lookup.result.exam} · {lookup.result.year}</h3><dl>{#each lookup.result.subjects as subject}<div><dt>{subject.subject}</dt><dd>{subject.grade}</dd></div>{/each}</dl>{#if lookup.result.details}<p class="result-details">{lookup.result.details}</p>{/if}</div>{/if}
           {/if}
-          {#if lookup.status === 'failed'}<button class="secondary-button" onclick={() => { cleanupLookup(); cacheCurrent(); }}>Dismiss</button>{/if}
+          {#if lookup.status === 'failed'}<button class="secondary-button" onclick={() => { cleanupLookup(); cacheCurrent(); }}>{t('Dismiss')}</button>{/if}
         </section>
       {/if}
       {#each doenetsContent as content (content.section)}<DoenetsCard {content} />{/each}
       {#if serviceError}<p class="error" role="alert">{serviceError}</p>{/if}
-      {#if a2uiMessages.length}<A2UI messages={a2uiMessages} onsubmit={submitExamLookup} onservice={readDoenetsService} busy={serviceBusy} />{/if}
-      {#if busy}<div class="thinking" role="status"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">Thinking…</span></div>{/if}
+      {#if serviceNotice}<p class="service-notice" role="status">{serviceNotice}</p>{/if}
+      {#if a2uiMessages.length}<A2UI messages={a2uiMessages} language={language} onsubmit={submitExamLookup} onprepare={prepareExamLookup} onservice={readDoenetsService} busy={serviceBusy} />{/if}
+      {#if busy}<div class="thinking" role="status"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr-only">{t('Thinking…')}</span></div>{/if}
     </div>
     <div class="composer-area">
       {#if cacheError || serverError}<p class="cache-notice" role="status">{cacheError || serverError}</p>{/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <form class="composer" class:is-busy={busy} onsubmit={submit}>
-        <label class="attach-button" title="Upload a document; PDFs and images are sent to AI for extraction"><span aria-hidden="true">＋</span><span class="sr-only">Upload a document; PDFs and images are sent to AI for extraction</span><input type="file" accept="text/plain,application/pdf,image/png,image/jpeg,image/webp" multiple onchange={handleUpload} /></label>
-        <label class="sr-only" for="message">Your message</label><textarea id="message" bind:value={input} maxlength="8000" rows="1" placeholder="Ask GOVAI" disabled={busy} onkeydown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); void send(); } }}></textarea>
-        <button class="send-button" disabled={busy || !input.trim()} type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15" /></svg></button>
+        <label class="attach-button" title={t('Upload a document; PDFs and images are sent to AI for extraction')}><span aria-hidden="true">＋</span><span class="sr-only">{t('Upload a document; PDFs and images are sent to AI for extraction')}</span><input type="file" accept="text/plain,application/pdf,image/png,image/jpeg,image/webp" multiple onchange={handleUpload} /></label>
+        <label class="sr-only" for="message">{t('Your message')}</label><textarea id="message" bind:value={input} maxlength="8000" rows="1" placeholder={t('Ask GOVAI')} disabled={busy} onkeydown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); void send(); } }}></textarea>
+        <button class="send-button" disabled={busy || !input.trim()} type="submit" aria-label={t('Send message')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v15" /></svg></button>
       </form>
-      {#if documents.length}<div class="available-documents"><span>Private documents</span>{#each documents as doc (doc.id)}<label class="document-option"><input type="checkbox" checked={selectedDocumentIds.includes(doc.id)} disabled={!selectedDocumentIds.includes(doc.id) && selectedDocumentIds.length >= 3} onchange={(event) => { const checked = (event.currentTarget as HTMLInputElement).checked; selectedDocumentIds = checked ? [...selectedDocumentIds, doc.id] : selectedDocumentIds.filter(id => id !== doc.id); cacheCurrent(); }} /><span>{doc.name}</span><button type="button" aria-label={`Delete ${doc.name}`} onclick={() => removeDocument(doc)}>Delete</button></label>{/each}</div>{/if}
-      {#if selectedDocumentIds.length}<div class="selected-documents"><span>Selected documents will be sent to AI:</span>{#each selectedDocumentIds as id (id)}{@const doc = documents.find(item => item.id === id)}{#if doc}<span class="document-chip">{doc.name}<button type="button" aria-label={`Remove ${doc.name} from selection`} onclick={() => { selectedDocumentIds = selectedDocumentIds.filter(value => value !== id); cacheCurrent(); }}>×</button><button type="button" aria-label={`Delete ${doc.name}`} onclick={() => removeDocument(doc)}>Delete</button></span>{/if}{/each}</div>{/if}
+      {#if documents.length}<div class="available-documents"><span>{t('Private documents')}</span>{#each documents as doc (doc.id)}<label class="document-option"><input type="checkbox" checked={selectedDocumentIds.includes(doc.id)} disabled={!selectedDocumentIds.includes(doc.id) && selectedDocumentIds.length >= 3} onchange={(event) => { const checked = (event.currentTarget as HTMLInputElement).checked; selectedDocumentIds = checked ? [...selectedDocumentIds, doc.id] : selectedDocumentIds.filter(id => id !== doc.id); cacheCurrent(); }} /><span>{doc.name}</span><button type="button" aria-label={`Delete ${doc.name}`} onclick={() => removeDocument(doc)}>{t('Delete')}</button></label>{/each}</div>{/if}
+      {#if selectedDocumentIds.length}<div class="selected-documents"><span>{t('Selected documents will be sent to AI:')}</span>{#each selectedDocumentIds as id (id)}{@const doc = documents.find(item => item.id === id)}{#if doc}<span class="document-chip">{doc.name}<button type="button" aria-label={`${t('Remove from selection')}: ${doc.name}`} onclick={() => { selectedDocumentIds = selectedDocumentIds.filter(value => value !== id); cacheCurrent(); }}>×</button><button type="button" aria-label={`Delete ${doc.name}`} onclick={() => removeDocument(doc)}>{t('Delete')}</button></span>{/if}{/each}</div>{/if}
       {#if documentError}<p class="error" role="alert">{documentError}</p>{/if}
-      <p class="privacy-note">PDFs and images are sent to the configured AI provider when uploaded for extraction. Your chat and selected extracted text are also sent to that provider. Lookup details go directly to the official results site. Index numbers entered in the lookup form are not added to chat. Credential values stay in protected input and are not visible to agents. Never paste secrets into ordinary chat.</p>
+      <p class="privacy-note">{t('PDFs and images are sent to the configured AI provider when uploaded for extraction. Your chat and selected extracted text are also sent to that provider. Lookup details go directly to the official results site. Index numbers entered in the lookup form are not added to chat. Credential values stay in protected input and are not visible to agents. Never paste secrets into ordinary chat.')}</p>
     </div>
   </section>
   </div>

@@ -1,9 +1,12 @@
+import type { A2UIMessage } from './a2ui.ts';
+
 export type Message = { role: 'user' | 'assistant'; content: string };
 export type Exam = { id: 'al' | 'ol' | 'scholarship'; name: string };
+export type ExamOptions = { source: string; fetchedAt: string; exams: (Exam & { years: { label: string; value: string }[] })[] };
 export type Guide = { status: string; exam: string; url: string; steps: string[]; notice: string };
 export type LookupStatus = 'loading' | 'awaiting_verification' | 'complete' | 'failed';
 export type LookupResult = { exam: string; year: string; subjects: { subject: string; grade: string }[]; candidateName?: string; details?: string };
-export type Lookup = { id: string; status: LookupStatus; message: string; result?: LookupResult; verification?: { type: 'hcaptcha'; siteKey: string } };
+export type Lookup = { id: string; status: LookupStatus; message: string; result?: LookupResult; a2ui?: A2UIMessage[]; verification?: { type: 'hcaptcha'; siteKey: string } };
 export type VerificationImage = { image: string; width: number; height: number; viewportId: string };
 export type LookupInput = { type: 'click'; x: number; y: number; viewportId: string } | { type: 'key'; key: string } | { type: 'text'; text: string };
 export type Document = { id: string; name: string; mime: string; size: number; text?: string; createdAt: number };
@@ -51,11 +54,15 @@ export function readDoenetsContent(section: string, query = '', language: string
   return api<DoenetsContent>(`/api/doenets/content?${params.toString()}`, { signal });
 }
 
+export function getExamOptions(signal?: AbortSignal) {
+  return api<ExamOptions>('/api/exam-options', { signal });
+}
+
 export function requestExamLookupForm(signal?: AbortSignal, context?: { exam?: Exam['id']; year?: string }) {
   if (context?.exam !== undefined && !['al', 'ol', 'scholarship'].includes(context.exam)) throw new Error('Choose al, ol, or scholarship.');
-  if (context?.year !== undefined && !/^(19|20)\d{2}$/.test(context.year)) throw new Error('Provide a valid four digit year.');
+  if (context?.year !== undefined && !/^\d{4}(?:\(\d{4}\))?$/.test(context.year)) throw new Error('Provide a valid official year.');
   const body = context ? JSON.stringify(Object.fromEntries(Object.entries(context).filter(([, value]) => value !== undefined))) : undefined;
-  return api<{ a2ui?: Record<string, unknown>[] }>('/api/services/exams/form', {
+  return api<{ a2ui?: Record<string, unknown>[]; requiredFields?: string[]; missingFields?: string[]; availableYears?: { label: string; value: string }[]; notice?: string }>('/api/services/exams/form', {
     method: 'POST', ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body }), signal,
   });
 }
