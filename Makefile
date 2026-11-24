@@ -1,8 +1,13 @@
-.PHONY: backend frontend adapter check build
+.PHONY: backend frontend adapter watch deploy check build
 backend:
 	set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd backend && go run ./cmd/server
 frontend:
 	cd frontend && npm run dev
+watch:
+	$(MAKE) -j2 frontend backend
+deploy:
+	docker compose build --no-cache
+	docker compose up -d
 adapter:
 	cd browser-adapter && npm start
 check:
