@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Dropdown from './Dropdown.svelte';
   import { parseA2UI } from './a2ui';
   import type { A2UIComponent, A2UIMessage, A2UISurface } from './a2ui';
   import { translate, type AppLanguage } from './i18n';
@@ -100,7 +101,7 @@
     {:else if component.component === 'Text' && ![...activeSurface.components.values()].some(node => node.component === 'Button' && node.child === id)}
       {#if component.variant === 'h3'}<h3 class="a2ui-title">{t(component.text ?? '')}</h3>{:else if component.variant === 'caption'}{#if activeSurface.profile === 'result'}<p class="a2ui-label">{t(component.text ?? '')}</p>{:else}<span class="a2ui-label sr-only">{t(component.text ?? '')}</span>{/if}{:else}<p class="a2ui-text">{t(component.text ?? '')}</p>{/if}
     {:else if component.component === 'ChoicePicker'}
-      <label class="a2ui-control">{labelFor(component)}<select value={model[component.value!.path.slice(1)]} aria-label={labelFor(component)} disabled={busy || submitting} aria-invalid={validation ? 'true' : undefined} aria-describedby={validation ? 'a2ui-validation' : undefined} onchange={(event) => updateValue(component.value!.path, event.currentTarget.value)}>{#if !model[component.value!.path.slice(1)]}<option value="" disabled>{t('Choose an option')}</option>{/if}{#each component.options ?? [] as option (option.value)}<option value={option.value}>{t(option.label)}</option>{/each}</select></label>
+      <label class="a2ui-control">{labelFor(component)}<Dropdown value={model[component.value!.path.slice(1)]} label={labelFor(component)} placeholder={t('Choose an option')} disabled={busy || submitting} invalid={!!validation} describedby={validation ? 'a2ui-validation' : undefined} options={(component.options ?? []).map(option => ({ value: option.value, label: t(option.label) }))} onchange={(value) => updateValue(component.value!.path, value)} /></label>
     {:else if component.component === 'TextField'}
       <label class="a2ui-control">{t(component.label ?? '')}<input type="text" value={model[component.value!.path.slice(1)]} maxlength={component.value!.path === '/year' ? 4 : component.value!.path === '/indexNumber' ? (model.exam === 'ol' ? 8 : 7) : 200} autocomplete="off" disabled={busy || submitting} aria-invalid={validation ? 'true' : undefined} aria-describedby={validation ? 'a2ui-validation' : undefined} oninput={(event) => updateValue(component.value!.path, event.currentTarget.value)} /></label>
     {:else if component.component === 'Button'}

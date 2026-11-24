@@ -10,6 +10,7 @@
   import { renderMarkdown } from './lib/markdown';
   import A2UI from './lib/A2UI.svelte';
   import Credentials from './lib/Credentials.svelte';
+  import Dropdown from './lib/Dropdown.svelte';
   import { parseA2UI } from './lib/a2ui';
   import type { A2UIMessage } from './lib/a2ui';
   import DoenetsCard from './lib/DoenetsCard.svelte';
@@ -136,8 +137,8 @@
     };
   });
 
-  function changeLanguage(event: Event) {
-    language = (event.currentTarget as HTMLSelectElement).value as AppLanguage;
+  function changeLanguage(value: string) {
+    language = value as AppLanguage;
     document.documentElement.lang = language === 'si' ? 'si-LK' : language === 'ta' ? 'ta-LK' : 'en';
     try { localStorage.setItem('govai-language', language); } catch {}
   }
@@ -556,7 +557,7 @@
 <main class="app-shell">
   {#if historyOpen}<button class="sidebar-backdrop" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}></button>{/if}
   <aside class="sidebar" class:collapsed={sidebarCollapsed} class:open={historyOpen} aria-label={t('Recent')}>
-    <div class="sidebar-heading"><button class="sidebar-toggle icon-button" type="button" aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')} aria-expanded={!sidebarCollapsed} onclick={() => { sidebarCollapsed = !sidebarCollapsed; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg></button><a class="brand" href="/" aria-label={t('GOVAI home')}>{@render wordmark()}</a><button class="mobile-menu icon-button" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+    <div class="sidebar-heading"><button class="sidebar-toggle icon-button" type="button" aria-label={sidebarCollapsed ? t('Expand sidebar') : t('Collapse sidebar')} aria-expanded={!sidebarCollapsed} onclick={() => { sidebarCollapsed = !sidebarCollapsed; }}><span class="sidebar-toggle-default" aria-hidden="true">{#if sidebarCollapsed}<img src="/favicon.svg" alt="" width="26" height="26" />{:else}<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg>{/if}</span><span class="sidebar-toggle-hover" aria-hidden="true">{#if sidebarCollapsed}<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16m4-11 3 3-3 3" /></svg>{:else}<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16m7-11-3 3 3 3" /></svg>{/if}</span></button><a class="brand" href="/" aria-label={t('GOVAI home')}>{@render wordmark()}</a><button class="mobile-menu icon-button" aria-label={t('Close chat history')} onclick={() => { historyOpen = false; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
     <button class="new-chat" aria-label={t('New chat')} title={t('New chat')} onclick={newChat}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M5 19l4-1L20 7a2.1 2.1 0 0 0-3-3L6 15l-1 4Z" /></svg><span>{t('New chat')}</span></button>
     <div class="sidebar-actions"><button class="sidebar-action" aria-label={t('Protected credentials')} title={t('Protected credentials')} onclick={() => { sidebarCollapsed = false; protectedSettingsOpen = !protectedSettingsOpen; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg><span>{t('Protected credentials')}</span></button></div>
     {#if protectedSettingsOpen}<Credentials language={language} />{/if}
@@ -574,14 +575,8 @@
       <svg class="language-globe" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" />
       </svg>
-      <select aria-label={t('Language')} title={t('Language')} value={language} onchange={changeLanguage}>
-        <option value="en" lang="en">English</option>
-        <option value="si" lang="si">සිංහල</option>
-        <option value="ta" lang="ta">தமிழ்</option>
-      </select>
-      <svg class="language-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5" /></svg>
+      <Dropdown value={language} label={t('Language')} placement="top" compact options={[{ value: 'en', label: 'English', lang: 'en' }, { value: 'si', label: 'සිංහල', lang: 'si' }, { value: 'ta', label: 'தமிழ்', lang: 'ta' }]} onchange={changeLanguage} />
     </div>
-    <div class="sidebar-footer"><span class="device-dot" aria-hidden="true"></span><span>{t('Saved to your private session')}</span></div>
   </aside>
   <div class="workspace" class:has-chat={hasChat}>
     <header class="topbar"><button class="mobile-menu icon-button" aria-label={t('Open chat history')} aria-expanded={historyOpen} onclick={() => { historyOpen = true; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><span class="mobile-brand" role="img" aria-label={t('GOVAI home')}>{@render wordmark()}</span><button class="theme-toggle" type="button" aria-label={darkTheme ? t('Switch to light theme') : t('Switch to dark theme')} title={t('Toggle color theme')} onclick={() => changeTheme(darkTheme ? 'light' : 'dark')}>
@@ -661,7 +656,7 @@
       {#if documents.length}<div class="available-documents"><span>{t('Private documents')}</span>{#each documents as doc (doc.id)}<label class="document-option"><input type="checkbox" checked={selectedDocumentIds.includes(doc.id)} disabled={!selectedDocumentIds.includes(doc.id) && selectedDocumentIds.length >= 3} onchange={(event) => { const checked = (event.currentTarget as HTMLInputElement).checked; selectedDocumentIds = checked ? [...selectedDocumentIds, doc.id] : selectedDocumentIds.filter(id => id !== doc.id); cacheCurrent(); }} /><span>{doc.name}</span><button type="button" aria-label={`Delete ${doc.name}`} onclick={() => removeDocument(doc)}>{t('Delete')}</button></label>{/each}</div>{/if}
       {#if selectedDocumentIds.length}<div class="selected-documents"><span>{t('Selected documents will be sent to AI:')}</span>{#each selectedDocumentIds as id (id)}{@const doc = documents.find(item => item.id === id)}{#if doc}<span class="document-chip">{doc.name}<button type="button" aria-label={`${t('Remove from selection')}: ${doc.name}`} onclick={() => { selectedDocumentIds = selectedDocumentIds.filter(value => value !== id); cacheCurrent(); }}>×</button><button type="button" aria-label={`Delete ${doc.name}`} onclick={() => removeDocument(doc)}>{t('Delete')}</button></span>{/if}{/each}</div>{/if}
       {#if documentError}<p class="error" role="alert">{documentError}</p>{/if}
-      <p class="privacy-note">{t('PDFs and images are sent to the configured AI provider when uploaded for extraction. Your chat and selected extracted text are also sent to that provider. Lookup details go directly to the official results site. Index numbers entered in the lookup form are not added to chat. Credential values stay in protected input and are not visible to agents. Never paste secrets into ordinary chat.')}</p>
+      <p class="privacy-note">{t('Your chat, uploaded PDFs and images, and selected document text are shared with the AI provider. Lookup details go to the official results site; index numbers stay out of chat. Protected credentials stay hidden from AI. Never share secrets in chat.')}</p>
     </div>
   </section>
   </div>

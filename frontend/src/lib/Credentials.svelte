@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Dropdown from './Dropdown.svelte';
   import { createCredential, deleteCredential, listCredentials } from './api';
   import type { Credential } from './api';
   import { translate, type AppLanguage } from './i18n';
@@ -37,7 +38,7 @@
 <section class="vault-panel" aria-label={t('Protected credentials')}>
   <p class="vault-note">{t('Protected input: credentials go directly to the local vault endpoint. Their values are never added to chat, A2UI data, or agent context.')}</p>
   <form onsubmit={submit}>
-    <label>{t('Service')}<select bind:value={serviceId}><option value="exams">{t('Department of Examinations')}</option><option value="ird">{t('Inland Revenue Department')}</option><option value="police">{t('Police')}</option><option value="registrar">{t('Registrar')}</option></select></label>
+    <label>{t('Service')}<Dropdown value={serviceId} label={t('Service')} options={[{ value: 'exams', label: t('Department of Examinations') }, { value: 'ird', label: t('Inland Revenue Department') }, { value: 'police', label: t('Police') }, { value: 'registrar', label: t('Registrar') }]} onchange={(value) => serviceId = value} /></label>
     <label>{t('Label')}<input bind:value={label} maxlength="80" required autocomplete="off" placeholder={t('Personal account')} /></label>
     <label>{t('Username')}<input bind:value={username} maxlength="256" required autocomplete="username" /></label>
     <label>{t('Password')}<input type="password" bind:value={password} required autocomplete="new-password" /></label>
