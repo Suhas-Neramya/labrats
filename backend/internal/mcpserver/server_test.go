@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -12,6 +13,12 @@ import (
 
 func TestMCPInitializeListAndCall(t *testing.T) {
 	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			w.Header().Set("Content-Type", "application/json")
+			fmtData := `{"id":"012345676789abcdef012345676789abcdef","status":"complete","message":"Candidate private-name","result":{"candidateName":"private-name","exam":"al","year":"2025","subjects":[]}}`
+			_, _ = w.Write([]byte(fmtData))
+			return
+		}
 		if r.Method != http.MethodPost || r.URL.Path != "/lookups" {
 			t.Fatalf("worker request %s %s", r.Method, r.URL.Path)
 		}
@@ -39,8 +46,23 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Tools) != 4 {
+	if len(listed.Tools) != 9 {
 		t.Fatalf("listed %d tools", len(listed.Tools))
+	}
+	toolNames := map[string]bool{}
+	for _, item := range listed.Tools {
+		toolNames[item.Name] = true
+	}
+	if !toolNames["list_doenets_sections"] || !toolNames["read_doenets_content"] {
+		t.Fatalf("DoE tools missing: %v", toolNames)
+	}
+	sections, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "list_doenets_sections"})
+	if err != nil || sections.IsError || sections.StructuredContent == nil {
+		t.Fatalf("DoE section catalog: %#v %v", sections, err)
+	}
+	external, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "read_doenets_content", Arguments: map[string]any{"section": "tellcommissioner"}})
+	if err != nil || external.IsError || external.StructuredContent == nil {
+		t.Fatalf("DoE external-only response: %#v %v", external, err)
 	}
 	guide, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_exam_service", Arguments: map[string]any{"exam": "ol"}})
 	if err != nil || guide.IsError {
@@ -49,9 +71,37 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if guide.StructuredContent == nil {
 		t.Fatalf("guide missing structured content: %#v", guide)
 	}
+	discovery, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "discover_government_services"})
+	if err != nil || discovery.IsError {
+		t.Fatalf("discovery: %#v %v", discovery, err)
+	}
+	form, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "exams"}})
+	if err != nil || form.IsError || form.StructuredContent == nil {
+		t.Fatalf("trusted form: %#v %v", form, err)
+	}
+	form, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "ird"}})
+	if err != nil || form.IsError {
+		t.Fatalf("unconnected form metadata: %#v %v", form, err)
+	}
+	form, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "doenets"}})
+	if err != nil || form.IsError || form.StructuredContent == nil {
+		t.Fatalf("Department services form: %#v %v", form, err)
+	}
+	formJSON, _ := json.Marshal(form.StructuredContent)
+	if !strings.Contains(string(formJSON), "doenets_services_") || !strings.Contains(string(formJSON), "readDoenetsService") {
+		t.Fatalf("Department form missing A2UI service browser: %s", formJSON)
+	}
 	started, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "start_exam_lookup", Arguments: map[string]any{"exam": "al", "year": "2025", "indexNumber": "1234567"}})
 	if err != nil || started.IsError {
 		t.Fatalf("start call: %#v %v", started, err)
+	}
+	status, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_exam_lookup", Arguments: map[string]any{"id": "012345676789abcdef012345676789abcdef"}})
+	if err != nil || status.IsError {
+		t.Fatalf("status: %v %v", status, err)
+	}
+	encoded, _ := json.Marshal(status)
+	if strings.Contains(string(encoded), "private-name") || strings.Contains(string(encoded), "candidateName") {
+		t.Fatal("private results leaked to model tool")
 	}
 	if started.StructuredContent == nil {
 		t.Fatalf("lookup missing structured content: %#v", started)

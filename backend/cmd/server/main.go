@@ -10,12 +10,17 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"gov-ai/backend/internal/chat"
+	"gov-ai/backend/internal/documents"
+	"gov-ai/backend/internal/doenets"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
+	"gov-ai/backend/internal/router"
 	"gov-ai/backend/internal/services"
+	"gov-ai/backend/internal/storage"
 )
 
 func jsonResponse(w http.ResponseWriter, code int, value any) {
@@ -32,22 +37,46 @@ func sameOrigin(r *http.Request) bool {
 	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
 }
 
-func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server) http.Handler {
+func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store) http.Handler {
 	mux := http.NewServeMux()
+	store.Register(mux)
+	services.Register(mux)
+	doenets.Register(mux)
+	documents.Register(mux, store, client.ExtractDocument)
+	integration := router.New(worker)
+	type lookupOwner struct {
+		owner   string
+		expires time.Time
+	}
+	var ownershipMu sync.Mutex
+	ownership := make(map[string]lookupOwner)
+	rememberLookup := func(r *http.Request, id string) {
+		ownershipMu.Lock()
+		defer ownershipMu.Unlock()
+		for key, record := range ownership {
+			if time.Now().After(record.expires) {
+				delete(ownership, key)
+			}
+		}
+		ownership[id] = lookupOwner{storage.OwnerID(r.Context()), time.Now().Add(10 * time.Minute)}
+	}
 	mux.Handle("/mcp", mcpSvc.HTTP)
 	mux.Handle("/mcp/", mcpSvc.HTTP)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"status": "ok", "mode": client.Mode()})
 	})
 	mux.HandleFunc("GET /api/services/exams", func(w http.ResponseWriter, r *http.Request) { jsonResponse(w, 200, services.Exams()) })
-	mux.HandleFunc("GET /api/services/exams/{exam}", func(w http.ResponseWriter, r *http.Request) {
-		g, err := services.ExamGuide(r.PathValue("exam"))
-		if err != nil {
-			jsonResponse(w, 400, map[string]string{"error": err.Error()})
-			return
-		}
-		jsonResponse(w, 200, g)
-	})
+	for _, exam := range services.Exams() {
+		mux.HandleFunc("GET /api/services/exams/"+exam.ID, func(w http.ResponseWriter, r *http.Request) {
+			g, err := services.ExamGuide(exam.ID)
+			if err != nil {
+				jsonResponse(w, 400, map[string]string{"error": err.Error()})
+				return
+			}
+			jsonResponse(w, 200, g)
+		})
+	}
+
 	validID := regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
 	lookupSlots := make(chan struct{}, 8)
 	enterLookup := func(w http.ResponseWriter) bool {
@@ -59,7 +88,21 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			return false
 		}
 	}
-	idParam := func(r *http.Request) (string, bool) { id := r.PathValue("id"); return id, validID.MatchString(id) }
+	idParam := func(w http.ResponseWriter, r *http.Request) (string, bool) {
+		id := r.PathValue("id")
+		if !validID.MatchString(id) {
+			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
+			return "", false
+		}
+		ownershipMu.Lock()
+		record, ok := ownership[id]
+		ownershipMu.Unlock()
+		if !ok || record.owner != storage.OwnerID(r.Context()) || time.Now().After(record.expires) {
+			jsonResponse(w, 404, map[string]string{"error": "Lookup expired or was closed. Start a new lookup."})
+			return "", false
+		}
+		return id, true
+	}
 	writeGuard := func(w http.ResponseWriter, r *http.Request) bool {
 		if !sameOrigin(r) {
 			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
@@ -82,17 +125,17 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		defer func() { <-lookupSlots }()
 		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 		defer cancel()
-		out, err := worker.Start(ctx, in)
+		out, err := integration.Start(ctx, "exams", in)
 		if err != nil {
 			lookupError(w, err)
 			return
 		}
+		rememberLookup(r, out.ID)
 		jsonResponse(w, 200, out)
 	})
 	mux.HandleFunc("GET /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := idParam(r)
+		id, ok := idParam(w, r)
 		if !ok {
-			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
 			return
 		}
 		if !enterLookup(w) {
@@ -109,9 +152,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		jsonResponse(w, 200, out)
 	})
 	mux.HandleFunc("GET /api/lookups/{id}/verification", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := idParam(r)
+		id, ok := idParam(w, r)
 		if !ok {
-			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
 			return
 		}
 		if !enterLookup(w) {
@@ -131,9 +173,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		if !writeGuard(w, r) {
 			return
 		}
-		id, ok := idParam(r)
+		id, ok := idParam(w, r)
 		if !ok {
-			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
 			return
 		}
 		var in lookups.Input
@@ -158,9 +199,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		if !writeGuard(w, r) {
 			return
 		}
-		id, ok := idParam(r)
+		id, ok := idParam(w, r)
 		if !ok {
-			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
 			return
 		}
 		var in struct {
@@ -187,9 +227,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		if !writeGuard(w, r) {
 			return
 		}
-		id, ok := idParam(r)
+		id, ok := idParam(w, r)
 		if !ok {
-			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
 			return
 		}
 		if !enterLookup(w) {
@@ -202,6 +241,9 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
+		ownershipMu.Lock()
+		delete(ownership, id)
+		ownershipMu.Unlock()
 		jsonResponse(w, 200, map[string]string{"status": "deleted"})
 	})
 	// Bound simultaneous model requests as well as request size and duration.
@@ -212,7 +254,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			return
 		}
 		var body struct {
-			Messages []chat.Message `json:"messages"`
+			Messages    []chat.Message `json:"messages"`
+			DocumentIDs []string       `json:"documentIds,omitempty"`
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 		decoder := json.NewDecoder(r.Body)
@@ -229,6 +272,26 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			jsonResponse(w, 400, map[string]string{"error": err.Error()})
 			return
 		}
+		if len(body.DocumentIDs) > 3 {
+			jsonResponse(w, 400, map[string]string{"error": "Attach at most three documents."})
+			return
+		}
+		var contexts []chat.DocumentContext
+		totalText := 0
+		for _, id := range body.DocumentIDs {
+			doc, _, err := store.GetDocument(r.Context(), storage.OwnerID(r.Context()), id)
+			if err != nil {
+				jsonResponse(w, 404, map[string]string{"error": "An attached document is unavailable for this session."})
+				return
+			}
+			totalText += len(doc.Text)
+			if totalText > 50000 {
+				jsonResponse(w, 400, map[string]string{"error": "Selected document text exceeds the 50,000 byte context limit."})
+				return
+			}
+			contexts = append(contexts, chat.DocumentContext{ID: doc.ID, Name: doc.Name, Text: doc.Text})
+		}
+
 		select {
 		case slots <- struct{}{}:
 			defer func() { <-slots }()
@@ -238,19 +301,23 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 		defer cancel()
-		answer, lookupID, err := client.ReplyWithLookup(ctx, body.Messages)
+		answer, err := client.ReplyWithDocuments(ctx, body.Messages, contexts)
 		if err != nil {
 			log.Print("chat provider request failed; check model configuration and credentials")
 			jsonResponse(w, 502, map[string]string{"error": "The AI provider could not respond. Check the server API key, model and quota, then try again."})
 			return
 		}
-		response := map[string]any{"message": answer, "mode": client.Mode()}
-		if lookupID != "" {
-			response["lookupId"] = lookupID
+		response := map[string]any{"message": answer.Message, "mode": client.Mode()}
+		if answer.LookupID != "" {
+			rememberLookup(r, answer.LookupID)
+			response["lookupId"] = answer.LookupID
+		}
+		if len(answer.A2UI) > 0 {
+			response["a2ui"] = answer.A2UI
 		}
 		jsonResponse(w, 200, response)
 	})
-	return mux
+	return store.SessionMiddleware(mux)
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, limit int64, out any) error {
@@ -292,6 +359,15 @@ func main() {
 	if provider == "openrouter" {
 		key, modelName = os.Getenv("OPENROUTER_API_KEY"), os.Getenv("OPENROUTER_MODEL")
 	}
+	dataDir := os.Getenv("DATA_DIR")
+	if dataDir == "" {
+		dataDir = ".govai-data"
+	}
+	store, err := storage.Open(dataDir)
+	if err != nil {
+		log.Fatal("cannot initialize private application storage: ", err)
+	}
+	defer store.Close()
 	worker := mcpserver.DefaultWorker()
 	mcpSvc := mcpserver.New(worker)
 	client, err := chat.NewWithProviderAndMCP(context.Background(), provider, key, modelName, mcpSvc)
@@ -302,7 +378,7 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	server := &http.Server{Addr: addr, Handler: routes(client, worker, mcpSvc), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 60 * time.Second}
+	server := &http.Server{Addr: addr, Handler: routes(client, worker, mcpSvc, store), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Gov AI listening on %s (%s mode)", addr, client.Mode())
 	defer client.Close()
 	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {

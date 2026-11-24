@@ -12,6 +12,7 @@ import (
 	"gov-ai/backend/internal/chat"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
+	"gov-ai/backend/internal/storage"
 )
 
 func TestAPI(t *testing.T) {
@@ -37,15 +38,17 @@ func TestAPI(t *testing.T) {
 	defer workerServer.Close()
 	worker := &lookups.Client{BaseURL: workerServer.URL}
 	mcpSvc := mcpserver.New(worker)
-	handler := routes(client, worker, mcpSvc)
+	handler := testRoutes(t, client, worker, mcpSvc)
 	for _, tc := range []struct {
 		method, path, body, origin string
 		code                       int
 	}{
 		{"GET", "/api/health", "", "", 200},
+		{"GET", "/api/doenets/sections", "", "", 200},
+		{"GET", "/api/doenets/content?section=unknown", "", "", 400},
 		{"GET", "/api/services/exams", "", "", 200},
 		{"GET", "/api/services/exams/al", "", "", 200},
-		{"GET", "/api/services/exams/bad", "", "", 400},
+		{"GET", "/api/services/exams/bad", "", "", 404},
 		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "", 200},
 		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "http://example.com", 403},
 		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "https://example.com", 403},
@@ -98,7 +101,7 @@ func TestNativeCaptchaHTTPFlow(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"year":"2025","indexNo":"1234567","subjectResults":[{"subjectName":"Physics","subjectResult":"A"}]}`)), Header: make(http.Header)}, nil
 	})}
-	handler := routes(client, worker, mcpserver.New(worker))
+	handler := testRoutes(t, client, worker, mcpserver.New(worker))
 	call := func(method, path, body, origin string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Host = "gov-ai.local"
@@ -143,11 +146,81 @@ func TestLookupWorkerUnavailableIsActionable(t *testing.T) {
 		t.Fatal(err)
 	}
 	worker := &lookups.Client{BaseURL: "http://127.0.0.1:1"}
-	handler := routes(client, worker, mcpserver.New(worker))
+	handler := testRoutes(t, client, worker, mcpserver.New(worker))
 	r := httptest.NewRequest(http.MethodPost, "/api/lookups", strings.NewReader(`{"exam":"al","year":"2025","indexNumber":"1234567"}`))
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, r)
 	if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "start the browser adapter") {
 		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+	}
+}
+
+// Existing route cases share a browser session; ownership tests use separate cookie jars.
+func testRoutes(t *testing.T, client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server) http.Handler {
+	t.Helper()
+	store, err := storage.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	handler := routes(client, worker, mcpSvc, store)
+	cookies := make(map[string]*http.Cookie)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, cookie := range cookies {
+			r.AddCookie(cookie)
+		}
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, r)
+		for _, cookie := range recorder.Result().Cookies() {
+			cookies[cookie.Name] = cookie
+		}
+		for key, values := range recorder.Header() {
+			for _, value := range values {
+				w.Header().Add(key, value)
+			}
+		}
+		w.WriteHeader(recorder.Code)
+		_, _ = w.Write(recorder.Body.Bytes())
+	})
+}
+
+func TestLookupRequiresStartingBrowserSession(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := storage.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	worker := lookups.NewNativeClient()
+	handler := routes(client, worker, mcpserver.New(worker), store)
+	start := httptest.NewRecorder()
+	handler.ServeHTTP(start, httptest.NewRequest("POST", "/api/lookups", strings.NewReader(`{"exam":"al","year":"2025","indexNumber":"1234567"}`)))
+	if start.Code != 200 {
+		t.Fatalf("start: %d %s", start.Code, start.Body.String())
+	}
+	var item lookups.Lookup
+	if err := json.Unmarshal(start.Body.Bytes(), &item); err != nil {
+		t.Fatal(err)
+	}
+	cookies := start.Result().Cookies()
+	if len(cookies) == 0 {
+		t.Fatal("missing browser session")
+	}
+	for _, method := range []string{"GET", "DELETE"} {
+		denied := httptest.NewRecorder()
+		handler.ServeHTTP(denied, httptest.NewRequest(method, "/api/lookups/"+item.ID, nil))
+		if denied.Code != 404 {
+			t.Fatalf("other session %s: %d", method, denied.Code)
+		}
+	}
+	request := httptest.NewRequest("GET", "/api/lookups/"+item.ID, nil)
+	request.AddCookie(cookies[0])
+	allowed := httptest.NewRecorder()
+	handler.ServeHTTP(allowed, request)
+	if allowed.Code != 200 {
+		t.Fatalf("owner: %d %s", allowed.Code, allowed.Body.String())
 	}
 }

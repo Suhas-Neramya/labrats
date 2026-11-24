@@ -9,6 +9,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/mcptoolset"
+	"gov-ai/backend/internal/a2ui"
+	"gov-ai/backend/internal/doenets"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/services"
 )
@@ -18,8 +20,24 @@ type Server struct {
 	HTTP http.Handler
 }
 
-func New(worker *lookups.Client) *Server {
+func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
+	doeClient := doenets.NewClient(nil)
+	if len(doeClients) > 0 && doeClients[0] != nil {
+		doeClient = doeClients[0]
+	}
 	s := mcp.NewServer(&mcp.Implementation{Name: "gov-ai-exam-services", Version: "1.0.0"}, nil)
+	mcp.AddTool(s, &mcp.Tool{Name: "list_doenets_sections", Description: "List public Department of Examinations website sections and clearly identify read, protected lookup, and external-only workflows."}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
+		return nil, map[string]any{"sections": doenets.ListSections()}, nil
+	})
+	mcp.AddTool(s, &mcp.Tool{Name: "read_doenets_content", Description: "Read current public Department of Examinations content from the verified official site. Supports published news, calendar, downloads, past papers, reports, statistics, notices and services. Never submits forms or performs candidate-result searches."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+		Section  string `json:"section"`
+		Query    string `json:"query,omitempty"`
+		Language string `json:"language,omitempty"`
+		Limit    int    `json:"limit,omitempty"`
+	}) (*mcp.CallToolResult, any, error) {
+		content, err := doeClient.Read(ctx, in.Section, in.Query, in.Language, in.Limit)
+		return nil, content, err
+	})
 	mcp.AddTool(s, &mcp.Tool{Name: "list_exam_services", Description: "List supported Sri Lankan examination result services."}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
 		return nil, map[string]any{"services": services.Exams()}, nil
 	})
@@ -33,11 +51,35 @@ func New(worker *lookups.Client) *Server {
 		out, err := worker.Start(ctx, in)
 		return nil, out, err
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_lookup", Description: "Read status and actual result of a started lookup using its returned lookup id."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_lookup", Description: "Read status of a started lookup. Private candidate details are displayed directly in the app, never returned to the agent."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
 		ID string `json:"id"`
 	}) (*mcp.CallToolResult, any, error) {
 		out, err := worker.Get(ctx, in.ID)
-		return nil, out, err
+		if err != nil {
+			return nil, nil, err
+		}
+		return nil, map[string]any{"id": out.ID, "status": out.Status, "message": "Lookup status updated. Any private results are available only in the app result card."}, nil
+	})
+	mcp.AddTool(s, &mcp.Tool{Name: "discover_government_services", Description: "List Sri Lankan government services and identify which have verified live integrations."}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
+		return nil, map[string]any{"services": services.Catalog()}, nil
+	})
+	mcp.AddTool(s, &mcp.Tool{Name: "plan_service_task", Description: "Give a truthful, non-executing plan for a service task. Unconnected services receive guidance only."}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+		ServiceID string `json:"serviceId"`
+		Task      string `json:"task"`
+	}) (*mcp.CallToolResult, any, error) {
+		plan, err := services.Plan(in.ServiceID, in.Task)
+		return nil, plan, err
+	})
+	mcp.AddTool(s, &mcp.Tool{Name: "get_service_form", Description: "Return the trusted catalog-based in-chat form schema for a verified connected service. Never pass form values to this tool."}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+		ServiceID string `json:"serviceId"`
+	}) (*mcp.CallToolResult, any, error) {
+		if in.ServiceID == "doenets" {
+			return nil, map[string]any{"serviceId": "doenets", "connected": true, "a2ui": doenets.Form()}, nil
+		}
+		if in.ServiceID != "exams" {
+			return nil, map[string]any{"serviceId": in.ServiceID, "connected": false, "actions": []any{}}, nil
+		}
+		return nil, map[string]any{"serviceId": "exams", "connected": true, "a2ui": a2ui.ExamLookup()}, nil
 	})
 	return &Server{MCP: s, HTTP: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s }, &mcp.StreamableHTTPOptions{Stateless: true})}
 }

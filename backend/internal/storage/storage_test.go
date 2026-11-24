@@ -1,0 +1,251 @@
+package storage
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func openTestStore(t *testing.T) *Store {
+	t.Helper()
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if e := s.Close(); e != nil {
+			t.Error(e)
+		}
+	})
+	return s
+}
+
+func TestCredentialEncryptedPrivateAndPersists(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	cred, err := s.createCredential("owner-a", credentialInput{ServiceID: "exams", Label: "My login", Username: "private-user", Password: "private-password"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"govai.sqlite", "vault.key"} {
+		raw, e := os.ReadFile(filepath.Join(dir, name))
+		if e != nil {
+			t.Fatal(e)
+		}
+		if strings.Contains(string(raw), "private-user") || strings.Contains(string(raw), "private-password") {
+			t.Fatalf("plaintext leaked into %s", name)
+		}
+	}
+	keyInfo, err := os.Stat(filepath.Join(dir, "vault.key"))
+	if err != nil || keyInfo.Mode().Perm() != 0600 {
+		t.Fatalf("vault key must be private: info=%v err=%v", keyInfo, err)
+	}
+	s, err = Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var gotUser, gotPass string
+	err = s.WithCredential(ctx, "owner-a", cred.ID, func(user, pass string) error { gotUser, gotPass = user, pass; return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotUser != "private-user" || gotPass != "private-password" {
+		t.Fatal("credential did not survive restart")
+	}
+	if err = s.WithCredential(ctx, "owner-b", cred.ID, func(string, string) error { return nil }); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("cross-owner credential access: %v", err)
+	}
+}
+
+func TestCredentialTamperingAndOwnerBinding(t *testing.T) {
+	s := openTestStore(t)
+	c, err := s.createCredential("owner-a", credentialInput{ServiceID: "police", Label: "case", Username: "u", Password: "p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	err = s.WithCredential(context.Background(), "owner-a", c.ID, func(string, string) error { called = true; return nil })
+	if err != nil || !called {
+		t.Fatalf("expected callback: %v", err)
+	}
+	if _, err = s.db.Exec(`UPDATE credentials SET ciphertext=? WHERE owner=? AND id=?`, []byte("tampered"), "owner-a", c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.WithCredential(context.Background(), "owner-a", c.ID, func(string, string) error { return nil }); err == nil {
+		t.Fatal("tampered ciphertext authenticated")
+	}
+}
+
+func TestDocumentsAreOwnerScopedAtomicPrivateAndDeletable(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	d, err := s.CreateDocument(ctx, "owner-a", "../private.txt", "text/plain", "extracted", []byte("blob"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Name != "private.txt" {
+		t.Fatalf("unsafe name retained: %q", d.Name)
+	}
+	path := filepath.Join(s.docsDir, d.ID+".blob")
+	st, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Mode().Perm() != 0600 {
+		t.Fatalf("blob mode %o", st.Mode().Perm())
+	}
+	if _, _, err = s.GetDocument(ctx, "owner-b", d.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("cross-owner read: %v", err)
+	}
+	if _, err = s.ListDocuments(ctx, "owner-b"); err != nil {
+		t.Fatal(err)
+	} else if list, _ := s.ListDocuments(ctx, "owner-b"); len(list) != 0 {
+		t.Fatalf("cross-owner list: %#v", list)
+	}
+	got, data, err := s.GetDocument(ctx, "owner-a", d.ID)
+	if err != nil || got.Text != "extracted" || string(data) != "blob" {
+		t.Fatalf("get document: %#v %q %v", got, data, err)
+	}
+	if err = s.DeleteDocument(ctx, "owner-b", d.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("cross-owner delete: %v", err)
+	}
+	if err = s.DeleteDocument(ctx, "owner-a", d.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("blob remains: %v", err)
+	}
+}
+
+func TestDocumentRejectsOversizeAndNoOwner(t *testing.T) {
+	s := openTestStore(t)
+	if _, err := s.CreateDocument(context.Background(), "", "x", "text/plain", "", nil); !errors.Is(err, ErrNoOwner) {
+		t.Fatalf("missing owner accepted: %v", err)
+	}
+	if _, err := s.CreateDocument(context.Background(), "owner", "x", "text/plain", "", make([]byte, maxDocumentBytes+1)); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("oversize accepted: %v", err)
+	}
+}
+
+func TestSessionCookieExpiresAndOwnerIsNotRequestControlled(t *testing.T) {
+	s := openTestStore(t)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/owner", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, OwnerID(r.Context())) })
+	wrapped := s.SessionMiddleware(mux)
+	req := httptest.NewRequest("GET", "/owner", nil)
+	req.Header.Set("X-Owner-ID", "attacker")
+	req.Header.Set("X-Forwarded-Proto", "https")
+	rec := httptest.NewRecorder()
+	wrapped.ServeHTTP(rec, req)
+	owner1 := rec.Body.String()
+	cookie := rec.Result().Cookies()[0]
+	if owner1 == "" || owner1 == "attacker" || !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteStrictMode {
+		t.Fatalf("bad session setup: owner=%q cookie=%#v", owner1, cookie)
+	}
+	req = httptest.NewRequest("GET", "/owner", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	wrapped.ServeHTTP(rec, req)
+	if rec.Body.String() != owner1 {
+		t.Fatal("session did not map to same owner")
+	}
+	h := sha256Bytes(cookie.Value)
+	if _, err := s.db.Exec(`UPDATE sessions SET expires_at=0 WHERE token_hash=?`, h); err != nil {
+		t.Fatal(err)
+	}
+	req = httptest.NewRequest("GET", "/owner", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	wrapped.ServeHTTP(rec, req)
+	if rec.Body.String() == owner1 {
+		t.Fatal("expired session was accepted")
+	}
+}
+
+func sha256Bytes(value string) []byte {
+	token, _ := hex.DecodeString(value)
+	h := sha256.Sum256(token)
+	return h[:]
+}
+
+func TestChatRoundTripAndSensitiveA2UIRejected(t *testing.T) {
+	s := openTestStore(t)
+	mux := http.NewServeMux()
+	s.Register(mux)
+	wrapped := s.SessionMiddleware(mux)
+	request := func(method, path, body string, cookie *http.Cookie) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		wrapped.ServeHTTP(w, r)
+		return w
+	}
+	first := request("GET", "/api/chats", "", nil)
+	cookie := first.Result().Cookies()[0]
+	body := `{"id":"chat_1","messages":[{"role":"user","content":"hello"},{"role":"assistant","content":"hi"},{"role":"user","content":"next"}],"lookup":{"id":"lookup"},"a2ui":[{"surface":"safe"}],"documentIds":["doc_1"],"updatedAt":123}`
+	put := request("PUT", "/api/chats/chat_1", body, cookie)
+	if put.Code != http.StatusNoContent {
+		t.Fatalf("chat put status %d: %s", put.Code, put.Body.String())
+	}
+	get := request("GET", "/api/chats", "", cookie)
+	var chats []SavedChat
+	if err := json.Unmarshal(get.Body.Bytes(), &chats); err != nil || len(chats) != 1 || chats[0].ID != "chat_1" {
+		t.Fatalf("chat round trip %#v, %v", chats, err)
+	}
+	bad := `{"id":"chat_2","messages":[{"role":"user","content":"hi"}],"a2ui":[{"dataModel":{"indexNumber":"1234"}}],"updatedAt":124}`
+	put = request("PUT", "/api/chats/chat_2", bad, cookie)
+	if put.Code != 400 {
+		t.Fatalf("protected form data persisted: %d %s", put.Code, put.Body.String())
+	}
+	marked := `{"id":"chat_3","messages":[{"role":"user","content":"hi"}],"a2ui":[{"field":{"sensitive":true,"value":"private-pass"}}],"updatedAt":125}`
+	put = request("PUT", "/api/chats/chat_3", marked, cookie)
+	if put.Code != 400 {
+		t.Fatalf("marked sensitive A2UI value persisted: %d %s", put.Code, put.Body.String())
+	}
+	other := request("GET", "/api/chats", "", nil)
+	var otherChats []SavedChat
+	if err := json.Unmarshal(other.Body.Bytes(), &otherChats); err != nil || len(otherChats) != 0 {
+		t.Fatalf("cross-owner chat visibility: %#v %v", otherChats, err)
+	}
+	del := request("DELETE", "/api/chats/chat_1", "", nil)
+	if del.Code != http.StatusNotFound {
+		t.Fatalf("cross-owner delete status %d", del.Code)
+	}
+}
+
+func TestCredentialHTTPReturnsMetadataOnly(t *testing.T) {
+	s := openTestStore(t)
+	mux := http.NewServeMux()
+	s.Register(mux)
+	wrapped := s.SessionMiddleware(mux)
+	get := httptest.NewRecorder()
+	wrapped.ServeHTTP(get, httptest.NewRequest("GET", "/api/credentials", nil))
+	cookie := get.Result().Cookies()[0]
+	r := httptest.NewRequest("POST", "/api/credentials", strings.NewReader(`{"serviceId":"exams","label":"Exams","username":"private-user","password":"private-pass"}`))
+	r.AddCookie(cookie)
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	wrapped.ServeHTTP(w, r)
+	if w.Code != 201 || strings.Contains(w.Body.String(), "private-user") || strings.Contains(w.Body.String(), "private-pass") {
+		t.Fatalf("unsafe credential response %d %s", w.Code, w.Body.String())
+	}
+}
