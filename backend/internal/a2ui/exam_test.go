@@ -6,7 +6,7 @@ import (
 )
 
 func TestExamLookupReturnsUniqueV091Surface(t *testing.T) {
-	first, second := ExamLookup(), ExamLookup()
+	first, second := ExamLookup("", ""), ExamLookup("", "")
 	if len(first) != 3 || len(second) != 3 {
 		t.Fatalf("expected create/components/model messages; got %d and %d", len(first), len(second))
 	}
@@ -31,7 +31,36 @@ func TestExamLookupReturnsUniqueV091Surface(t *testing.T) {
 		t.Fatal(err)
 	}
 	components := update["updateComponents"].(map[string]any)["components"].([]any)
-	if len(components) != 10 {
-		t.Fatalf("expected 10 components, got %d", len(components))
+	if len(components) != 7 {
+		t.Fatalf("expected seven components for unknown context, got %d", len(components))
+	}
+	root := components[0].(map[string]any)
+	if len(root["children"].([]any)) != 6 {
+		t.Fatalf("root children missing form controls: %#v", root)
+	}
+}
+
+func TestExamLookupOnlyRendersUnknownPublicContextAsInputs(t *testing.T) {
+	known := ExamLookup("al", "2025")
+	var update, data map[string]any
+	_ = json.Unmarshal(known[1], &update)
+	_ = json.Unmarshal(known[2], &data)
+	components := update["updateComponents"].(map[string]any)["components"].([]any)
+	if len(components) != 7 {
+		t.Fatalf("known context should render known context, protected field, and submit controls, got %#v", components)
+	}
+	fields := map[string]bool{}
+	for _, component := range components {
+		item := component.(map[string]any)
+		if item["component"] == "TextField" {
+			fields[item["value"].(map[string]any)["path"].(string)] = true
+		}
+	}
+	if fields["/exam"] || fields["/year"] || !fields["/indexNumber"] {
+		t.Fatalf("unexpected fields for known context: %#v", fields)
+	}
+	value := data["updateDataModel"].(map[string]any)["value"].(map[string]any)
+	if value["exam"] != "al" || value["year"] != "2025" || value["indexNumber"] != nil {
+		t.Fatalf("unsafe or incorrect initial model: %#v", value)
 	}
 }

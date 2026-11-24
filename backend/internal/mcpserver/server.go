@@ -9,7 +9,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/mcptoolset"
-	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/doenets"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/services"
@@ -70,8 +69,10 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		plan, err := services.Plan(in.ServiceID, in.Task)
 		return nil, plan, err
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "get_service_form", Description: "Return the trusted catalog-based in-chat form schema for a verified connected service. Never pass form values to this tool."}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, &mcp.Tool{Name: "get_service_form", Description: "Return a trusted A2UI form. For serviceId exams, optional exam (al, ol, scholarship) and optional four-digit year are public context only. The requiredFields and missingFields metadata and returned form identify what the user must complete. Never pass an index number or other protected value. Use serviceId doenets only to browse public services/news/resources."}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		ServiceID string `json:"serviceId"`
+		Exam      string `json:"exam,omitempty"`
+		Year      string `json:"year,omitempty"`
 	}) (*mcp.CallToolResult, any, error) {
 		if in.ServiceID == "doenets" {
 			return nil, map[string]any{"serviceId": "doenets", "connected": true, "a2ui": doenets.Form()}, nil
@@ -79,7 +80,8 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		if in.ServiceID != "exams" {
 			return nil, map[string]any{"serviceId": in.ServiceID, "connected": false, "actions": []any{}}, nil
 		}
-		return nil, map[string]any{"serviceId": "exams", "connected": true, "a2ui": a2ui.ExamLookup()}, nil
+		form, err := services.PrepareExamLookup(in.Exam, in.Year)
+		return nil, form, err
 	})
 	return &Server{MCP: s, HTTP: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s }, &mcp.StreamableHTTPOptions{Stateless: true})}
 }

@@ -52,6 +52,12 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	toolNames := map[string]bool{}
 	for _, item := range listed.Tools {
 		toolNames[item.Name] = true
+		if item.Name == "get_service_form" {
+			schema, _ := json.Marshal(item.InputSchema)
+			if !strings.Contains(string(schema), `"serviceId"`) || !strings.Contains(string(schema), `"exam"`) || !strings.Contains(string(schema), `"year"`) || strings.Contains(string(schema), `"indexNumber"`) {
+				t.Fatalf("form tool exposes unexpected input schema: %s", schema)
+			}
+		}
 	}
 	if !toolNames["list_doenets_sections"] || !toolNames["read_doenets_content"] {
 		t.Fatalf("DoE tools missing: %v", toolNames)
@@ -79,6 +85,18 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil || form.IsError || form.StructuredContent == nil {
 		t.Fatalf("trusted form: %#v %v", form, err)
 	}
+	form, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "exams", "exam": "al", "year": "2025"}})
+	if err != nil || form.IsError || form.StructuredContent == nil {
+		t.Fatalf("contextual trusted form: %#v %v", form, err)
+	}
+	formJSON, _ := json.Marshal(form.StructuredContent)
+	if !strings.Contains(string(formJSON), `"missingFields":["indexNumber"]`) || strings.Contains(string(formJSON), `"indexNumber":"`) {
+		t.Fatalf("contextual form metadata/model invalid: %s", formJSON)
+	}
+	invalidForm, invalidErr := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "exams", "exam": "al", "year": "2025x"}})
+	if invalidErr == nil && !invalidForm.IsError {
+		t.Fatalf("invalid public year accepted: %#v", invalidForm)
+	}
 	form, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "ird"}})
 	if err != nil || form.IsError {
 		t.Fatalf("unconnected form metadata: %#v %v", form, err)
@@ -87,7 +105,7 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil || form.IsError || form.StructuredContent == nil {
 		t.Fatalf("Department services form: %#v %v", form, err)
 	}
-	formJSON, _ := json.Marshal(form.StructuredContent)
+	formJSON, _ = json.Marshal(form.StructuredContent)
 	if !strings.Contains(string(formJSON), "doenets_services_") || !strings.Contains(string(formJSON), "readDoenetsService") {
 		t.Fatalf("Department form missing A2UI service browser: %s", formJSON)
 	}

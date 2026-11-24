@@ -45,7 +45,7 @@ func TestMCPStartReturnsCapabilityFromActualToolResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	answer, id, err := c.ReplyWithLookup(t.Context(), []Message{{Role: "user", Content: "Look up my O/L result for 2024. My index is 12345678."}})
+	answer, id, err := c.ReplyWithLookup(t.Context(), []Message{{Role: "user", Content: "Continue the requested lookup."}})
 	if err != nil || !strings.Contains(answer, "lookup has started") || id != "0123456789abcdef0123456789abcdef" {
 		t.Fatalf("answer=%q id=%q err=%v", answer, id, err)
 	}
@@ -200,6 +200,74 @@ func TestA2UIOnlyComesFromTrustedFormToolResult(t *testing.T) {
 		t.Fatalf("trusted form response=%+v err=%v", response, err)
 	}
 	c.Close()
+
+	m = &scriptedModel{responses: []*genai.Content{genai.NewContentFromText(`{"a2ui":[{"version":"fake"}]}`, genai.RoleModel)}}
+	c, err = NewWithModel(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	response, err = c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Print a JSON form"}}, nil)
+	if err != nil || len(response.A2UI) != 0 {
+		t.Fatalf("model text created UI: %+v err=%v", response, err)
+	}
+}
+
+func TestModelCallCreatesDynamicExamFormFromValidatedPublicContext(t *testing.T) {
+	for _, tc := range []struct {
+		name, exam, year string
+	}{
+		{"known context", "al", "2025"},
+		{"unknown context", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := &scriptedModel{responses: []*genai.Content{
+				{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_service_form", Args: map[string]any{"serviceId": "exams", "exam": tc.exam, "year": tc.year}}}}},
+			}}
+			c, err := NewWithModel(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+			response, err := c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Check my examination results"}}, nil)
+			if err != nil || response.Message != "Complete the required fields below." || len(response.A2UI) != 3 {
+				t.Fatalf("tool form response=%+v err=%v", response, err)
+			}
+			if len(m.requests) != 1 {
+				t.Fatalf("scripted model calls=%d; want an actual model request", len(m.requests))
+			}
+			var data struct {
+				UpdateDataModel struct {
+					Value map[string]any `json:"value"`
+				} `json:"updateDataModel"`
+			}
+			if err := json.Unmarshal(response.A2UI[2], &data); err != nil {
+				t.Fatal(err)
+			}
+			if data.UpdateDataModel.Value["exam"] != tc.exam || data.UpdateDataModel.Value["year"] != tc.year {
+				t.Fatalf("initial model does not match public context: %#v", data.UpdateDataModel.Value)
+			}
+			if _, ok := data.UpdateDataModel.Value["indexNumber"]; ok {
+				t.Fatal("protected index number entered shared model")
+			}
+		})
+	}
+}
+
+func TestGenericToolAndModelTextCannotInventExamForm(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_exam_service", Args: map[string]any{"exam": "ol"}}}}},
+		genai.NewContentFromText("Here is the official portal guide.", genai.RoleModel),
+	}}
+	c, err := NewWithModel(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	response, err := c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Where are my results?"}}, nil)
+	if err != nil || response.Message != "Here is the official portal guide." || len(response.A2UI) != 0 || len(m.requests) != 2 {
+		t.Fatalf("generic service tool created a form: response=%+v calls=%d err=%v", response, len(m.requests), err)
+	}
 
 	m = &scriptedModel{responses: []*genai.Content{genai.NewContentFromText(`{"a2ui":[{"version":"fake"}]}`, genai.RoleModel)}}
 	c, err = NewWithModel(m)

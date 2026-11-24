@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -46,14 +47,66 @@ func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 		t.Fatalf("form status=%d body=%s", w.Code, w.Body)
 	}
 	var response struct {
-		A2UI []json.RawMessage `json:"a2ui"`
+		A2UI           []json.RawMessage `json:"a2ui"`
+		RequiredFields []string          `json:"requiredFields"`
+		MissingFields  []string          `json:"missingFields"`
 	}
-	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || len(response.A2UI) < 3 {
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || len(response.A2UI) != 3 {
 		t.Fatalf("invalid a2ui response: %s %v", w.Body, err)
+	}
+	if !equalStrings(response.RequiredFields, []string{"exam", "year", "indexNumber"}) || !equalStrings(response.MissingFields, []string{"exam", "year", "indexNumber"}) {
+		t.Fatalf("unexpected default form metadata: %+v", response)
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", strings.NewReader(`{"exam":"al","year":"2025"}`)))
+	if w.Code != 200 {
+		t.Fatalf("known context form status=%d body=%s", w.Code, w.Body)
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || !equalStrings(response.MissingFields, []string{"indexNumber"}) {
+		t.Fatalf("known context metadata=%+v err=%v", response, err)
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", strings.NewReader(`{"exam":"al","year":"2025","indexNumber":"1234567"}`)))
+	if w.Code != 400 {
+		t.Fatalf("protected/arbitrary form value status=%d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", strings.NewReader(`{"exam":"bad","year":"2025"}`)))
+	if w.Code != 400 {
+		t.Fatalf("invalid exam status=%d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", strings.NewReader(`{"exam":"al","year":"2025x"}`)))
+	if w.Code != 400 {
+		t.Fatalf("invalid year status=%d", w.Code)
 	}
 	w = httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/ird/form", nil))
 	if w.Code != 409 {
 		t.Fatalf("unconnected form status=%d", w.Code)
 	}
+}
+
+func TestPrepareExamLookupValidatesPublicContext(t *testing.T) {
+	form, err := PrepareExamLookup("al", "2025")
+	if err != nil || !equalStrings(form.MissingFields, []string{"indexNumber"}) {
+		t.Fatalf("known context: %+v %v", form, err)
+	}
+	for _, tc := range []struct{ exam, year string }{{"bad", "2025"}, {"ol", "1899"}, {"scholarship", "20x5"}, {"al", "25"}} {
+		if _, err := PrepareExamLookup(tc.exam, tc.year); err == nil {
+			t.Fatalf("accepted invalid context exam=%q year=%q", tc.exam, tc.year)
+		}
+	}
+}
+
+func equalStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }

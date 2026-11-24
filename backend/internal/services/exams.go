@@ -3,6 +3,7 @@ package services
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -16,6 +17,50 @@ type Exam struct {
 
 func Exams() []Exam {
 	return []Exam{{"al", "G.C.E. Advanced Level"}, {"ol", "G.C.E. Ordinary Level"}, {"scholarship", "Grade 5 Scholarship"}}
+}
+
+type ExamLookupForm struct {
+	ServiceID      string            `json:"serviceId"`
+	Connected      bool              `json:"connected"`
+	RequiredFields []string          `json:"requiredFields"`
+	MissingFields  []string          `json:"missingFields"`
+	A2UI           []json.RawMessage `json:"a2ui"`
+}
+
+// PrepareExamLookup validates public context and builds the trusted form and its
+// metadata. Candidate identifiers are deliberately not accepted as arguments.
+func PrepareExamLookup(exam, year string) (ExamLookupForm, error) {
+	exam = strings.ToLower(strings.TrimSpace(exam))
+	year = strings.TrimSpace(year)
+	if exam != "" && exam != "al" && exam != "ol" && exam != "scholarship" {
+		return ExamLookupForm{}, errors.New("exam must be al, ol, or scholarship")
+	}
+	if year != "" && (len(year) != 4 || (year[:2] != "19" && year[:2] != "20") || !digits(year)) {
+		return ExamLookupForm{}, errors.New("year must be a four-digit year beginning with 19 or 20")
+	}
+	missing := make([]string, 0, 3)
+	if exam == "" {
+		missing = append(missing, "exam")
+	}
+	if year == "" {
+		missing = append(missing, "year")
+	}
+	// Index number is protected UI state and is never supplied by the model.
+	missing = append(missing, "indexNumber")
+	return ExamLookupForm{
+		ServiceID: "exams", Connected: true,
+		RequiredFields: []string{"exam", "year", "indexNumber"}, MissingFields: missing,
+		A2UI: a2ui.ExamLookup(exam, year),
+	}, nil
+}
+
+func digits(value string) bool {
+	for _, r := range value {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 type Guide struct {
@@ -92,11 +137,30 @@ func Register(mux *http.ServeMux) {
 			writeJSON(w, 409, map[string]string{"error": "service is not connected"})
 			return
 		}
-		var out []json.RawMessage
-		for _, msg := range a2ui.ExamLookup() {
-			out = append(out, msg)
+		var input struct {
+			Exam string `json:"exam"`
+			Year string `json:"year"`
 		}
-		writeJSON(w, 200, map[string]any{"a2ui": out})
+		if r.Body != nil {
+			decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+			decoder.DisallowUnknownFields()
+			if err := decoder.Decode(&input); err != nil && err != io.EOF {
+				writeJSON(w, 400, map[string]string{"error": "invalid exam form context"})
+				return
+			} else if err == nil {
+				var extra any
+				if err := decoder.Decode(&extra); err != io.EOF {
+					writeJSON(w, 400, map[string]string{"error": "invalid exam form context"})
+					return
+				}
+			}
+		}
+		form, err := PrepareExamLookup(input.Exam, input.Year)
+		if err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, form)
 	})
 }
 func writeJSON(w http.ResponseWriter, status int, v any) {
