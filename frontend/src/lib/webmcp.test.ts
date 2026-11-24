@@ -24,6 +24,8 @@ test('registers the real exam tools, validates arguments and starts the official
   let started = '';
   assert.equal(await registerExamTools(context, controller.signal, (lookup) => { started = lookup.id; }), true);
   assert.deepEqual(tools.map((tool) => tool.name), ['list_exam_services', 'get_exam_service', 'start_exam_lookup', 'list_doenets_sections', 'read_doenets_content', 'show_exam_lookup_form', 'show_doenets_services']);
+  assert.deepEqual(Object.keys(tools[5].inputSchema.properties as object), ['exam', 'year']);
+  assert.deepEqual(Object.keys(tools[6].inputSchema.properties as object), []);
   await assert.rejects(tools[2].execute({ exam: '../private', year: '2024', indexNumber: 'A123' }), /valid index/);
   await assert.rejects(tools[2].execute({ exam: 'al', year: '24', indexNumber: 'A123' }), /valid index/);
 
@@ -80,10 +82,13 @@ test('WebMCP public content tools validate inputs and pass content and forms to 
     assert.deepEqual(await showForm.execute({}), { message: 'The secure examination lookup form is ready in chat. The user must enter their details there.' });
     assert.deepEqual(forms, [[{ version: 'v0.9.1' }]]);
     assert.deepEqual(calls.at(-1), { url: '/api/services/exams/form', method: 'POST', body: undefined });
+    await showForm.execute({ exam: 'ol', year: '2025' });
+    assert.deepEqual(calls.at(-1), { url: '/api/services/exams/form', method: 'POST', body: JSON.stringify({ exam: 'ol', year: '2025' }) });
+    await assert.rejects(showForm.execute({ exam: 'ol', year: '24' }), /four digit year/);
     await assert.rejects(showForm.execute({ indexNumber: '1234567' }), /Unexpected tool arguments/);
     const servicesForm = await showServices.execute({});
     assert.deepEqual(servicesForm, { message: 'The Department of Examinations services form is ready. It can be used to read public official information.' });
-    const serviceMessages = forms[1] as unknown as { createSurface: { surfaceId: string } }[];
+    const serviceMessages = forms[2] as unknown as { createSurface: { surfaceId: string } }[];
     assert.match(serviceMessages[0].createSurface.surfaceId, /^doenets_services_[0-9a-f]{24}$/);
     assert.deepEqual(calls.at(-1), { url: '/api/doenets/form', method: undefined, body: undefined });
     await assert.rejects(showServices.execute({ query: 'secret' }), /Unexpected tool arguments/);

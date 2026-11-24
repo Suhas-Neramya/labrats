@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HISTORY_KEY, loadHistory, mergeChats, saveHistory } from './history.ts';
+import { HISTORY_KEY, loadHistory, mergeChats, restoreHistory, saveHistory } from './history.ts';
 import type { History } from './history.ts';
 
 const a2ui = [
@@ -13,7 +13,7 @@ const a2ui = [
     { id: 'index', component: 'TextField', label: 'Index', variant: 'shortText', value: { path: '/indexNumber' } },
     { id: 'button', component: 'Button', child: 'text', variant: 'primary', action: { event: { name: 'submitExamLookup', context: { surfaceId: 'exam_lookup_0123456789abcdef01234567' } } } },
   ] } },
-  { version: 'v0.9.1', updateDataModel: { surfaceId: 'exam_lookup_0123456789abcdef01234567', path: '/', value: { exam: 'al', year: '', indexNumber: '' } } },
+  { version: 'v0.9.1', updateDataModel: { surfaceId: 'exam_lookup_0123456789abcdef01234567', path: '/', value: { exam: '', year: '' } } },
 ];
 const serviceSurfaceId = 'doenets_services_0123456789abcdef01234567';
 const serviceIds = ['examresults', 'examcalendar', 'downloads', 'gallery', 'contactus', 'tellcommissioner', 'procurementnotices', 'services', 'news', 'articles', 'evaluationreports', 'pastpapers', 'otherexamresults', 'statistics', 'applicationcalledexams', 'resultsreleased'];
@@ -54,6 +54,64 @@ test('rejects corrupt cache, duplicate chats, and incomplete conversation pairs'
 
 test('storage failures are surfaced rather than silently discarding saved chats', () => {
   assert.throws(() => saveHistory({ setItem() { throw new Error('Quota exceeded'); } }, { activeId: 'a', chats: [] }), /Quota/);
+});
+
+test('recovers valid chats when obsolete A2UI data invalidates the saved cache', () => {
+  const original = JSON.stringify({ activeId: 'old', chats: [
+    { id: 'old', updatedAt: 1, messages: [{ role: 'user', content: 'Keep this question' }, { role: 'assistant', content: 'Keep this answer' }], lookup: null, a2ui: [{ version: 'obsolete' }] },
+    { id: 'good', updatedAt: 2, messages: [], lookup: null },
+    { id: 'bad', updatedAt: 3, messages: [{ role: 'assistant', content: 'invalid pair' }], lookup: null },
+  ] });
+  const values = new Map([[HISTORY_KEY, original]]);
+  const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+
+  const recovered = restoreHistory(storage);
+
+  assert.deepEqual(recovered, { activeId: 'old', chats: [
+    { id: 'old', updatedAt: 1, messages: [{ role: 'user', content: 'Keep this question' }, { role: 'assistant', content: 'Keep this answer' }], lookup: null },
+    { id: 'good', updatedAt: 2, messages: [], lookup: null },
+  ] });
+  const backups = [...values.entries()].filter(([key]) => key.startsWith(`${HISTORY_KEY}.recovery.`));
+  assert.equal(backups.length, 1);
+  assert.equal(backups[0][1], original);
+});
+
+test('backs up corrupt raw data and returns an empty history', () => {
+  const values = new Map([[HISTORY_KEY, '{broken']]);
+  const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+
+  const recovered = restoreHistory(storage);
+  assert.ok(recovered);
+  assert.equal(typeof recovered.activeId, 'string');
+  assert.deepEqual(recovered.chats, []);
+  const backup = [...values.entries()].find(([key]) => key.startsWith(`${HISTORY_KEY}.recovery.`));
+  assert.equal(backup?.[1], '{broken');
+});
+
+test('does not recover if preserving the original cache fails', () => {
+  const original = '{broken';
+  let stored = original;
+  const storage = {
+    getItem: (key: string) => key === HISTORY_KEY ? stored : null,
+    setItem(key: string) {
+      assert.notEqual(key, HISTORY_KEY);
+      throw new Error('Backup failed');
+    },
+  };
+
+  assert.throws(() => restoreHistory(storage), /Backup failed/);
+  assert.equal(stored, original);
+});
+
+test('valid and absent caches do not create recovery backups', () => {
+  let raw: string | null = null;
+  const writes: string[] = [];
+  const storage = { getItem: (key: string) => key === HISTORY_KEY ? raw : null, setItem: (key: string, value: string) => { writes.push(key); if (key === HISTORY_KEY) raw = value; } };
+
+  assert.equal(restoreHistory(storage), null);
+  raw = JSON.stringify({ activeId: 'a', chats: [] });
+  assert.deepEqual(restoreHistory(storage), { activeId: 'a', chats: [] });
+  assert.deepEqual(writes, []);
 });
 
 test('merges offline edits without replacing newer local conversations', () => {

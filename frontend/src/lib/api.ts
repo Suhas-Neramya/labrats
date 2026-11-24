@@ -51,8 +51,13 @@ export function readDoenetsContent(section: string, query = '', language: string
   return api<DoenetsContent>(`/api/doenets/content?${params.toString()}`, { signal });
 }
 
-export function requestExamLookupForm(signal?: AbortSignal) {
-  return api<{ a2ui?: Record<string, unknown>[] }>('/api/services/exams/form', { method: 'POST', signal });
+export function requestExamLookupForm(signal?: AbortSignal, context?: { exam?: Exam['id']; year?: string }) {
+  if (context?.exam !== undefined && !['al', 'ol', 'scholarship'].includes(context.exam)) throw new Error('Choose al, ol, or scholarship.');
+  if (context?.year !== undefined && !/^(19|20)\d{2}$/.test(context.year)) throw new Error('Provide a valid four digit year.');
+  const body = context ? JSON.stringify(Object.fromEntries(Object.entries(context).filter(([, value]) => value !== undefined))) : undefined;
+  return api<{ a2ui?: Record<string, unknown>[] }>('/api/services/exams/form', {
+    method: 'POST', ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body }), signal,
+  });
 }
 
 export function requestDoenetsForm(signal?: AbortSignal) {

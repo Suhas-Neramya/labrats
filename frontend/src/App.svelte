@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { api, APIError, completeCaptcha, deleteLookup, deleteDocument, getLookup, getVerification, listDocuments, readDoenetsContent, requestDoenetsForm, requestExamLookupForm, scalePoint, sendLookupInput, startLookup, uploadDocument } from './lib/api';
+  import { api, APIError, completeCaptcha, deleteLookup, deleteDocument, getLookup, getVerification, listDocuments, readDoenetsContent, requestExamLookupForm, scalePoint, sendLookupInput, startLookup, uploadDocument } from './lib/api';
   import type { Document as SavedDocument, Lookup, LookupInput, Message, VerificationImage } from './lib/api';
   import { registerExamTools } from './lib/webmcp';
   import type { ModelContext } from './lib/webmcp';
-  import { chatTitle, loadHistory, mergeChats, saveHistory } from './lib/history';
+  import { chatTitle, restoreHistory, mergeChats, saveHistory } from './lib/history';
   import type { SavedChat } from './lib/history';
   import NativeCaptcha from './lib/NativeCaptcha.svelte';
   import { renderMarkdown } from './lib/markdown';
@@ -44,6 +44,7 @@
   let serviceBusy = $state(false);
   let serviceError = $state('');
   let cacheReady = false;
+  let historyInitialized = false;
   let verificationRequestId = 0;
   let feed: HTMLDivElement;
   let activeRequest: AbortController | undefined;
@@ -63,7 +64,7 @@
     colorScheme.addEventListener('change', updateSystemTheme);
     applyTheme();
     try {
-      const saved = loadHistory(localStorage);
+      const saved = restoreHistory(localStorage);
       if (saved) {
         chats = saved.chats;
         activeChatId = saved.activeId;
@@ -75,8 +76,10 @@
         void scrollToLatest();
       }
       cacheReady = true;
-      void syncServerChats();
-    } catch { cacheError = 'Saved chats could not be loaded. This conversation will not overwrite your saved history.'; }
+    } catch { cacheError = 'This device’s chat storage is unavailable. Existing saved history has not been overwritten.'; }
+    historyInitialized = true;
+    persistHistory();
+    void syncServerChats();
     void listDocuments().then(result => { documents = result.map(({ text: _text, ...metadata }) => metadata); }).catch(() => { documentError = 'Saved documents could not be loaded.'; });
     const controller = new AbortController();
     const context = (document as Document & { modelContext?: ModelContext }).modelContext
@@ -121,7 +124,7 @@
   }
 
   function cacheCurrent() {
-    if (!cacheReady) return;
+    if (!historyInitialized) return;
     const savedMessages = messages.at(-1)?.role === 'user' ? messages.slice(0, -1) : messages;
     if (savedMessages.length || lookup || a2uiMessages.length || selectedDocumentIds.length) {
       const chat: SavedChat = { id: activeChatId, messages: savedMessages, lookup, a2ui: a2uiMessages.length ? a2uiMessages : undefined, documentIds: selectedDocumentIds, updatedAt: Date.now() };
@@ -309,35 +312,12 @@
       const profile = parseA2UI(form)?.profile;
       const context: Message[] = profile === 'doenets'
         ? [{ role: 'user', content: 'Show official government services.' }, { role: 'assistant', content: 'Choose a service and language. Search terms stay in this form and are not added to chat.' }]
-        : [{ role: 'user', content: 'Show the examination lookup form.' }, { role: 'assistant', content: 'Enter your details in the protected form below.' }];
+        : [{ role: 'user', content: 'Show the protected form.' }, { role: 'assistant', content: 'The form shows what information is still needed. Enter private details in the protected form below.' }];
       messages = [...messages, ...context];
     }
     a2uiMessages = form;
     cacheCurrent();
     await scrollToLatest();
-  }
-
-  async function openGovernmentServices() {
-    if (busy) return;
-    const epoch = chatEpoch;
-    activeServiceRequest?.abort();
-    const controller = new AbortController();
-    activeServiceRequest = controller;
-    historyOpen = false;
-    protectedSettingsOpen = false;
-    serviceBusy = true;
-    serviceError = '';
-    try {
-      const result = await requestDoenetsForm(controller.signal);
-      if (epoch !== chatEpoch || controller.signal.aborted) return;
-      if (!Array.isArray(result.a2ui)) { serviceError = 'Government services are unavailable right now.'; return; }
-      await addA2UIForm(result.a2ui as A2UIMessage[], true);
-      serviceError = '';
-    } catch (err) {
-      if (epoch === chatEpoch && !(err instanceof DOMException && err.name === 'AbortError')) serviceError = err instanceof Error ? err.message : 'Government services are unavailable right now.';
-    } finally {
-      if (activeServiceRequest === controller) { activeServiceRequest = undefined; serviceBusy = false; }
-    }
   }
 
   async function readDoenetsService(data: { section: string; query: string; language: string }) {
@@ -506,7 +486,7 @@
   <aside class="sidebar" class:collapsed={sidebarCollapsed} class:open={historyOpen} aria-label="Chat history">
     <div class="sidebar-heading"><button class="sidebar-toggle icon-button" type="button" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} onclick={() => { sidebarCollapsed = !sidebarCollapsed; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg></button><a class="brand" href="/" aria-label="GOVAI home">GOV<span class="brand-ai">AI</span></a><button class="mobile-menu icon-button" aria-label="Close chat history" onclick={() => { historyOpen = false; }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
     <button class="new-chat" aria-label="New chat" title="New chat" onclick={newChat}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M5 19l4-1L20 7a2.1 2.1 0 0 0-3-3L6 15l-1 4Z" /></svg><span>New chat</span></button>
-    <div class="sidebar-actions"><button class="sidebar-action" aria-label="Government services" title="Government services" disabled={busy || serviceBusy} onclick={() => { sidebarCollapsed = false; protectedSettingsOpen = false; void openGovernmentServices(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-6 9 6M4 10h16M6 10v8m6-8v8m6-8v8M3 21h18" /></svg><span>Government services</span></button><button class="sidebar-action" aria-label="Protected credentials" title="Protected credentials" onclick={() => { sidebarCollapsed = false; protectedSettingsOpen = !protectedSettingsOpen; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg><span>Protected credentials</span></button></div>
+    <div class="sidebar-actions"><button class="sidebar-action" aria-label="Protected credentials" title="Protected credentials" onclick={() => { sidebarCollapsed = false; protectedSettingsOpen = !protectedSettingsOpen; }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg><span>Protected credentials</span></button></div>
     {#if protectedSettingsOpen}<Credentials />{/if}
     <p class="history-label">Recent</p>
     <nav class="history-menu" aria-label="Saved conversations">

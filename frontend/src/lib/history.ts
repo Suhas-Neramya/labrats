@@ -30,6 +30,46 @@ export function loadHistory(storage: Pick<Storage, 'getItem'>): History | null {
   return data as History;
 }
 
+export function restoreHistory(storage: Pick<Storage, 'getItem' | 'setItem'>): History | null {
+  const raw = storage.getItem(HISTORY_KEY);
+  if (!raw) return null;
+  try {
+    return loadHistory({ getItem: () => raw });
+  } catch {
+    // Keep the original bytes recoverable before returning any salvaged data.
+    storage.setItem(`${HISTORY_KEY}.recovery.${crypto.randomUUID()}`, raw);
+  }
+
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    data = null;
+  }
+  const source = data && typeof data === 'object' ? data as { activeId?: unknown; chats?: unknown } : null;
+  const activeId = typeof source?.activeId === 'string' ? source.activeId : crypto.randomUUID();
+  if (!source || !Array.isArray(source.chats)) return { activeId, chats: [] };
+
+  const chats: SavedChat[] = [];
+  const ids = new Set<string>();
+  for (const value of source.chats) {
+    if (!value || typeof value !== 'object') continue;
+    const candidate = { ...(value as Record<string, unknown>) };
+    if (candidate.a2ui !== undefined && !parseA2UI(candidate.a2ui)) delete candidate.a2ui;
+    try {
+      const restored = loadHistory({ getItem: () => JSON.stringify({ activeId, chats: [candidate] }) });
+      const chat = restored?.chats[0];
+      if (chat && !ids.has(chat.id)) {
+        ids.add(chat.id);
+        chats.push(chat);
+      }
+    } catch {
+      // A malformed chat should not prevent recovering its valid siblings.
+    }
+  }
+  return { activeId, chats };
+}
+
 export function saveHistory(storage: Pick<Storage, 'setItem'>, history: History) {
   // Only conversation and lookup state are persisted; challenge images stay in memory.
   storage.setItem(HISTORY_KEY, JSON.stringify(history));

@@ -113,12 +113,20 @@ export async function registerExamTools(
   }, { signal });
   await context.registerTool({
     name: 'show_exam_lookup_form',
-    description: 'Show the protected examination lookup form in chat for the user to complete. Does not accept passwords or candidate details.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: 'Show the protected examination lookup form in chat for the user to complete. May accept public exam and year context. Does not accept index numbers or passwords.',
+    inputSchema: { type: 'object', properties: {
+      exam: { type: 'string', enum: exams }, year: { type: 'string', pattern: '^(19|20)[0-9]{2}$' },
+    }, additionalProperties: false },
     annotations: { readOnlyHint: false },
     execute: async (args, options) => {
-      rejectUnknownArgs(args, []);
-      const response = await requestExamLookupForm(callSignal(signal, options?.signal));
+      rejectUnknownArgs(args, ['exam', 'year']);
+      if (args.exam !== undefined && (typeof args.exam !== 'string' || !exams.includes(args.exam))) throw new Error('Choose al, ol, or scholarship.');
+      if (args.year !== undefined && (typeof args.year !== 'string' || !/^(19|20)\d{2}$/.test(args.year))) throw new Error('Provide a valid four digit year.');
+      const publicContext = {
+        ...(args.exam === undefined ? {} : { exam: args.exam as Exam['id'] }),
+        ...(args.year === undefined ? {} : { year: args.year as string }),
+      };
+      const response = await requestExamLookupForm(callSignal(signal, options?.signal), Object.keys(publicContext).length ? publicContext : undefined);
       if (!Array.isArray(response.a2ui)) throw new Error('The examination form is unavailable.');
       if (!signal.aborted && !options?.signal?.aborted) onForm?.(response.a2ui as A2UIMessage[]);
       return { message: 'The secure examination lookup form is ready in chat. The user must enter their details there.' };

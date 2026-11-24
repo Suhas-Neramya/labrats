@@ -37,7 +37,7 @@
       const exam = model.exam;
       const year = model.year;
       const indexNumber = model.indexNumber.trim();
-      if (!/^(19|20)\d{2}$/.test(year ?? '') || !new RegExp(exam === 'ol' ? '^\\d{8}$' : '^\\d{7}$').test(indexNumber)) {
+      if (!['al', 'ol', 'scholarship'].includes(exam) || !/^(19|20)\d{2}$/.test(year ?? '') || !new RegExp(exam === 'ol' ? '^\\d{8}$' : '^\\d{7}$').test(indexNumber)) {
         validation = 'Enter a four digit year and a valid index number.';
         return;
       }
