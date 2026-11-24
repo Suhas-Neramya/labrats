@@ -16,6 +16,7 @@ import (
 	"gov-ai/backend/internal/chat"
 	"gov-ai/backend/internal/documents"
 	"gov-ai/backend/internal/doenets"
+	"gov-ai/backend/internal/examoptions"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/router"
@@ -40,7 +41,10 @@ func sameOrigin(r *http.Request) bool {
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
-	services.Register(mux)
+	if worker.Options == nil {
+		worker.Options = &examoptions.Client{}
+	}
+	services.Register(mux, worker.Options)
 	doenets.Register(mux)
 	documents.Register(mux, store, client.ExtractDocument)
 	integration := router.New(worker)
@@ -65,10 +69,22 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"status": "ok", "mode": client.Mode()})
 	})
-	mux.HandleFunc("GET /api/services/exams", func(w http.ResponseWriter, r *http.Request) { jsonResponse(w, 200, services.Exams()) })
+	mux.HandleFunc("GET /api/services/exams", func(w http.ResponseWriter, r *http.Request) {
+		options, err := worker.Options.Fetch(r.Context())
+		if err != nil {
+			jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
+			return
+		}
+		jsonResponse(w, http.StatusOK, options.Exams)
+	})
 	for _, exam := range services.Exams() {
 		mux.HandleFunc("GET /api/services/exams/"+exam.ID, func(w http.ResponseWriter, r *http.Request) {
-			g, err := services.ExamGuide(exam.ID)
+			options, err := worker.Options.Fetch(r.Context())
+			if err != nil {
+				jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
+				return
+			}
+			g, err := services.ExamGuide(exam.ID, options)
 			if err != nil {
 				jsonResponse(w, 400, map[string]string{"error": err.Error()})
 				return
@@ -131,7 +147,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			return
 		}
 		rememberLookup(r, out.ID)
-		jsonResponse(w, 200, out)
+		jsonResponse(w, 200, out.WithResultSurface())
 	})
 	mux.HandleFunc("GET /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := idParam(w, r)
@@ -149,7 +165,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
-		jsonResponse(w, 200, out)
+		jsonResponse(w, 200, out.WithResultSurface())
 	})
 	mux.HandleFunc("GET /api/lookups/{id}/verification", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := idParam(w, r)
@@ -193,7 +209,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
-		jsonResponse(w, 200, out)
+		jsonResponse(w, 200, out.WithResultSurface())
 	})
 	mux.HandleFunc("POST /api/lookups/{id}/captcha", func(w http.ResponseWriter, r *http.Request) {
 		if !writeGuard(w, r) {
@@ -221,7 +237,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
-		jsonResponse(w, 200, out)
+		jsonResponse(w, 200, out.WithResultSurface())
 	})
 	mux.HandleFunc("DELETE /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if !writeGuard(w, r) {
@@ -256,6 +272,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		var body struct {
 			Messages    []chat.Message `json:"messages"`
 			DocumentIDs []string       `json:"documentIds,omitempty"`
+			Language    string         `json:"language,omitempty"`
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 		decoder := json.NewDecoder(r.Body)
@@ -270,6 +287,13 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		if err := chat.Validate(body.Messages); err != nil {
 			jsonResponse(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		if body.Language == "" {
+			body.Language = "en"
+		}
+		if body.Language != "en" && body.Language != "si" && body.Language != "ta" {
+			jsonResponse(w, 400, map[string]string{"error": "language must be en, si, or ta"})
 			return
 		}
 		if len(body.DocumentIDs) > 3 {
@@ -301,7 +325,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 		defer cancel()
-		answer, err := client.ReplyWithDocuments(ctx, body.Messages, contexts)
+		answer, err := client.ReplyWithDocumentsLanguage(ctx, body.Messages, contexts, body.Language)
 		if err != nil {
 			log.Print("chat provider request failed; check model configuration and credentials")
 			jsonResponse(w, 502, map[string]string{"error": "The AI provider could not respond. Check the server API key, model and quota, then try again."})

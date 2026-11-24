@@ -2,10 +2,18 @@ package lookups
 
 import (
 	"context"
+	"errors"
+	"gov-ai/backend/internal/examoptions"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+type failedMetadataTransport struct{}
+
+func (failedMetadataTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("fixture metadata failure")
+}
 
 func TestValidationPrecedesWorkerRequests(t *testing.T) {
 	calls := 0
@@ -25,6 +33,19 @@ func TestValidationPrecedesWorkerRequests(t *testing.T) {
 	}
 	if calls != 0 {
 		t.Fatalf("invalid input reached worker %d times", calls)
+	}
+}
+
+func TestMetadataFailurePreventsLookupCreation(t *testing.T) {
+	client := NewNativeClient()
+	client.Options = &examoptions.Client{HTTP: &http.Client{Transport: failedMetadataTransport{}}}
+	_, err := client.Start(context.Background(), Request{Exam: "al", Year: "2025", IndexNumber: "1234567"})
+	var lookupErr *Error
+	if !errors.As(err, &lookupErr) || lookupErr.Status != http.StatusServiceUnavailable {
+		t.Fatalf("metadata error=%v; want 503", err)
+	}
+	if len(client.native.entries) != 0 {
+		t.Fatal("allocated CAPTCHA before official metadata was available")
 	}
 }
 

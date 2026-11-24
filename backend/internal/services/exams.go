@@ -3,11 +3,13 @@ package services
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
 
 	"gov-ai/backend/internal/a2ui"
+	"gov-ai/backend/internal/examoptions"
 )
 
 type Exam struct {
@@ -20,23 +22,42 @@ func Exams() []Exam {
 }
 
 type ExamLookupForm struct {
-	ServiceID      string            `json:"serviceId"`
-	Connected      bool              `json:"connected"`
-	RequiredFields []string          `json:"requiredFields"`
-	MissingFields  []string          `json:"missingFields"`
-	A2UI           []json.RawMessage `json:"a2ui"`
+	ServiceID      string             `json:"serviceId"`
+	Connected      bool               `json:"connected"`
+	RequiredFields []string           `json:"requiredFields"`
+	MissingFields  []string           `json:"missingFields"`
+	AvailableYears []examoptions.Year `json:"availableYears,omitempty"`
+	Notice         string             `json:"notice,omitempty"`
+	A2UI           []json.RawMessage  `json:"a2ui"`
 }
 
 // PrepareExamLookup validates public context and builds the trusted form and its
 // metadata. Candidate identifiers are deliberately not accepted as arguments.
-func PrepareExamLookup(exam, year string) (ExamLookupForm, error) {
+func PrepareExamLookup(exam, year string, options examoptions.Options) (ExamLookupForm, error) {
 	exam = strings.ToLower(strings.TrimSpace(exam))
 	year = strings.TrimSpace(year)
+	requestedYear := year
 	if exam != "" && exam != "al" && exam != "ol" && exam != "scholarship" {
 		return ExamLookupForm{}, errors.New("exam must be al, ol, or scholarship")
 	}
-	if year != "" && (len(year) != 4 || (year[:2] != "19" && year[:2] != "20") || !digits(year)) {
-		return ExamLookupForm{}, errors.New("year must be a four-digit year beginning with 19 or 20")
+	notice := ""
+	if exam != "" {
+		if _, offered := options.Find(exam); !offered {
+			exam, year = "", ""
+			notice = "This examination is not currently offered by the official result service. Choose from the available official examinations."
+		}
+	}
+	if year != "" && (exam == "" || !options.Supports(exam, year)) {
+		year = ""
+		if exam != "" {
+			var offered []string
+			if selected, ok := options.Find(exam); ok {
+				for _, item := range selected.Years {
+					offered = append(offered, item.Label)
+				}
+			}
+			notice = fmt.Sprintf("Requested year %q is not currently offered for this examination. Supported year labels: %s. Choose one to continue.", requestedYear, strings.Join(offered, ", "))
+		}
 	}
 	missing := make([]string, 0, 3)
 	if exam == "" {
@@ -47,37 +68,37 @@ func PrepareExamLookup(exam, year string) (ExamLookupForm, error) {
 	}
 	// Index number is protected UI state and is never supplied by the model.
 	missing = append(missing, "indexNumber")
+	var availableYears []examoptions.Year
+	if selected, ok := options.Find(exam); ok {
+		availableYears = selected.Years
+	}
 	return ExamLookupForm{
 		ServiceID: "exams", Connected: true,
 		RequiredFields: []string{"exam", "year", "indexNumber"}, MissingFields: missing,
-		A2UI: a2ui.ExamLookup(exam, year),
+		AvailableYears: availableYears, Notice: notice,
+		A2UI: a2ui.ExamLookup(exam, year, notice, options.Exams, availableYears),
 	}, nil
 }
 
-func digits(value string) bool {
-	for _, r := range value {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 type Guide struct {
-	Status string   `json:"status"`
-	Exam   string   `json:"exam"`
-	URL    string   `json:"url,omitempty"`
-	Steps  []string `json:"steps"`
-	Notice string   `json:"notice"`
+	Status           string   `json:"status"`
+	Exam             string   `json:"exam"`
+	URL              string   `json:"url,omitempty"`
+	Steps            []string `json:"steps"`
+	Notice           string   `json:"notice"`
+	YearAvailability string   `json:"yearAvailability"`
 }
 
-func ExamGuide(id string) (Guide, error) {
-	for _, exam := range Exams() {
-		if exam.ID == strings.ToLower(strings.TrimSpace(id)) {
-			return Guide{Status: "interactive_lookup_available", Exam: exam.Name, Steps: []string{"Select the examination and available year in chat.", "Enter your index number in the secure lookup form.", "Complete human verification in the chat window.", "Review the result returned by the Department of Examinations."}, Notice: "Your index number is sent directly to the official results portal. It is not included in the model conversation."}, nil
-		}
+func ExamGuide(id string, options examoptions.Options) (Guide, error) {
+	exam, ok := options.Find(strings.ToLower(strings.TrimSpace(id)))
+	if !ok {
+		return Guide{}, errors.New("choose an exam currently offered by the official result service")
 	}
-	return Guide{}, errors.New("choose al, ol, or scholarship")
+	labels := make([]string, 0, len(exam.Years))
+	for _, year := range exam.Years {
+		labels = append(labels, year.Label)
+	}
+	return Guide{Status: "interactive_lookup_available", Exam: exam.Name, Steps: []string{"Select an exact offered year label in the protected form.", "Enter your index number in the secure lookup form.", "Complete human verification in the chat window.", "Review the result returned by the Department of Examinations."}, Notice: "Your index number is sent directly to the official results portal. It is not included in the model conversation.", YearAvailability: "Currently offered by the official service at " + options.Source + ": " + strings.Join(labels, ", ") + ". Historical availability is not implied."}, nil
 }
 
 type Service struct {
@@ -118,7 +139,22 @@ func Plan(serviceID, task string) (ServicePlan, error) {
 	return ServicePlan{}, errors.New("unknown service id")
 }
 
-func Register(mux *http.ServeMux) {
+func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
+	var optionClient *examoptions.Client
+	if len(optionClients) > 0 {
+		optionClient = optionClients[0]
+	}
+	if optionClient == nil {
+		optionClient = &examoptions.Client{}
+	}
+	mux.HandleFunc("GET /api/exam-options", func(w http.ResponseWriter, r *http.Request) {
+		options, err := optionClient.Fetch(r.Context())
+		if err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
+			return
+		}
+		writeJSON(w, http.StatusOK, options)
+	})
 	mux.HandleFunc("GET /api/services", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, Catalog()) })
 	mux.HandleFunc("GET /api/services/{serviceId}/plan", func(w http.ResponseWriter, r *http.Request) {
 		p, err := Plan(r.PathValue("serviceId"), r.URL.Query().Get("task"))
@@ -155,7 +191,12 @@ func Register(mux *http.ServeMux) {
 				}
 			}
 		}
-		form, err := PrepareExamLookup(input.Exam, input.Year)
+		options, err := optionClient.Fetch(r.Context())
+		if err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
+			return
+		}
+		form, err := PrepareExamLookup(input.Exam, input.Year, options)
 		if err != nil {
 			writeJSON(w, 400, map[string]string{"error": err.Error()})
 			return

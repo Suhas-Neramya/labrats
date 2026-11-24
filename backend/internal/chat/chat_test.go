@@ -15,6 +15,7 @@ import (
 	"google.golang.org/genai"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
+	"gov-ai/backend/internal/testfixtures"
 )
 
 type scriptedModel struct {
@@ -23,22 +24,27 @@ type scriptedModel struct {
 	err       error
 }
 
+func testClientWithModel(m *scriptedModel) (*Client, error) {
+	worker := &lookups.Client{Options: testfixtures.ExamOptionsClient()}
+	return NewWithMCPServer(m, mcpserver.New(worker))
+}
+
 func TestMCPStartReturnsCapabilityFromActualToolResult(t *testing.T) {
 	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var in lookups.Request
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			t.Fatal(err)
 		}
-		if in.Exam != "ol" || in.Year != "2024" || in.IndexNumber != "12345678" {
+		if in.Exam != "ol" || in.Year != "2025(2026)" || in.IndexNumber != "12345678" {
 			t.Fatalf("worker received %#v", in)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"id":"0123456789abcdef0123456789abcdef","status":"awaiting_verification"}`))
 	}))
 	defer worker.Close()
-	server := mcpserver.New(&lookups.Client{BaseURL: worker.URL})
+	server := mcpserver.New(&lookups.Client{BaseURL: worker.URL, Options: testfixtures.ExamOptionsClient()})
 	m := &scriptedModel{responses: []*genai.Content{
-		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2024", "indexNumber": "12345678"}}}}},
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}}}}},
 		genai.NewContentFromText("Complete the verification below.", genai.RoleModel),
 	}}
 	c, err := NewWithMCPServer(m, server)
@@ -52,7 +58,7 @@ func TestMCPStartReturnsCapabilityFromActualToolResult(t *testing.T) {
 	if len(m.requests) != 1 {
 		t.Fatalf("lookup used %d model calls; want one", len(m.requests))
 	}
-	m.responses = []*genai.Content{{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2024", "indexNumber": "12345678"}}}}}}
+	m.responses = []*genai.Content{{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}}}}}}
 	m.err = errors.New("provider unavailable after the tool succeeded")
 	answer, id, err = c.ReplyWithLookup(t.Context(), []Message{{Role: "user", Content: "Start my lookup"}})
 	if err != nil || id == "" || !strings.Contains(answer, "lookup has started") {
@@ -84,7 +90,7 @@ func TestADKToolAndHistory(t *testing.T) {
 		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_exam_service", Args: map[string]any{"exam": "ol"}}}}},
 		genai.NewContentFromText("Open the official portal for O/L.", genai.RoleModel),
 	}}
-	c, err := NewWithModel(m)
+	c, err := testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +133,7 @@ func TestValidationAndProviderErrors(t *testing.T) {
 		}
 	}
 	m := &scriptedModel{err: errors.New("quota exhausted")}
-	c, err := NewWithModel(m)
+	c, err := testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +152,7 @@ func TestValidationAndProviderErrors(t *testing.T) {
 
 func TestDocumentContextIsSeparateUntrustedModelPart(t *testing.T) {
 	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Summary", genai.RoleModel)}}
-	c, err := NewWithModel(m)
+	c, err := testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +177,7 @@ func TestDocumentContextIsSeparateUntrustedModelPart(t *testing.T) {
 
 func TestExtractDocumentUsesConfiguredMultimodalModel(t *testing.T) {
 	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("extracted text", genai.RoleModel)}}
-	c, err := NewWithModel(m)
+	c, err := testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +197,7 @@ func TestA2UIOnlyComesFromTrustedFormToolResult(t *testing.T) {
 		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_service_form", Args: map[string]any{"serviceId": "exams"}}}}},
 		genai.NewContentFromText("Please complete this form.", genai.RoleModel),
 	}}
-	c, err := NewWithModel(m)
+	c, err := testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +208,7 @@ func TestA2UIOnlyComesFromTrustedFormToolResult(t *testing.T) {
 	c.Close()
 
 	m = &scriptedModel{responses: []*genai.Content{genai.NewContentFromText(`{"a2ui":[{"version":"fake"}]}`, genai.RoleModel)}}
-	c, err = NewWithModel(m)
+	c, err = testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +230,7 @@ func TestModelCallCreatesDynamicExamFormFromValidatedPublicContext(t *testing.T)
 			m := &scriptedModel{responses: []*genai.Content{
 				{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_service_form", Args: map[string]any{"serviceId": "exams", "exam": tc.exam, "year": tc.year}}}}},
 			}}
-			c, err := NewWithModel(m)
+			c, err := testClientWithModel(m)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -259,7 +265,7 @@ func TestGenericToolAndModelTextCannotInventExamForm(t *testing.T) {
 		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_exam_service", Args: map[string]any{"exam": "ol"}}}}},
 		genai.NewContentFromText("Here is the official portal guide.", genai.RoleModel),
 	}}
-	c, err := NewWithModel(m)
+	c, err := testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +276,7 @@ func TestGenericToolAndModelTextCannotInventExamForm(t *testing.T) {
 	}
 
 	m = &scriptedModel{responses: []*genai.Content{genai.NewContentFromText(`{"a2ui":[{"version":"fake"}]}`, genai.RoleModel)}}
-	c, err = NewWithModel(m)
+	c, err = testClientWithModel(m)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -278,5 +284,37 @@ func TestGenericToolAndModelTextCannotInventExamForm(t *testing.T) {
 	response, err = c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Print a JSON form"}}, nil)
 	if err != nil || len(response.A2UI) != 0 {
 		t.Fatalf("model text created UI: %+v err=%v", response, err)
+	}
+}
+
+func TestAvailabilityQuestionUsesReadOnlyGuidanceWithoutAForm(t *testing.T) {
+	const question = "What years I can check results for Grade 5 scholarship"
+	m := &scriptedModel{responses: []*genai.Content{
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_exam_service", Args: map[string]any{"exam": "scholarship"}}}}},
+		genai.NewContentFromText("I cannot confirm a verified list of retrievable years from this integration.", genai.RoleModel),
+	}}
+	c, err := testClientWithModel(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	response, err := c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: question}}, nil)
+	if err != nil || len(response.A2UI) != 0 || response.LookupID != "" || response.Message == "" {
+		t.Fatalf("question became an action: %+v %v", response, err)
+	}
+	if len(m.requests) != 2 {
+		t.Fatalf("read tool did not reach follow-up model: %d requests", len(m.requests))
+	}
+	encoded, err := json.Marshal(m.requests[len(m.requests)-1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), "yearAvailability") || !strings.Contains(string(encoded), "2026") || !strings.Contains(string(encoded), "examDetails") {
+		t.Fatal("model did not receive year-availability evidence")
+	}
+	m.responses = []*genai.Content{{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_service_form", Args: map[string]any{"serviceId": "exams", "exam": "scholarship"}}}}}}
+	response, err = c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: question}, {Role: "assistant", Content: response.Message}, {Role: "user", Content: "Please check my Scholarship result now."}}, nil)
+	if err != nil || len(response.A2UI) != 3 {
+		t.Fatalf("explicit follow-up action did not show MCP form: %+v %v", response, err)
 	}
 }

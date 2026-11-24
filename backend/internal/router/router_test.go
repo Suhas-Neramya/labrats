@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/testfixtures"
 )
 
 func TestStartRoutesOnlyConnectedExams(t *testing.T) {
@@ -16,7 +17,7 @@ func TestStartRoutesOnlyConnectedExams(t *testing.T) {
 		_, _ = w.Write([]byte(`{"id":"012345676789abcdef012345676789abcdef","status":"awaiting_verification"}`))
 	}))
 	defer srv.Close()
-	r := New(&lookups.Client{BaseURL: srv.URL})
+	r := New(&lookups.Client{BaseURL: srv.URL, Options: testfixtures.ExamOptionsClient()})
 	out, err := r.Start(context.Background(), "exams", lookups.Request{Exam: "al", Year: "2025", IndexNumber: "1234567"})
 	if err != nil || out.Status != "awaiting_verification" || !called {
 		t.Fatalf("exam route: %+v %v called=%v", out, err, called)

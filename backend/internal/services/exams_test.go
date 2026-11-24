@@ -2,6 +2,7 @@ package services
 
 import (
 	"encoding/json"
+	"gov-ai/backend/internal/testfixtures"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,13 +10,17 @@ import (
 )
 
 func TestExamGuides(t *testing.T) {
+	options, err := testfixtures.ExamOptionsClient().Fetch(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, exam := range Exams() {
-		guide, err := ExamGuide(exam.ID)
-		if err != nil || guide.URL != "" || guide.Status != "interactive_lookup_available" || len(guide.Steps) != 4 {
+		guide, err := ExamGuide(exam.ID, options)
+		if err != nil || guide.URL != "" || guide.Status != "interactive_lookup_available" || len(guide.Steps) != 4 || !strings.Contains(guide.YearAvailability, options.Source) {
 			t.Fatalf("invalid lookup guide: %+v %v", guide, err)
 		}
 	}
-	if _, err := ExamGuide("https://attacker.example"); err == nil {
+	if _, err := ExamGuide("https://attacker.example", options); err == nil {
 		t.Fatal("unsupported exam accepted")
 	}
 }
@@ -40,7 +45,7 @@ func TestCatalogAndPlanKeepUnconnectedServicesHonest(t *testing.T) {
 
 func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 	mux := http.NewServeMux()
-	Register(mux)
+	Register(mux, testfixtures.ExamOptionsClient())
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", nil))
 	if w.Code != 200 {
@@ -77,8 +82,8 @@ func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 	}
 	w = httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", strings.NewReader(`{"exam":"al","year":"2025x"}`)))
-	if w.Code != 400 {
-		t.Fatalf("invalid year status=%d", w.Code)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"notice":"Requested year`) {
+		t.Fatalf("mismatching year should return a notice and supported options, status=%d body=%s", w.Code, w.Body)
 	}
 	w = httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/ird/form", nil))
@@ -88,14 +93,26 @@ func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 }
 
 func TestPrepareExamLookupValidatesPublicContext(t *testing.T) {
-	form, err := PrepareExamLookup("al", "2025")
+	options, err := testfixtures.ExamOptionsClient().Fetch(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	form, err := PrepareExamLookup("al", "2025", options)
 	if err != nil || !equalStrings(form.MissingFields, []string{"indexNumber"}) {
 		t.Fatalf("known context: %+v %v", form, err)
 	}
-	for _, tc := range []struct{ exam, year string }{{"bad", "2025"}, {"ol", "1899"}, {"scholarship", "20x5"}, {"al", "25"}} {
-		if _, err := PrepareExamLookup(tc.exam, tc.year); err == nil {
+	for _, tc := range []struct{ exam, year string }{{"bad", "2025"}} {
+		if _, err := PrepareExamLookup(tc.exam, tc.year, options); err == nil {
 			t.Fatalf("accepted invalid context exam=%q year=%q", tc.exam, tc.year)
 		}
+	}
+	mismatch, err := PrepareExamLookup("ol", "2025", options)
+	if err != nil || mismatch.A2UI == nil || mismatch.Notice == "" || len(mismatch.AvailableYears) != 1 || mismatch.AvailableYears[0].Value != "2025(2026)" {
+		t.Fatalf("mismatching year did not return official choices and notice: %+v %v", mismatch, err)
+	}
+	unknown, err := PrepareExamLookup("", "2025", options)
+	if err != nil || unknown.Notice != "" || len(unknown.MissingFields) == 0 {
+		t.Fatalf("unknown exam stage should defer year selection: %+v %v", unknown, err)
 	}
 }
 

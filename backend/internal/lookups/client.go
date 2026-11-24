@@ -11,6 +11,9 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"gov-ai/backend/internal/a2ui"
+	"gov-ai/backend/internal/examoptions"
 )
 
 type Request struct {
@@ -30,12 +33,34 @@ type Result struct {
 	Details       string    `json:"details,omitempty"`
 }
 type Lookup struct {
-	ID           string   `json:"id"`
-	Status       string   `json:"status"`
-	Message      string   `json:"message,omitempty"`
-	Result       *Result  `json:"result,omitempty"`
-	Verification *Captcha `json:"verification,omitempty"`
+	ID           string            `json:"id"`
+	Status       string            `json:"status"`
+	Message      string            `json:"message,omitempty"`
+	Result       *Result           `json:"result,omitempty"`
+	A2UI         []json.RawMessage `json:"a2ui,omitempty"`
+	Verification *Captcha          `json:"verification,omitempty"`
 }
+
+// WithResultSurface decorates an HTTP lookup response using only a verified
+// complete result. Worker supplied surfaces are discarded; oversized display
+// data remains available through Result without an A2UI surface.
+func (l Lookup) WithResultSurface() Lookup {
+	l.A2UI = nil
+	if l.Status != "complete" || l.Result == nil {
+		return l
+	}
+	data := a2ui.ResultData{
+		Exam: l.Result.Exam, Year: l.Result.Year,
+		CandidateName: l.Result.CandidateName, Details: l.Result.Details,
+		Subjects: make([]a2ui.ResultSubject, 0, len(l.Result.Subjects)),
+	}
+	for _, subject := range l.Result.Subjects {
+		data.Subjects = append(data.Subjects, a2ui.ResultSubject{Subject: subject.Subject, Grade: subject.Grade})
+	}
+	l.A2UI, _ = a2ui.ExamResult(data)
+	return l
+}
+
 type Captcha struct {
 	Type    string `json:"type"`
 	SiteKey string `json:"siteKey"`
@@ -58,12 +83,14 @@ type Input struct {
 type Client struct {
 	BaseURL string
 	HTTP    *http.Client
+	Options *examoptions.Client
 	native  *nativeService
 }
 
 var idPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
 var indexPattern = regexp.MustCompile(`^[0-9]{7,8}$`)
 var examPattern = regexp.MustCompile(`^(al|ol|scholarship)$`)
+var yearPattern = regexp.MustCompile(`^(19|20)[0-9]{2}(\((19|20)[0-9]{2}\))?$`)
 
 func (c *Client) httpClient() *http.Client {
 	if c.HTTP != nil {
@@ -116,23 +143,32 @@ func (c *Client) Start(ctx context.Context, in Request) (Lookup, error) {
 	in.Exam = strings.ToLower(strings.TrimSpace(in.Exam))
 	in.Year = strings.TrimSpace(in.Year)
 	in.IndexNumber = strings.TrimSpace(in.IndexNumber)
-	if !examPattern.MatchString(in.Exam) || len(in.Year) != 4 || in.Year < "1900" || in.Year > "2099" || !indexPattern.MatchString(in.IndexNumber) || (in.Exam == "ol" && len(in.IndexNumber) != 8) || (in.Exam != "ol" && len(in.IndexNumber) != 7) {
+	if !examPattern.MatchString(in.Exam) || !yearPattern.MatchString(in.Year) || !indexPattern.MatchString(in.IndexNumber) || (in.Exam == "ol" && len(in.IndexNumber) != 8) || (in.Exam != "ol" && len(in.IndexNumber) != 7) {
 		return Lookup{}, errors.New("exam, year or index number is invalid")
 	}
-	for _, ch := range in.Year {
-		if ch < '0' || ch > '9' {
-			return Lookup{}, errors.New("exam, year or index number is invalid")
-		}
+	options, err := c.examOptions().Fetch(ctx)
+	if err != nil {
+		return Lookup{}, &Error{503, "Official examination options are unavailable. No lookup was started; try again shortly."}
+	}
+	if !options.Supports(in.Exam, in.Year) {
+		return Lookup{}, &Error{400, "The requested exam year is not currently offered. Choose an exact year label from the official options."}
 	}
 	if c.native != nil {
 		return c.native.start(in)
 	}
 	var out Lookup
-	err := c.request(ctx, http.MethodPost, "/lookups", in, &out)
+	err = c.request(ctx, http.MethodPost, "/lookups", in, &out)
 	if err == nil && (!idPattern.MatchString(out.ID) || !validStatus(out.Status)) {
 		return Lookup{}, errors.New("lookup worker returned invalid lookup")
 	}
 	return out, err
+}
+
+func (c *Client) examOptions() *examoptions.Client {
+	if c.Options != nil {
+		return c.Options
+	}
+	return &examoptions.Client{}
 }
 func validStatus(s string) bool {
 	return s == "loading" || s == "awaiting_verification" || s == "complete" || s == "failed"

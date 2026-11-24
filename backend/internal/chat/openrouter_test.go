@@ -30,6 +30,10 @@ func TestOpenRouterToolAndHistory(t *testing.T) {
 	t.Cleanup(func() { http.DefaultTransport = original })
 	calls := 0
 	http.DefaultTransport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.String() == "https://result.doenets.lk/result/service/examDetails" {
+			body := `{"desAlResult":"G.C.E.(A/L) EXAMINATION-(After Rescrutiny)","yearAlResult":"2025","desOlResult":"G.C.E. (O/L) EXAMINATION(After Rescrutiny)","yearOlResult":"2025(2026)","desGvResult":"Grade 5 Scholarship Examination-(After Appeals)","yearGvResult":"2026"}`
+			return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+		}
 		calls++
 		if r.URL.String() != "https://openrouter.ai/api/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer test-key" {
 			t.Errorf("incorrect endpoint or authentication")

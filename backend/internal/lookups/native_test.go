@@ -2,6 +2,7 @@ package lookups
 
 import (
 	"encoding/json"
+	"gov-ai/backend/internal/testfixtures"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,6 +18,7 @@ func fixtureClient(t *testing.T, handler http.HandlerFunc) *Client {
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	client := NewNativeClient()
+	client.Options = testfixtures.ExamOptionsClient()
 	client.native.baseURL = server.URL + "/"
 	return client
 }
@@ -92,6 +94,7 @@ func TestNativeChallengeRetryAndMismatchedResults(t *testing.T) {
 
 func TestNativeExpiryDeletionAndInvalidToken(t *testing.T) {
 	client := NewNativeClient()
+	client.Options = testfixtures.ExamOptionsClient()
 	now := time.Now()
 	client.native.now = func() time.Time { return now }
 	lookup := startNative(t, client)

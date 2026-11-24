@@ -2,11 +2,13 @@ package a2ui
 
 import (
 	"encoding/json"
+	"gov-ai/backend/internal/examoptions"
 	"testing"
 )
 
 func TestExamLookupReturnsUniqueV091Surface(t *testing.T) {
-	first, second := ExamLookup("", ""), ExamLookup("", "")
+	options := []examoptions.Exam{{ID: "al", Name: "Official A/L", Years: []examoptions.Year{{Label: "2025", Value: "2025"}}}}
+	first, second := ExamLookup("", "", "", options, nil), ExamLookup("", "", "", options, nil)
 	if len(first) != 3 || len(second) != 3 {
 		t.Fatalf("expected create/components/model messages; got %d and %d", len(first), len(second))
 	}
@@ -31,17 +33,17 @@ func TestExamLookupReturnsUniqueV091Surface(t *testing.T) {
 		t.Fatal(err)
 	}
 	components := update["updateComponents"].(map[string]any)["components"].([]any)
-	if len(components) != 7 {
-		t.Fatalf("expected seven components for unknown context, got %d", len(components))
+	if len(components) != 5 {
+		t.Fatalf("expected exam-only first stage components, got %d", len(components))
 	}
 	root := components[0].(map[string]any)
-	if len(root["children"].([]any)) != 6 {
-		t.Fatalf("root children missing form controls: %#v", root)
+	if len(root["children"].([]any)) != 4 {
+		t.Fatalf("first stage should have exam choice and continue only: %#v", root)
 	}
 }
 
 func TestExamLookupOnlyRendersUnknownPublicContextAsInputs(t *testing.T) {
-	known := ExamLookup("al", "2025")
+	known := ExamLookup("al", "2025", "", []examoptions.Exam{{ID: "al", Name: "Official A/L"}}, nil)
 	var update, data map[string]any
 	_ = json.Unmarshal(known[1], &update)
 	_ = json.Unmarshal(known[2], &data)
@@ -52,7 +54,7 @@ func TestExamLookupOnlyRendersUnknownPublicContextAsInputs(t *testing.T) {
 	fields := map[string]bool{}
 	for _, component := range components {
 		item := component.(map[string]any)
-		if item["component"] == "TextField" {
+		if item["component"] == "TextField" || item["component"] == "ChoicePicker" {
 			fields[item["value"].(map[string]any)["path"].(string)] = true
 		}
 	}
@@ -62,5 +64,27 @@ func TestExamLookupOnlyRendersUnknownPublicContextAsInputs(t *testing.T) {
 	value := data["updateDataModel"].(map[string]any)["value"].(map[string]any)
 	if value["exam"] != "al" || value["year"] != "2025" || value["indexNumber"] != nil {
 		t.Fatalf("unsafe or incorrect initial model: %#v", value)
+	}
+}
+
+func TestExamLookupKeepsCompositeYearLabelExact(t *testing.T) {
+	options := []examoptions.Exam{{ID: "ol", Name: "Official O/L", Years: []examoptions.Year{{Label: "2025(2026)", Value: "2025(2026)"}}}}
+	messages := ExamLookup("ol", "", "", options, options[0].Years)
+	var update, data map[string]any
+	_ = json.Unmarshal(messages[1], &update)
+	_ = json.Unmarshal(messages[2], &data)
+	components := update["updateComponents"].(map[string]any)["components"].([]any)
+	for _, raw := range components {
+		item := raw.(map[string]any)
+		if item["id"] == "year" {
+			choice := item["options"].([]any)[0].(map[string]any)
+			if choice["label"] != "2025(2026)" || choice["value"] != "2025(2026)" {
+				t.Fatalf("composite year altered: %#v", choice)
+			}
+		}
+	}
+	value := data["updateDataModel"].(map[string]any)["value"].(map[string]any)
+	if value["year"] != "" {
+		t.Fatalf("year was auto-selected: %#v", value)
 	}
 }

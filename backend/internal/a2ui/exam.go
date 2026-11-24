@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"gov-ai/backend/internal/examoptions"
 )
 
 const catalogID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
@@ -38,7 +39,7 @@ func DoenetsServices(options []any) []json.RawMessage {
 
 // ExamLookup builds an A2UI form from public context already known by the caller.
 // Unknown exam and year values remain empty; protected values never enter its model.
-func ExamLookup(exam, year string) []json.RawMessage {
+func ExamLookup(exam, year, notice string, options []examoptions.Exam, years []examoptions.Year) []json.RawMessage {
 	var idBytes [12]byte
 	if _, err := rand.Read(idBytes[:]); err != nil {
 		panic("a2ui: secure surface id generation failed: " + err.Error())
@@ -46,29 +47,46 @@ func ExamLookup(exam, year string) []json.RawMessage {
 	surfaceID := "exam_lookup_" + hex.EncodeToString(idBytes[:])
 	children := []string{"title"}
 	components := []any{map[string]any{"id": "title", "component": "Text", "text": "Start an examination results lookup", "variant": "h3"}}
+	if notice != "" {
+		children = append(children, "notice")
+		components = append(components, map[string]any{"id": "notice", "component": "Text", "text": notice, "variant": "body"})
+	}
 	if exam == "" {
-		children = append(children, "exam")
-		components = append(components, map[string]any{"id": "exam", "component": "ChoicePicker", "variant": "mutuallyExclusive", "options": []any{
-			map[string]string{"label": "G.C.E. Advanced Level", "value": "al"},
-			map[string]string{"label": "G.C.E. Ordinary Level", "value": "ol"},
-			map[string]string{"label": "Grade 5 Scholarship", "value": "scholarship"},
-		}, "value": map[string]string{"path": "/exam"}})
+		children = append(children, "exam", "prepare_label", "prepare")
+		choices := make([]any, 0, len(options))
+		for _, item := range options {
+			choices = append(choices, map[string]string{"label": item.Name, "value": item.ID})
+		}
+		components = append(components, map[string]any{"id": "exam", "component": "ChoicePicker", "variant": "mutuallyExclusive", "options": choices, "value": map[string]string{"path": "/exam"}},
+			map[string]any{"id": "prepare_label", "component": "Text", "text": "Continue", "variant": "body"},
+			map[string]any{"id": "prepare", "component": "Button", "child": "prepare_label", "variant": "primary", "action": map[string]any{"event": map[string]any{"name": "prepareExamLookup", "context": map[string]string{"surfaceId": surfaceID}}}})
 	} else {
 		children = append(children, "exam_context")
-		components = append(components, map[string]any{"id": "exam_context", "component": "Text", "text": "Examination: " + examLabel(exam), "variant": "body"})
+		name := examLabel(exam)
+		for _, item := range options {
+			if item.ID == exam {
+				name = item.Name
+				break
+			}
+		}
+		components = append(components, map[string]any{"id": "exam_context", "component": "Text", "text": "Examination: " + name, "variant": "body"})
+		if year == "" {
+			children = append(children, "year")
+			choices := make([]any, 0, len(years))
+			for _, item := range years {
+				choices = append(choices, map[string]string{"label": item.Label, "value": item.Value})
+			}
+			components = append(components, map[string]any{"id": "year", "component": "ChoicePicker", "variant": "mutuallyExclusive", "options": choices, "value": map[string]string{"path": "/year"}})
+		} else {
+			children = append(children, "year_context")
+			components = append(components, map[string]any{"id": "year_context", "component": "Text", "text": "Year: " + year, "variant": "body"})
+		}
+		children = append(children, "index")
+		components = append(components, map[string]any{"id": "index", "component": "TextField", "label": "Index number", "variant": "shortText", "value": map[string]string{"path": "/indexNumber"}})
+		children = append(children, "submit_label", "submit")
+		components = append(components, map[string]any{"id": "submit_label", "component": "Text", "text": "Continue", "variant": "body"},
+			map[string]any{"id": "submit", "component": "Button", "child": "submit_label", "variant": "primary", "action": map[string]any{"event": map[string]any{"name": "submitExamLookup", "context": map[string]string{"surfaceId": surfaceID}}}})
 	}
-	if year == "" {
-		children = append(children, "year")
-		components = append(components, map[string]any{"id": "year", "component": "TextField", "label": "Year", "variant": "shortText", "value": map[string]string{"path": "/year"}})
-	} else {
-		children = append(children, "year_context")
-		components = append(components, map[string]any{"id": "year_context", "component": "Text", "text": "Year: " + year, "variant": "body"})
-	}
-	children = append(children, "index")
-	components = append(components, map[string]any{"id": "index", "component": "TextField", "label": "Index number", "variant": "shortText", "value": map[string]string{"path": "/indexNumber"}})
-	children = append(children, "submit_label", "submit")
-	components = append(components, map[string]any{"id": "submit_label", "component": "Text", "text": "Continue", "variant": "body"},
-		map[string]any{"id": "submit", "component": "Button", "child": "submit_label", "variant": "primary", "action": map[string]any{"event": map[string]any{"name": "submitExamLookup", "context": map[string]string{"surfaceId": surfaceID}}}})
 	components = append([]any{map[string]any{"id": "root", "component": "Column", "children": children, "align": "stretch"}}, components...)
 	messages := []any{
 		map[string]any{"version": "v0.9.1", "createSurface": map[string]any{"surfaceId": surfaceID, "catalogId": catalogID}},

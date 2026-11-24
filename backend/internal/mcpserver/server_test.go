@@ -9,13 +9,14 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/testfixtures"
 )
 
 func TestMCPInitializeListAndCall(t *testing.T) {
 	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			w.Header().Set("Content-Type", "application/json")
-			fmtData := `{"id":"012345676789abcdef012345676789abcdef","status":"complete","message":"Candidate private-name","result":{"candidateName":"private-name","exam":"al","year":"2025","subjects":[]}}`
+			fmtData := `{"id":"012345676789abcdef012345676789abcdef","status":"complete","message":"Candidate private-name","result":{"candidateName":"private-name","exam":"al","year":"2025","subjects":[]},"a2ui":[{"createSurface":{"surfaceId":"exam_result_0123456789abcdef01234567","candidateName":"private-name"}}]}`
 			_, _ = w.Write([]byte(fmtData))
 			return
 		}
@@ -33,7 +34,7 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 		_, _ = w.Write([]byte(`{"id":"012345676789abcdef012345676789abcdef","status":"awaiting_verification"}`))
 	}))
 	defer worker.Close()
-	svc := New(&lookups.Client{BaseURL: worker.URL})
+	svc := New(&lookups.Client{BaseURL: worker.URL, Options: testfixtures.ExamOptionsClient()})
 	httpServer := httptest.NewServer(svc.HTTP)
 	defer httpServer.Close()
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -46,7 +47,7 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Tools) != 9 {
+	if len(listed.Tools) != 10 {
 		t.Fatalf("listed %d tools", len(listed.Tools))
 	}
 	toolNames := map[string]bool{}
@@ -93,9 +94,9 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if !strings.Contains(string(formJSON), `"missingFields":["indexNumber"]`) || strings.Contains(string(formJSON), `"indexNumber":"`) {
 		t.Fatalf("contextual form metadata/model invalid: %s", formJSON)
 	}
-	invalidForm, invalidErr := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "exams", "exam": "al", "year": "2025x"}})
-	if invalidErr == nil && !invalidForm.IsError {
-		t.Fatalf("invalid public year accepted: %#v", invalidForm)
+	invalidForm, invalidErr := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "exams", "exam": "ol", "year": "2025"}})
+	if invalidErr != nil || invalidForm.IsError || invalidForm.StructuredContent == nil {
+		t.Fatalf("mismatching year should produce a notice and official choices: %#v %v", invalidForm, invalidErr)
 	}
 	form, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "ird"}})
 	if err != nil || form.IsError {
@@ -118,7 +119,7 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 		t.Fatalf("status: %v %v", status, err)
 	}
 	encoded, _ := json.Marshal(status)
-	if strings.Contains(string(encoded), "private-name") || strings.Contains(string(encoded), "candidateName") {
+	if strings.Contains(string(encoded), "private-name") || strings.Contains(string(encoded), "candidateName") || strings.Contains(string(encoded), `"a2ui"`) || strings.Contains(string(encoded), "exam_result_") {
 		t.Fatal("private results leaked to model tool")
 	}
 	if started.StructuredContent == nil {

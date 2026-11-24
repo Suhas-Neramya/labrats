@@ -13,6 +13,7 @@ import (
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/testfixtures"
 )
 
 func TestAPI(t *testing.T) {
@@ -26,17 +27,18 @@ func TestAPI(t *testing.T) {
 		case "POST /lookups":
 			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"awaiting_verification"}`)
 		case "GET /lookups/012345676789abcdef012345676789abcdef":
-			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"awaiting_verification"}`)
+			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"complete","result":{"exam":"G.C.E. Advanced Level","year":"2025","candidateName":"Fixture Candidate","subjects":[{"subject":"Physics","grade":"A"}]}}`)
 		case "GET /lookups/012345676789abcdef012345676789abcdef/verification":
 			fmt.Fprint(w, `{"image":"aGVsbG8=","width":100,"height":60}`)
 		case "POST /lookups/012345676789abcdef012345676789abcdef/input":
-			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"loading"}`)
+			fmt.Fprint(w, `{"id":"012345676789abcdef012345676789abcdef","status":"complete","result":{"exam":"G.C.E. Advanced Level","year":"2025","candidateName":"Fixture Candidate","subjects":[{"subject":"Physics","grade":"A"}]}}`)
 		default:
 			w.WriteHeader(204)
 		}
 	}))
 	defer workerServer.Close()
 	worker := &lookups.Client{BaseURL: workerServer.URL}
+	worker.Options = testfixtures.ExamOptionsClient()
 	mcpSvc := mcpserver.New(worker)
 	handler := testRoutes(t, client, worker, mcpSvc)
 	for _, tc := range []struct {
@@ -47,6 +49,7 @@ func TestAPI(t *testing.T) {
 		{"GET", "/api/doenets/sections", "", "", 200},
 		{"GET", "/api/doenets/content?section=unknown", "", "", 400},
 		{"GET", "/api/services/exams", "", "", 200},
+		{"GET", "/api/exam-options", "", "", 200},
 		{"GET", "/api/services/exams/al", "", "", 200},
 		{"GET", "/api/services/exams/bad", "", "", 404},
 		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "", 200},
@@ -54,6 +57,7 @@ func TestAPI(t *testing.T) {
 		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "https://example.com", 403},
 		{"POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`, "https://attacker.example", 403},
 		{"POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`, "", 200},
+		{"GET", "/api/lookups/012345676789abcdef012345676789abcdef", "", "", 200},
 		{"GET", "/api/lookups/012345676789abcdef012345676789abcdef/verification", "", "", 200},
 		{"POST", "/api/lookups/012345676789abcdef012345676789abcdef/input", `{"type":"click","x":12,"y":24}`, "", 200},
 		{"DELETE", "/api/lookups/012345676789abcdef012345676789abcdef", "", "", 200},
@@ -81,6 +85,11 @@ func TestAPI(t *testing.T) {
 			if tc.code == http.StatusOK && w.Header().Get("Cache-Control") != "no-store" {
 				t.Fatal("API response can be cached")
 			}
+			if strings.Contains(tc.path, "/input") || tc.method == "GET" && tc.path == "/api/lookups/012345676789abcdef012345676789abcdef" {
+				if !strings.Contains(w.Body.String(), `"a2ui":[`) {
+					t.Fatalf("complete browser adapter response missing A2UI: %s", w.Body)
+				}
+			}
 		})
 	}
 }
@@ -95,6 +104,7 @@ func TestNativeCaptchaHTTPFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	worker := lookups.NewNativeClient()
+	worker.Options = testfixtures.ExamOptionsClient()
 	worker.HTTP = &http.Client{Transport: fixtureTransport(func(r *http.Request) (*http.Response, error) {
 		if r.URL.Host != "result.doenets.lk" || r.URL.Path != "/result/service/AlResult" || r.URL.Query().Get("h-captcha-response") != "fixture-human-token-123456789" {
 			t.Error("incorrect official request")
@@ -116,6 +126,7 @@ func TestNativeCaptchaHTTPFlow(t *testing.T) {
 		t.Fatalf("native start failed: %s %v", started.Body, err)
 	}
 	path := "/api/lookups/" + lookup.ID + "/captcha"
+	var captchaSuccess string
 	for _, tc := range []struct {
 		body, origin string
 		code         int
@@ -133,10 +144,57 @@ func TestNativeCaptchaHTTPFlow(t *testing.T) {
 		if strings.Contains(w.Body.String(), "fixture-human-token") {
 			t.Fatal("token exposed in HTTP response")
 		}
+		if tc.code == 200 {
+			captchaSuccess = w.Body.String()
+		}
+	}
+	if !strings.Contains(captchaSuccess, `"status":"complete"`) || !strings.Contains(captchaSuccess, `"a2ui":[`) {
+		t.Fatalf("captcha completion missing result surface: %s", captchaSuccess)
 	}
 	status := call("GET", "/api/lookups/"+lookup.ID, "", "http://gov-ai.local")
-	if !strings.Contains(status.Body.String(), `"status":"complete"`) {
+	if !strings.Contains(status.Body.String(), `"status":"complete"`) || !strings.Contains(status.Body.String(), `"a2ui":[`) {
 		t.Fatalf("result not stored: %s", status.Body)
+	}
+	if strings.Contains(started.Body.String(), `"a2ui"`) {
+		t.Fatal("start lookup returned an A2UI result before verified completion")
+	}
+	var resultLookup lookups.Lookup
+	if err := json.Unmarshal(status.Body.Bytes(), &resultLookup); err != nil || len(resultLookup.A2UI) != 3 {
+		t.Fatalf("GET result surface missing: %s (%v)", status.Body, err)
+	}
+}
+
+func TestFailedLookupHTTPHasNoResultSurface(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := lookups.NewNativeClient()
+	worker.Options = testfixtures.ExamOptionsClient()
+	worker.HTTP = &http.Client{Transport: fixtureTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"errMsge":"No result found"}`)), Header: make(http.Header)}, nil
+	})}
+	handler := testRoutes(t, client, worker, mcpserver.New(worker))
+	call := func(method, path, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Host = "gov-ai.local"
+		r.Header.Set("Origin", "http://gov-ai.local")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	started := call("POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`)
+	var lookup lookups.Lookup
+	if err := json.Unmarshal(started.Body.Bytes(), &lookup); err != nil || lookup.Status != "awaiting_verification" {
+		t.Fatalf("start failed: %s %v", started.Body, err)
+	}
+	completed := call("POST", "/api/lookups/"+lookup.ID+"/captcha", `{"token":"fixture-human-token-123456789"}`)
+	if completed.Code != 200 || strings.Contains(completed.Body.String(), `"a2ui"`) || !strings.Contains(completed.Body.String(), `"status":"failed"`) {
+		t.Fatalf("failed lookup surface response: %d %s", completed.Code, completed.Body)
+	}
+	status := call("GET", "/api/lookups/"+lookup.ID, "")
+	if strings.Contains(status.Body.String(), `"a2ui"`) || !strings.Contains(status.Body.String(), `"status":"failed"`) {
+		t.Fatalf("failed lookup status response: %d %s", status.Code, status.Body)
 	}
 }
 
@@ -146,6 +204,7 @@ func TestLookupWorkerUnavailableIsActionable(t *testing.T) {
 		t.Fatal(err)
 	}
 	worker := &lookups.Client{BaseURL: "http://127.0.0.1:1"}
+	worker.Options = testfixtures.ExamOptionsClient()
 	handler := testRoutes(t, client, worker, mcpserver.New(worker))
 	r := httptest.NewRequest(http.MethodPost, "/api/lookups", strings.NewReader(`{"exam":"al","year":"2025","indexNumber":"1234567"}`))
 	w := httptest.NewRecorder()
@@ -195,6 +254,7 @@ func TestLookupRequiresStartingBrowserSession(t *testing.T) {
 	}
 	defer store.Close()
 	worker := lookups.NewNativeClient()
+	worker.Options = testfixtures.ExamOptionsClient()
 	handler := routes(client, worker, mcpserver.New(worker), store)
 	start := httptest.NewRecorder()
 	handler.ServeHTTP(start, httptest.NewRequest("POST", "/api/lookups", strings.NewReader(`{"exam":"al","year":"2025","indexNumber":"1234567"}`)))
