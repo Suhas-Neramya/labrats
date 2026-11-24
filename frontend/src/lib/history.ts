@@ -1,7 +1,9 @@
 import type { Lookup, Message } from './api.ts';
+import type { A2UIMessage } from './a2ui.ts';
+import { parseA2UI } from './a2ui.ts';
 
 export const HISTORY_KEY = 'gov-ai.chats.v1';
-export type SavedChat = { id: string; messages: Message[]; lookup: Lookup | null; updatedAt: number };
+export type SavedChat = { id: string; messages: Message[]; lookup: Lookup | null; a2ui?: A2UIMessage[]; documentIds?: string[]; updatedAt: number };
 export type History = { activeId: string; chats: SavedChat[] };
 
 export function loadHistory(storage: Pick<Storage, 'getItem'>): History | null {
@@ -16,6 +18,8 @@ export function loadHistory(storage: Pick<Storage, 'getItem'>): History | null {
     for (const [i, message] of chat.messages.entries()) {
       if (!message || message.role !== (i % 2 ? 'assistant' : 'user') || typeof message.content !== 'string') throw new Error('Invalid saved message');
     }
+    if (chat.a2ui !== undefined && !parseA2UI(chat.a2ui)) throw new Error('Invalid saved A2UI surface');
+    if (chat.documentIds !== undefined && (!Array.isArray(chat.documentIds) || chat.documentIds.length > 3 || chat.documentIds.some((id: unknown) => typeof id !== 'string' || id.length > 100))) throw new Error('Invalid saved document selection');
     if (chat.lookup !== null) {
       const lookup = chat.lookup;
       if (!lookup || typeof lookup.id !== 'string' || typeof lookup.message !== 'string' || !['loading', 'awaiting_verification', 'complete', 'failed'].includes(lookup.status)) throw new Error('Invalid saved lookup');
@@ -32,5 +36,14 @@ export function saveHistory(storage: Pick<Storage, 'setItem'>, history: History)
 }
 
 export function chatTitle(chat: SavedChat) {
-  return chat.messages[0]?.content.slice(0, 60) || 'Examination lookup';
+  return chat.messages[0]?.content.slice(0, 160) || 'Examination lookup';
+}
+
+export function mergeChats(local: SavedChat[], remote: SavedChat[]): SavedChat[] {
+  const merged = new Map(remote.map(chat => [chat.id, chat]));
+  for (const chat of local) {
+    const saved = merged.get(chat.id);
+    if (!saved || chat.updatedAt >= saved.updatedAt) merged.set(chat.id, chat);
+  }
+  return [...merged.values()].sort((a, b) => b.updatedAt - a.updatedAt);
 }
