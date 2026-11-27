@@ -35,10 +35,16 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     await sessionReady;
   }
   const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(50_000)]) : AbortSignal.timeout(50_000);
-  const response = await fetch(path, { ...options, signal });
-  const data = response.status === 204 ? undefined : await response.json();
-  if (!response.ok) throw new APIError(data.error || 'The service is unavailable. Please try again.', response.status);
-  return data;
+  console.info(`api ${options.method ?? 'GET'} ${path}`);
+  try {
+    const response = await fetch(path, { ...options, signal });
+    const data = response.status === 204 ? undefined : await response.json();
+    if (!response.ok) throw new APIError(data.error || 'The service is unavailable. Please try again.', response.status);
+    return data;
+  } catch (error) {
+    console.error(`api ${options.method ?? 'GET'} ${path} failed`, error);
+    throw error;
+  }
 }
 
 export function listDoenetsSections(signal?: AbortSignal) {

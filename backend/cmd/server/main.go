@@ -100,6 +100,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		case lookupSlots <- struct{}{}:
 			return true
 		default:
+			log.Print("exam lookup service busy; request rejected")
 			jsonResponse(w, 429, map[string]string{"error": "exam lookup service is busy; try again shortly"})
 			return false
 		}
@@ -107,6 +108,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	idParam := func(w http.ResponseWriter, r *http.Request) (string, bool) {
 		id := r.PathValue("id")
 		if !validID.MatchString(id) {
+			log.Printf("invalid lookup id: %q", id)
 			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
 			return "", false
 		}
@@ -114,6 +116,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		record, ok := ownership[id]
 		ownershipMu.Unlock()
 		if !ok || record.owner != storage.OwnerID(r.Context()) || time.Now().After(record.expires) {
+			log.Printf("lookup not found or expired: %s", id)
 			jsonResponse(w, 404, map[string]string{"error": "Lookup expired or was closed. Start a new lookup."})
 			return "", false
 		}
@@ -121,6 +124,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	}
 	writeGuard := func(w http.ResponseWriter, r *http.Request) bool {
 		if !sameOrigin(r) {
+			log.Printf("cross-origin request denied: %s %s", r.Method, r.URL.Path)
 			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
 			return false
 		}
@@ -143,10 +147,13 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		defer cancel()
 		out, err := integration.Start(ctx, "exams", in)
 		if err != nil {
+			log.Printf("exam lookup start failed: %v", err)
 			lookupError(w, err)
 			return
 		}
 		rememberLookup(r, out.ID)
+
+		log.Printf("exam lookup started: %s", out.ID)
 		jsonResponse(w, 200, out.WithResultSurface())
 	})
 	mux.HandleFunc("GET /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -260,6 +267,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		ownershipMu.Lock()
 		delete(ownership, id)
 		ownershipMu.Unlock()
+		log.Printf("lookup deleted: %s", id)
 		jsonResponse(w, 200, map[string]string{"status": "deleted"})
 	})
 	// Bound simultaneous model requests as well as request size and duration.
@@ -296,6 +304,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			jsonResponse(w, 400, map[string]string{"error": "language must be en, si, or ta"})
 			return
 		}
+		log.Printf("chat request received (%d messages)", len(body.Messages))
 		if len(body.DocumentIDs) > 3 {
 			jsonResponse(w, 400, map[string]string{"error": "Attach at most three documents."})
 			return
@@ -357,6 +366,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, limit int64, out any) er
 	return nil
 }
 func lookupError(w http.ResponseWriter, err error) {
+	log.Printf("exam lookup error: %v", err)
 	var lookupErr *lookups.Error
 	if errors.As(err, &lookupErr) {
 		jsonResponse(w, lookupErr.Status, map[string]string{"error": lookupErr.Message})
@@ -375,6 +385,7 @@ func lookupError(w http.ResponseWriter, err error) {
 }
 
 func main() {
+	log.SetFlags(log.Lshortfile)
 	if mode := os.Getenv("LOOKUP_MODE"); mode != "" && mode != "native" && mode != "browser" {
 		log.Fatal("LOOKUP_MODE must be native or browser")
 	}

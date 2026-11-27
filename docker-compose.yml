@@ -1,0 +1,20 @@
+services:
+  backend:
+    build: backend
+    env_file: .env
+    environment:
+      ADDR: 0.0.0.0:8080
+      DATA_DIR: /app/.govai-data
+    # The bind-mounted vault.key inherits 0644 from the host; storage requires 0600.
+    entrypoint: ["sh", "-c", "chmod 600 /app/.govai-data/vault.key 2>/dev/null; exec ./server"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./backend/.govai-data:/app/.govai-data
+
+  frontend:
+    build: frontend
+    environment:
+      API_TARGET: http://backend:8080
+    ports:
+      - "5173:5173"
