@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+# Development only: the toolchain stays in the image and dev.sh compiles on start.
+# `docker compose watch` syncs source and restarts, so builds stay incremental.
+FROM golang:1.26.10-alpine
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+# Warm the build cache so the first start and every restart are quick.
+RUN CGO_ENABLED=0 go build -o /tmp/server ./cmd/server
+ENV CGO_ENABLED=0 DATA_DIR=/data ADDR=0.0.0.0:8080
+EXPOSE 8080
+CMD ["sh", "./dev.sh"]
