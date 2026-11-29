@@ -8,7 +8,7 @@ services:
     # The bind-mounted vault.key inherits 0644 from the host; storage requires 0600.
     entrypoint: ["sh", "-c", "chmod 600 /app/.govai-data/vault.key 2>/dev/null; exec ./server"]
     ports:
-      - "8080:8080"
+      - "${BACKEND_PORT:-8080}:8080"
     volumes:
       - ./backend/.govai-data:/app/.govai-data
 
@@ -16,5 +16,7 @@ services:
     build: frontend
     environment:
       API_TARGET: http://backend:8080
+    depends_on:
+      - backend
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
