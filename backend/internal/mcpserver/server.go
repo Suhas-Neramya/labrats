@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -18,6 +19,7 @@ import (
 type Server struct {
 	MCP     *mcp.Server
 	HTTP    http.Handler
+	Options *examoptions.Client
 	Doenets *doenets.Client // shared so HTTP and MCP reads hit one cache
 }
 
@@ -35,13 +37,19 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 	mcp.AddTool(s, &mcp.Tool{Name: "list_doenets_sections", Description: "List public Department of Examinations website sections and clearly identify read, protected lookup, and external-only workflows."}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
 		return nil, map[string]any{"sections": doenets.ListSections()}, nil
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "read_doenets_content", Description: "Read current public Department of Examinations content from the verified official site. Supports published news, calendar, downloads, past papers, reports, statistics, notices and services. Never submits forms or performs candidate-result searches."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, &mcp.Tool{Name: "read_doenets_content", Description: "Read current public Department content. section: " + sectionIDs() + ". query searches titles; language en|si|ta; limit defaults to 5, raise only when more items are needed."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
 		Section  string `json:"section"`
 		Query    string `json:"query,omitempty"`
 		Language string `json:"language,omitempty"`
 		Limit    int    `json:"limit,omitempty"`
 	}) (*mcp.CallToolResult, any, error) {
+		if in.Limit == 0 {
+			in.Limit = 5
+		}
 		content, err := doeClient.Read(ctx, in.Section, in.Query, in.Language, in.Limit)
+		for i := range content.Items {
+			content.Items[i].Summary = excerpt(content.Items[i].Summary)
+		}
 		return nil, content, err
 	})
 	mcp.AddTool(s, &mcp.Tool{Name: "list_exam_services", Description: "List examinations currently offered by the official result service. For exact year labels, use get_exam_options."}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
@@ -51,11 +59,11 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		}
 		return nil, map[string]any{"services": options.Exams}, nil
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_options", Description: "Fetch the current official exam names and exact offered year labels from the Department of Examinations. Use to answer availability questions. This is read-only and does not start a candidate lookup."}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_options", Description: "Official exam names and exact offered year labels. Only needed when they are not already known."}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
 		options, err := optionsClient.Cached(ctx)
 		return nil, options, err
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_service", Description: "Read examination guidance and currently offered official year labels for al, ol or scholarship. Use for information questions; does not start a lookup or show a form."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_service", Description: "Steps and offered years for exam al, ol or scholarship. Read-only."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
 		Exam string `json:"exam"`
 	}) (*mcp.CallToolResult, any, error) {
 		options, err := optionsClient.Cached(ctx)
@@ -65,7 +73,7 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		guide, err := services.ExamGuide(in.Exam, options)
 		return nil, guide, err
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "start_exam_lookup", Description: "Start a results lookup on the fixed Department of Examinations portal. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI."}, func(ctx context.Context, _ *mcp.CallToolRequest, in lookups.Request) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(s, &mcp.Tool{Name: "start_exam_lookup", Description: "Start a results lookup with an exact offered year label and index number (8 digits for ol, otherwise 7). Prefer get_service_form, which keeps the index number out of the conversation."}, func(ctx context.Context, _ *mcp.CallToolRequest, in lookups.Request) (*mcp.CallToolResult, any, error) {
 		out, err := worker.Start(ctx, in)
 		return nil, out, err
 	})
@@ -88,7 +96,7 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		plan, err := services.Plan(in.ServiceID, in.Task)
 		return nil, plan, err
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "get_service_form", Description: "Return a trusted A2UI form ONLY after the user requests a candidate lookup, an explicit form, or service browsing. Do not call to answer information questions. For serviceId exams, optional exam id (al, ol, scholarship) and exact official year label are public context only. The first stage asks only for an official exam choice; after the user selects it, the next stage shows the exam's official year labels. A mismatching year is left blank with a notice. The requiredFields, missingFields and availableYears metadata describe the form. Never pass protected values. Use serviceId doenets only to browse public services/news/resources."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+	mcp.AddTool(s, &mcp.Tool{Name: "get_service_form", Description: "Return a trusted form ONLY when the user asks for a candidate lookup (serviceId exams; optional exam al|ol|scholarship and exact year label) or to browse services (serviceId doenets). Never for information questions. Never pass protected values."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
 		ServiceID string `json:"serviceId"`
 		Exam      string `json:"exam,omitempty"`
 		Year      string `json:"year,omitempty"`
@@ -106,7 +114,32 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		form, err := services.PrepareExamLookup(in.Exam, in.Year, options)
 		return nil, form, err
 	})
-	return &Server{MCP: s, Doenets: doeClient, HTTP: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s }, &mcp.StreamableHTTPOptions{Stateless: true})}
+	return &Server{MCP: s, Options: optionsClient, Doenets: doeClient, HTTP: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s }, &mcp.StreamableHTTPOptions{Stateless: true})}
+}
+
+// agentTools is the subset declared to the built-in agent on every model call.
+// The omitted tools are covered by the instruction or the UI and stay available
+// to external MCP clients.
+var agentTools = []string{"get_exam_options", "get_exam_service", "read_doenets_content", "start_exam_lookup", "get_service_form"}
+
+func sectionIDs() string {
+	var ids []string
+	for _, section := range doenets.ListSections() {
+		if section.Mode != "lookup" {
+			ids = append(ids, section.ID)
+		}
+	}
+	return strings.Join(ids, ", ")
+}
+
+// excerpt bounds one summary in model context; the item URL leads to the rest.
+func excerpt(summary string) string {
+	const limit = 280
+	runes := []rune(summary)
+	if len(runes) <= limit {
+		return summary
+	}
+	return string(runes[:limit]) + "…"
 }
 
 // NewADKToolset connects ADK to this exact MCP server through the official SDK's in-memory transport.
@@ -114,7 +147,7 @@ func (s *Server) NewADKToolset(ctx context.Context) (tool.Toolset, func(), error
 	clientTransport, serverTransport := mcp.NewInMemoryTransports()
 	serveCtx, cancel := context.WithCancel(ctx)
 	go func() { _ = s.MCP.Run(serveCtx, serverTransport) }()
-	ts, err := mcptoolset.New(mcptoolset.Config{Transport: clientTransport})
+	ts, err := mcptoolset.New(mcptoolset.Config{Transport: clientTransport, ToolFilter: tool.StringPredicate(agentTools)})
 	if err != nil {
 		cancel()
 		return nil, nil, err
