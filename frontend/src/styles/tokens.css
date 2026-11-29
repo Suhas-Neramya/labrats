@@ -16,7 +16,7 @@
   --accent-border: #ad7589; --assistant-accent: #ddb47f; --info: #a2d5cc; --danger: #f28b82; --warning: #fdd663;
 }
 :root {
-  font-family: 'Manrope', Arial, sans-serif;
+  font-family: 'Manrope Variable', Arial, sans-serif;
   color: var(--text);
   background: var(--page);
   font-size: 14px;

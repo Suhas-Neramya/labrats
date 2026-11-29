@@ -1,92 +1,17 @@
 export type AppLanguage = 'en' | 'si' | 'ta';
 
-const strings: Record<string, Record<AppLanguage, string>> = {
-  'Language': { en: 'Language', si: 'භාෂාව', ta: 'மொழி' },
-  'English': { en: 'English', si: 'ඉංග්‍රීසි', ta: 'ஆங்கிலம்' },
-  'Sinhala': { en: 'Sinhala', si: 'සිංහල', ta: 'சிங்களம்' },
-  'Tamil': { en: 'Tamil', si: 'දෙමළ', ta: 'தமிழ்' },
-  'GOVAI home': { en: 'GOVAI home', si: 'GOVAI මුල් පිටුව', ta: 'GOVAI முகப்பு' },
-  'Collapse sidebar': { en: 'Collapse sidebar', si: 'පැති තීරුව හකුළන්න', ta: 'பக்கப்பட்டியைச் சுருக்கவும்' },
-  'Expand sidebar': { en: 'Expand sidebar', si: 'පැති තීරුව විහිදුවන්න', ta: 'பக்கப்பட்டியை விரிக்கவும்' },
-  'Open chat history': { en: 'Open chat history', si: 'කතාබස් ඉතිහාසය විවෘත කරන්න', ta: 'அரட்டை வரலாற்றைத் திறக்கவும்' },
-  'Close chat history': { en: 'Close chat history', si: 'කතාබස් ඉතිහාසය වසන්න', ta: 'அரட்டை வரலாற்றை மூடவும்' },
-  'New chat': { en: 'New chat', si: 'නව කතාබහ', ta: 'புதிய அரட்டை' },
-  'Protected credentials': { en: 'Protected credentials', si: 'ආරක්ෂිත පිවිසුම් තොරතුරු', ta: 'பாதுகாக்கப்பட்ட உள்நுழைவு விவரங்கள்' },
-  'Recent': { en: 'Recent', si: 'මෑත කතාබස්', ta: 'சமீபத்தியவை' },
-  'Your conversations will appear here.': { en: 'Your conversations will appear here.', si: 'ඔබගේ කතාබස් මෙහි පෙන්වනු ඇත.', ta: 'உங்கள் உரையாடல்கள் இங்கே தோன்றும்.' },
-  'Saved to your private session': { en: 'Saved to your private session', si: 'ඔබගේ පුද්ගලික සැසියට සුරකින ලදී', ta: 'உங்கள் தனிப்பட்ட அமர்வில் சேமிக்கப்பட்டது' },
-  'Where should we start?': { en: 'Where should we start?', si: 'අපි කොතැනින් පටන් ගනිමුද?', ta: 'எங்கு தொடங்கலாம்?' },
-  'How can I check A/L results?': { en: 'How can I check A/L results?', si: 'A/L ප්‍රතිඵල පරීක්ෂා කරන්නේ කෙසේද?', ta: 'A/L முடிவுகளை எப்படிச் சரிபார்ப்பது?' },
-  'What do I need to look up O/L results?': { en: 'What do I need to look up O/L results?', si: 'O/L ප්‍රතිඵල බැලීමට අවශ්‍ය වන්නේ මොනවාද?', ta: 'O/L முடிவுகளைப் பார்க்க என்ன தேவை?' },
-  'Check Grade 5 Scholarship results': { en: 'Check Grade 5 Scholarship results', si: '5 ශ්‍රේණිය ශිෂ්‍යත්ව ප්‍රතිඵල පරීක්ෂා කරන්න', ta: 'தரம் 5 புலமைப்பரிசில் முடிவுகளைச் சரிபார்க்கவும்' },
-  'Conversation': { en: 'Conversation', si: 'කතාබහ', ta: 'உரையாடல்' },
-  'You': { en: 'You', si: 'ඔබ', ta: 'நீங்கள்' },
-  'OFFICIAL RESULTS LOOKUP': { en: 'OFFICIAL RESULTS LOOKUP', si: 'නිල ප්‍රතිඵල සෙවීම', ta: 'அதிகாரப்பூர்வ முடிவு தேடல்' },
-  'Results received': { en: 'Results received', si: 'ප්‍රතිඵල ලැබුණි', ta: 'முடிவுகள் பெறப்பட்டன' },
-  'Lookup needs attention': { en: 'Lookup needs attention', si: 'සෙවීම පරීක්ෂා කරන්න', ta: 'தேடலைச் சரிபார்க்கவும்' },
-  'Opening results lookup': { en: 'Opening results lookup', si: 'ප්‍රතිඵල සෙවීම විවෘත කරමින්', ta: 'முடிவு தேடல் திறக்கப்படுகிறது' },
-  'Loading the verification challenge…': { en: 'Loading the verification challenge…', si: 'තහවුරු කිරීමේ පියවර පූරණය වෙමින්…', ta: 'சரிபார்ப்பு சவால் ஏற்றப்படுகிறது…' },
-  'Keyboard controls': { en: 'Keyboard controls', si: 'යතුරුපුවරු පාලන', ta: 'விசைப்பலகை கட்டுப்பாடுகள்' },
-  'Type here to enter text on the page': { en: 'Type here to enter text on the page', si: 'පිටුවට ඇතුළත් කිරීමට මෙහි ටයිප් කරන්න', ta: 'பக்கத்தில் உள்ளிட இங்கே தட்டச்சு செய்யவும்' },
-  'Type': { en: 'Type', si: 'ටයිප් කරන්න', ta: 'தட்டச்சு' },
-  'Enter': { en: 'Enter', si: 'ඇතුළත් කරන්න', ta: 'உள்ளிடு' },
-  'Tab': { en: 'Tab', si: 'Tab', ta: 'Tab' },
-  'Saved result': { en: 'Saved result', si: 'සුරකින ලද ප්‍රතිඵලය', ta: 'சேமிக்கப்பட்ட முடிவு' },
-  'Dismiss': { en: 'Dismiss', si: 'වසන්න', ta: 'மூடு' },
-  'Thinking…': { en: 'Thinking…', si: 'සිතමින්…', ta: 'சிந்திக்கிறது…' },
-  'Ask GOVAI': { en: 'Ask GOVAI', si: 'GOVAI වෙතින් අසන්න', ta: 'GOVAI-யிடம் கேளுங்கள்' },
-  'Send message': { en: 'Send message', si: 'පණිවිඩය යවන්න', ta: 'செய்தியை அனுப்பவும்' },
-  'Private documents': { en: 'Private documents', si: 'පුද්ගලික ලේඛන', ta: 'தனிப்பட்ட ஆவணங்கள்' },
-  'Selected documents will be sent to AI:': { en: 'Selected documents will be sent to AI:', si: 'තෝරාගත් ලේඛන AI වෙත යවනු ඇත:', ta: 'தேர்ந்தெடுக்கப்பட்ட ஆவணங்கள் AI-க்கு அனுப்பப்படும்:' },
-  'Delete': { en: 'Delete', si: 'මකන්න', ta: 'நீக்கு' },
-  'Close': { en: 'Close', si: 'වසන්න', ta: 'மூடு' },
-  'Government services': { en: 'Government services', si: 'රජයේ සේවා', ta: 'அரச சேவைகள்' },
-  'Switch to light theme': { en: 'Switch to light theme', si: 'සැහැල්ලු තේමාවට මාරු වන්න', ta: 'ஒளி தோற்றத்திற்கு மாறவும்' },
-  'Switch to dark theme': { en: 'Switch to dark theme', si: 'අඳුරු තේමාවට මාරු වන්න', ta: 'இருள் தோற்றத்திற்கு மாறவும்' },
-  'Toggle color theme': { en: 'Toggle color theme', si: 'වර්ණ තේමාව මාරු කරන්න', ta: 'வண்ண தோற்றத்தை மாற்றவும்' },
-  'Loading government services…': { en: 'Loading government services…', si: 'රජයේ සේවා පූරණය වෙමින්…', ta: 'அரச சேவைகள் ஏற்றப்படுகின்றன…' },
-  'Files mentioned in this response': { en: 'Files mentioned in this response', si: 'මෙම පිළිතුරේ සඳහන් ගොනු', ta: 'இந்தப் பதிலில் குறிப்பிடப்பட்ட கோப்புகள்' },
-  'Saved conversations': { en: 'Saved conversations', si: 'සුරකින ලද කතාබස්', ta: 'சேமித்த உரையாடல்கள்' },
-  'Type into the official verification challenge': { en: 'Type into the official verification challenge', si: 'නිල තහවුරු කිරීමේ පියවරට ටයිප් කරන්න', ta: 'அதிகாரப்பூர்வ சரிபார்ப்பில் தட்டச்சு செய்யவும்' },
-  'Examination results assistant': { en: 'Examination results assistant', si: 'විභාග ප්‍රතිඵල සහායක', ta: 'பரீட்சை முடிவு உதவியாளர்' },
-  'Examination results': { en: 'Examination results', si: 'විභාග ප්‍රතිඵල', ta: 'பரீட்சை முடிவுகள்' },
-  'Examination lookup form': { en: 'Examination lookup form', si: 'විභාග ප්‍රතිඵල සෙවුම් පෝරමය', ta: 'பரீட்சை முடிவு தேடல் படிவம்' },
-  'Government services form': { en: 'Government services form', si: 'රජයේ සේවා පෝරමය', ta: 'அரச சேவைப் படிவம்' },
-  'Working…': { en: 'Working…', si: 'සකසමින්…', ta: 'செயல்படுகிறது…' },
-  'Continue': { en: 'Continue', si: 'ඉදිරියට යන්න', ta: 'தொடரவும்' },
-  'Department of Examinations': { en: 'Department of Examinations', si: 'විභාග දෙපාර්තමේන්තුව', ta: 'பரீட்சைத் திணைக்களம்' },
-  'Inland Revenue Department': { en: 'Inland Revenue Department', si: 'දේශීය ආදායම් දෙපාර්තමේන්තුව', ta: 'உள்நாட்டு இறைவரித் திணைக்களம்' },
-  'Police': { en: 'Police', si: 'පොලිසිය', ta: 'காவல்துறை' },
-  'Registrar': { en: 'Registrar', si: 'රෙජිස්ට්‍රාර්', ta: 'பதிவாளர்' },
-  'Saved credential metadata could not be loaded.': { en: 'Saved credential metadata could not be loaded.', si: 'සුරකින ලද පිවිසුම් තොරතුරු පූරණය කළ නොහැකි විය.', ta: 'சேமித்த உள்நுழைவு விவரங்களை ஏற்ற முடியவில்லை.' },
-  'Credential saved in the protected local vault. Agents cannot read its values.': { en: 'Credential saved in the protected local vault. Agents cannot read its values.', si: 'පිවිසුම් තොරතුරු ආරක්ෂිත දේශීය ගබඩාවේ සුරකින ලදී. AI සහායකයන්ට ඒවා කියවිය නොහැක.', ta: 'உள்நுழைவு விவரங்கள் பாதுகாப்பான உள்ளூர் களஞ்சியத்தில் சேமிக்கப்பட்டன. AI முகவர்களால் அவற்றைப் படிக்க முடியாது.' },
-  'Credential was not saved. Check the fields and try again.': { en: 'Credential was not saved. Check the fields and try again.', si: 'පිවිසුම් තොරතුරු සුරැකුණේ නැත. විස්තර පරීක්ෂා කර නැවත උත්සාහ කරන්න.', ta: 'உள்நுழைவு விவரங்கள் சேமிக்கப்படவில்லை. புலங்களைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.' },
-  'Credential could not be deleted.': { en: 'Credential could not be deleted.', si: 'පිවිසුම් තොරතුරු මකා දැමිය නොහැකි විය.', ta: 'உள்நுழைவு விவரங்களை நீக்க முடியவில்லை.' },
-
-  'Service': { en: 'Service', si: 'සේවාව', ta: 'சேவை' },
-  'Label': { en: 'Label', si: 'ලේබලය', ta: 'பெயர்' },
-  'Username': { en: 'Username', si: 'පරිශීලක නාමය', ta: 'பயனர்பெயர்' },
-  'Password': { en: 'Password', si: 'මුරපදය', ta: 'கடவுச்சொல்' },
-  'Personal account': { en: 'Personal account', si: 'පුද්ගලික ගිණුම', ta: 'தனிப்பட்ட கணக்கு' },
-  'Save protected credential': { en: 'Save protected credential', si: 'ආරක්ෂිත පිවිසුම් තොරතුරු සුරකින්න', ta: 'பாதுகாப்பான உள்நுழைவு விவரத்தைச் சேமிக்கவும்' },
-  'Saving…': { en: 'Saving…', si: 'සුරකිමින්…', ta: 'சேமிக்கப்படுகிறது…' },
-  'Protected input: credentials go directly to the local vault endpoint. Their values are never added to chat, A2UI data, or agent context.': { en: 'Protected input: credentials go directly to the local vault endpoint. Their values are never added to chat, A2UI data, or agent context.', si: 'ආරක්ෂිත ඇතුළත් කිරීම: පිවිසුම් තොරතුරු දේශීය ආරක්ෂිත ගබඩාවට පමණක් යවනු ලැබේ. ඒවා කතාබහට හෝ AI සන්දර්භයට එක් නොවේ.', ta: 'பாதுகாப்பான உள்ளீடு: உள்நுழைவு விவரங்கள் உள்ளூர் பாதுகாப்புக் களஞ்சியத்திற்கு நேரடியாகச் செல்லும். அவை அரட்டையிலோ AI சூழலிலோ சேர்க்கப்படாது.' },
-
-  'Choose an option': { en: 'Choose an option', si: 'විකල්පයක් තෝරන්න', ta: 'ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்' },
-
-  'Examination': { en: 'Examination', si: 'විභාගය', ta: 'பரீட்சை' },
-  'Year': { en: 'Year', si: 'වර්ෂය', ta: 'ஆண்டு' },
-  'Government service': { en: 'Government service', si: 'රජයේ සේවාව', ta: 'அரச சேவை' },
-  'Choose an offered year and enter a valid index number.': { en: 'Choose an offered year and enter a valid index number.', si: 'ලබා දී ඇති වර්ෂයක් තෝරා වලංගු විභාග අංකයක් ඇතුළත් කරන්න.', ta: 'வழங்கப்பட்ட ஆண்டைத் தேர்ந்தெடுத்து சரியான சுட்டெண்ணை உள்ளிடவும்.' },
-  'Choose a listed examination.': { en: 'Choose a listed examination.', si: 'ලැයිස්තුවෙන් විභාගයක් තෝරන්න.', ta: 'பட்டியலிலிருந்து ஒரு பரீட்சையைத் தேர்ந்தெடுக்கவும்.' },
-  'Choose a listed service and language, and keep your search under 200 characters.': { en: 'Choose a listed service and language, and keep your search under 200 characters.', si: 'ලැයිස්තුවෙන් සේවාවක් සහ භාෂාවක් තෝරා සෙවුම අකුරු 200ට සීමා කරන්න.', ta: 'பட்டியலிலிருந்து சேவையையும் மொழியையும் தேர்ந்தெடுத்து தேடலை 200 எழுத்துகளுக்குள் வைக்கவும்.' },
-  'Upload a document; PDFs and images are sent to AI for extraction': { en: 'Upload a document; PDFs and images are sent to AI for extraction', si: 'ලේඛනයක් එක් කරන්න; PDF සහ රූපවලින් තොරතුරු ලබාගැනීමට ඒවා AI වෙත යවනු ඇත', ta: 'ஆவணத்தைப் பதிவேற்றவும்; PDF மற்றும் படங்களிலிருந்து தகவலைப் பெற அவை AI-க்கு அனுப்பப்படும்' },
-  'Remove from selection': { en: 'Remove from selection', si: 'තේරීමෙන් ඉවත් කරන්න', ta: 'தேர்விலிருந்து நீக்கவும்' },
-  'Your chat, uploaded PDFs and images, and selected document text are shared with the AI provider. Lookup details go to the official results site; index numbers stay out of chat. Protected credentials stay hidden from AI. Never share secrets in chat.': { en: 'Your chat, uploaded PDFs and images, and selected document text are shared with the AI provider. Lookup details go to the official results site; index numbers stay out of chat. Protected credentials stay hidden from AI. Never share secrets in chat.', si: 'PDF සහ රූපවලින් තොරතුරු ලබාගැනීම සඳහා ඒවා AI සේවාව වෙත යවනු ලැබේ. ඔබගේ කතාබහ සහ තෝරාගත් ලේඛන පෙළද එම සේවාව වෙත යවනු ලැබේ. විභාග අංක නිල ප්‍රතිඵල වෙබ් අඩවියට පමණක් යවයි. රහස්‍ය තොරතුරු කතාබහට ඇතුළත් නොකරන්න.', ta: 'PDF மற்றும் படங்களிலிருந்து தகவலைப் பெற அவை AI சேவைக்கு அனுப்பப்படும். உங்கள் அரட்டையும் தேர்ந்தெடுத்த உரையும் அந்தச் சேவைக்கு அனுப்பப்படும். தேடல் விவரங்கள் அதிகாரப்பூர்வ முடிவு தளத்திற்கு நேரடியாகச் செல்லும். குறியீட்டு எண்கள் அரட்டையில் சேர்க்கப்படாது. ரகசியங்களை சாதாரண அரட்டையில் பகிர வேண்டாம்.' },
-  'Your message': { en: 'Your message', si: 'ඔබගේ පණිවිඩය', ta: 'உங்கள் செய்தி' },
-  'Click the official verification challenge': { en: 'Click the official verification challenge', si: 'නිල තහවුරු කිරීමේ පියවර ක්ලික් කරන්න', ta: 'அதிகாரப்பூர்வ சரிபார்ப்பைச் சொடுக்கவும்' },
+// English strings are the keys, so only other languages need a dictionary.
+const loaders: Record<Exclude<AppLanguage, 'en'>, () => Promise<{ default: Record<string, string> }>> = {
+  si: () => import('./si.ts'),
+  ta: () => import('./ta.ts'),
 };
+const dictionaries: Partial<Record<AppLanguage, Record<string, string>>> = {};
+
+/** Loads a language before it is selected; translate() stays synchronous. */
+export async function loadLanguage(language: AppLanguage): Promise<void> {
+  if (language !== 'en') dictionaries[language] ??= (await loaders[language]()).default;
+}
 
 export function translate(key: string, language: AppLanguage): string {
-  return strings[key]?.[language] ?? key;
+  return dictionaries[language]?.[key] ?? key;
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import wordmark from '../../assets/govai-wordmark-flat.png';
+  import wordmark from '../../assets/govai-wordmark.webp';
 </script>
 
 <span class="wordmark-art" aria-hidden="true">

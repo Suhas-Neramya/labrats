@@ -1,4 +1,4 @@
-import { translate, type AppLanguage } from '../i18n/index.ts';
+import { loadLanguage, translate, type AppLanguage } from '../i18n/index.ts';
 
 /** Theme and language for this device. index.html applies the theme before first paint. */
 class Preferences {
@@ -6,13 +6,14 @@ class Preferences {
   dark = $state(false);
   language = $state<AppLanguage>('en');
   #scheme: MediaQueryList | undefined;
+  #languageRequest = 0;
 
   /** Reads saved values and follows the system theme until the returned cleanup runs. */
   start() {
     this.theme = document.documentElement.dataset.themePreference ?? 'system';
     let saved: string | null = null;
     try { saved = localStorage.getItem('govai-language'); } catch {}
-    this.#applyLanguage(saved === 'si' || saved === 'ta' ? saved : 'en');
+    if (saved === 'si' || saved === 'ta') void this.#applyLanguage(saved);
     const scheme = this.#scheme = window.matchMedia('(prefers-color-scheme: dark)');
     const update = () => this.#applyTheme();
     scheme.addEventListener('change', update);
@@ -21,7 +22,7 @@ class Preferences {
   }
 
   setLanguage(value: string) {
-    this.#applyLanguage(value as AppLanguage);
+    void this.#applyLanguage(value as AppLanguage);
     try { localStorage.setItem('govai-language', value); } catch {}
   }
 
@@ -31,7 +32,10 @@ class Preferences {
     try { localStorage.setItem('govai-theme', this.theme); } catch {}
   }
 
-  #applyLanguage(value: AppLanguage) {
+  async #applyLanguage(value: AppLanguage) {
+    const request = ++this.#languageRequest;
+    try { await loadLanguage(value); } catch { return; } // offline: keep the current language
+    if (request !== this.#languageRequest) return; // a newer choice won
     this.language = value;
     document.documentElement.lang = value === 'si' ? 'si-LK' : value === 'ta' ? 'ta-LK' : 'en';
   }

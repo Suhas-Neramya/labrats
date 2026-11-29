@@ -4,6 +4,7 @@ import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
 import { deleteLookup, getLookup } from '../api/lookups.ts';
 import type { Message } from '../api/types.ts';
+import { renderer } from '../content/renderer.svelte.ts';
 import { preferences } from '../preferences/preferences.svelte.ts';
 import { registerExamTools } from '../webmcp/index.ts';
 import type { ModelContext } from '../webmcp/index.ts';
@@ -168,6 +169,7 @@ export class ChatSession {
   }
 
   async scrollToLatest() {
+    if (this.messages.length) await renderer.load();
     await tick();
     this.feed?.scrollTo({ top: this.feed.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
