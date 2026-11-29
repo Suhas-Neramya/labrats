@@ -16,8 +16,9 @@ import (
 )
 
 type Server struct {
-	MCP  *mcp.Server
-	HTTP http.Handler
+	MCP     *mcp.Server
+	HTTP    http.Handler
+	Doenets *doenets.Client // shared so HTTP and MCP reads hit one cache
 }
 
 func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
@@ -44,20 +45,20 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		return nil, content, err
 	})
 	mcp.AddTool(s, &mcp.Tool{Name: "list_exam_services", Description: "List examinations currently offered by the official result service. For exact year labels, use get_exam_options."}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
-		options, err := optionsClient.Fetch(ctx)
+		options, err := optionsClient.Cached(ctx)
 		if err != nil {
 			return nil, nil, err
 		}
 		return nil, map[string]any{"services": options.Exams}, nil
 	})
 	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_options", Description: "Fetch the current official exam names and exact offered year labels from the Department of Examinations. Use to answer availability questions. This is read-only and does not start a candidate lookup."}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
-		options, err := optionsClient.Fetch(ctx)
+		options, err := optionsClient.Cached(ctx)
 		return nil, options, err
 	})
 	mcp.AddTool(s, &mcp.Tool{Name: "get_exam_service", Description: "Read examination guidance and currently offered official year labels for al, ol or scholarship. Use for information questions; does not start a lookup or show a form."}, func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
 		Exam string `json:"exam"`
 	}) (*mcp.CallToolResult, any, error) {
-		options, err := optionsClient.Fetch(ctx)
+		options, err := optionsClient.Cached(ctx)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -98,14 +99,14 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 		if in.ServiceID != "exams" {
 			return nil, map[string]any{"serviceId": in.ServiceID, "connected": false, "actions": []any{}}, nil
 		}
-		options, err := optionsClient.Fetch(ctx)
+		options, err := optionsClient.Cached(ctx)
 		if err != nil {
 			return nil, nil, err
 		}
 		form, err := services.PrepareExamLookup(in.Exam, in.Year, options)
 		return nil, form, err
 	})
-	return &Server{MCP: s, HTTP: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s }, &mcp.StreamableHTTPOptions{Stateless: true})}
+	return &Server{MCP: s, Doenets: doeClient, HTTP: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return s }, &mcp.StreamableHTTPOptions{Stateless: true})}
 }
 
 // NewADKToolset connects ADK to this exact MCP server through the official SDK's in-memory transport.

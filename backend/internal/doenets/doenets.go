@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"gov-ai/backend/internal/a2ui"
+	"gov-ai/backend/internal/cache"
 )
 
 const (
@@ -47,7 +48,22 @@ type Content struct {
 	Notice    string    `json:"notice,omitempty"`
 }
 
-type Client struct{ HTTP *http.Client }
+// Public listings change rarely. Bodies are at most maxBody each, so the entry
+// limit caps cache memory at 32 MiB.
+const (
+	cacheTTL     = 5 * time.Minute
+	cacheEntries = 32
+)
+
+type Client struct {
+	HTTP  *http.Client
+	cache *cache.TTL[cachedBody]
+}
+
+type cachedBody struct {
+	body      []byte
+	fetchedAt time.Time
+}
 
 // NewClient creates an adapter client with an eight-second request timeout.
 func NewClient(client *http.Client) *Client {
@@ -64,7 +80,7 @@ func NewClient(client *http.Client) *Client {
 	if copy.Timeout <= 0 || copy.Timeout > 8*time.Second {
 		copy.Timeout = 8 * time.Second
 	}
-	return &Client{HTTP: &copy}
+	return &Client{HTTP: &copy, cache: cache.New[cachedBody](cacheTTL, cacheEntries)}
 }
 
 var sections = []Section{
@@ -154,9 +170,11 @@ func (c *Client) Read(ctx context.Context, section, query, language string, limi
 	endpoint := apiBase + "resources?isEnabled=1&rowCount=" + strconv.Itoa(fetchLimit) + "&type=" + typ
 	out.Source = endpoint
 	var feed resourceFeed
-	if err := c.getJSON(ctx, endpoint, &feed); err != nil {
+	fetchedAt, err := c.getJSON(ctx, endpoint, &feed)
+	if err != nil {
 		return Content{}, err
 	}
+	out.FetchedAt = fetchedAt
 	for _, resource := range feed.Resources {
 		title := localized(resource.Title, language)
 		summary := localized(resource.Description, language)
@@ -213,8 +231,12 @@ func (c *Client) readGallery(ctx context.Context, query, lang string, limit int)
 	for _, endpoint := range []string{apiBase + "image_gallery?is_enabled=true", apiBase + "video_gallery?is_enabled=true"} {
 		out.Source = endpoint
 		var raw json.RawMessage
-		if err := c.getJSON(ctx, endpoint, &raw); err != nil {
+		fetchedAt, err := c.getJSON(ctx, endpoint, &raw)
+		if err != nil {
 			return Content{}, err
+		}
+		if fetchedAt.Before(out.FetchedAt) {
+			out.FetchedAt = fetchedAt
 		}
 		var wrapped struct {
 			Data  []map[string]json.RawMessage `json:"data"`
@@ -308,35 +330,46 @@ func safeContentURL(raw string) string {
 	return "https://" + officialHost + u.String()
 }
 
-func (c *Client) getJSON(ctx context.Context, rawURL string, target any) error {
+// getJSON reads an official endpoint and reports when its body was retrieved, so
+// a cached page keeps its true fetch time. Only valid responses are cached.
+func (c *Client) getJSON(ctx context.Context, rawURL string, target any) (time.Time, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil || u.Scheme != "https" || u.Host != officialHost || !strings.HasPrefix(u.Path, "/cms/api/") {
-		return errors.New("untrusted official endpoint")
+		return time.Time{}, errors.New("untrusted official endpoint")
+	}
+	if c.cache != nil {
+		if hit, ok := c.cache.Get(rawURL); ok {
+			return hit.fetchedAt, json.Unmarshal(hit.body, target)
+		}
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
-		return err
+		return time.Time{}, err
 	}
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("DoE upstream request failed: %w", err)
+		return time.Time{}, fmt.Errorf("DoE upstream request failed: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return fmt.Errorf("DoE upstream returned HTTP %d", resp.StatusCode)
+		return time.Time{}, fmt.Errorf("DoE upstream returned HTTP %d", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
-		return fmt.Errorf("DoE upstream body read failed: %w", err)
+		return time.Time{}, fmt.Errorf("DoE upstream body read failed: %w", err)
 	}
 	if len(body) > maxBody {
-		return errors.New("DoE upstream response exceeded 1 MiB")
+		return time.Time{}, errors.New("DoE upstream response exceeded 1 MiB")
 	}
 	if err := json.Unmarshal(body, target); err != nil {
-		return fmt.Errorf("DoE upstream returned malformed JSON: %w", err)
+		return time.Time{}, fmt.Errorf("DoE upstream returned malformed JSON: %w", err)
 	}
-	return nil
+	now := time.Now().UTC()
+	if c.cache != nil {
+		c.cache.Set(rawURL, cachedBody{body, now})
+	}
+	return now, nil
 }
 
 // Register installs the DoE read-only HTTP endpoints on mux.
