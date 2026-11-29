@@ -1,6 +1,6 @@
-import type { Lookup, Message } from './api.ts';
-import type { A2UIMessage } from './a2ui.ts';
-import { parseA2UI } from './a2ui.ts';
+import type { Lookup, Message } from '../api/types.ts';
+import type { A2UIMessage } from '../a2ui/parser.ts';
+import { parseA2UI } from '../a2ui/parser.ts';
 
 export const HISTORY_KEY = 'gov-ai.chats.v1';
 export type SavedChat = { id: string; messages: Message[]; lookup: Lookup | null; a2ui?: A2UIMessage[]; documentIds?: string[]; updatedAt: number };

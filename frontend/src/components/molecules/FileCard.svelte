@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { ResourceFile } from './resourceFiles';
-  import { resourceFileEndpoint } from './resourceFiles';
+  import type { ResourceFile } from '../../lib/content/resourceFiles';
+  import { resourceFileEndpoint } from '../../lib/content/resourceFiles';
 
   let { file, title = file.title }: { file: ResourceFile; title?: string } = $props();
   let previewOpen = $state(false);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, APIError, getExamOptions, listDoenetsSections, readDoenetsContent, requestDoenetsForm, requestExamLookupForm } from './api.ts';
+import { api, APIError, getExamOptions, listDoenetsSections, readDoenetsContent, requestDoenetsForm, requestExamLookupForm } from './index.ts';
 
 test('preserves HTTP status so expired lookup sessions do not request endless CAPTCHA retries', async () => {
   const originalFetch = globalThis.fetch;

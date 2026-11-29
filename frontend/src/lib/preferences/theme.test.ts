@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
 const bootstrap = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(bootstrap, 'Theme must initialize before the app loads');
 

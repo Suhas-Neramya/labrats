@@ -1,0 +1,34 @@
+@media (max-width: 900px) {
+  .sidebar { width: min(320px, calc(100vw - 40px)); visibility: hidden; position: fixed; z-index: 30; left: 0; top: 0; bottom: 0; transform: translateX(-100%); transition: transform .2s ease; box-shadow: 4px 0 20px color-mix(in srgb, var(--text) 8%, transparent); }
+  .sidebar.open { visibility: visible; transform: translateX(0); }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 20; border: 0; background: color-mix(in srgb, var(--text) 34%, transparent); }
+  .mobile-menu { display: grid; }
+  .mobile-brand { display: block; font-size: 20px; }
+  .topbar { padding: 0 16px; gap: 15px; }
+}
+@media (max-width: 600px) {
+  .topbar { height: 60px; }
+  .is-empty { gap: 28px; padding-bottom: 90px; }
+  .welcome h1 { font-size: 29px; }
+  .composer { padding: 10px 12px; gap: 8px; }
+  .composer textarea { font-size: 16px; }
+  .suggestions { padding: 0 6px; }
+  .suggestions button { font-size: 13px; gap: 12px; }
+  .privacy-note { font-size: 9px; padding: 0; }
+  .is-empty .privacy-note { left: 16px; right: 16px; }
+  .message p { font-size: 14px; }
+  .user-message { max-width: 90%; }
+  .lookup-card { margin-left: 0; padding: 16px; }
+  .a2ui-card { margin-left: 0; padding: 16px; }
+  .doenets-card { margin-left: 0; padding: 16px; }
+  .doenets-card-heading { flex-direction: column; gap: 6px; }
+  .file-card { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
+  .file-card-icon { width: 36px; height: 40px; }
+  .file-card-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .file-card-preview iframe { height: 65vh; }
+  .verification-controls { flex-wrap: wrap; }
+  .verification-controls input { flex-basis: 100%; }
+}
+@media (pointer: coarse) { .history-delete { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extractResourceFiles, getTrustedResourceFile, resourceFileEndpoint } from './resourceFiles.ts';
+import { extractResourceFiles } from './extractResourceFiles.ts';
+import { getTrustedResourceFile, resourceFileEndpoint } from './resourceFiles.ts';
 
 test('extracts trusted file links and uses decoded linked title safely', () => {
   const files = extractResourceFiles('See [2025 Exam Calendar.pdf](https://www.doenets.lk/images/resources/2025%20Exam%20Calendar.pdf?download=0#page=2).');

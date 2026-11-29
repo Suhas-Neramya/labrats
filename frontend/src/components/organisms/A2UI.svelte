@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Dropdown from './Dropdown.svelte';
-  import { parseA2UI } from './a2ui';
-  import type { A2UIComponent, A2UIMessage, A2UISurface } from './a2ui';
-  import { translate, type AppLanguage } from './i18n';
+  import Dropdown from '../atoms/Dropdown.svelte';
+  import { parseA2UI } from '../../lib/a2ui/parser';
+  import type { A2UIComponent, A2UIMessage, A2UISurface } from '../../lib/a2ui/parser';
+  import { translate, type AppLanguage } from '../../lib/i18n';
   type ExamInput = { exam: string; year: string; indexNumber: string };
   type ExamPreparation = { exam: string; year?: string };
   type ServiceInput = { section: string; query: string; language: string };

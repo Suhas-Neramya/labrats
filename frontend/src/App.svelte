@@ -1,21 +1,22 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { api, APIError, completeCaptcha, deleteLookup, deleteDocument, getLookup, getVerification, listDocuments, readDoenetsContent, requestExamLookupForm, scalePoint, sendLookupInput, startLookup, uploadDocument } from './lib/api';
+  import { api, APIError, completeCaptcha, deleteLookup, deleteDocument, getLookup, getVerification, listDocuments, readDoenetsContent, requestExamLookupForm, sendLookupInput, startLookup, uploadDocument } from './lib/api';
   import type { Document as SavedDocument, Lookup, LookupInput, Message, VerificationImage } from './lib/api';
+  import { scalePoint } from './lib/verification/pointer';
   import { registerExamTools } from './lib/webmcp';
   import type { ModelContext } from './lib/webmcp';
-  import { chatTitle, restoreHistory, mergeChats, saveHistory } from './lib/history';
-  import type { SavedChat } from './lib/history';
-  import NativeCaptcha from './lib/NativeCaptcha.svelte';
-  import { renderMarkdown } from './lib/markdown';
-  import A2UI from './lib/A2UI.svelte';
-  import Credentials from './lib/Credentials.svelte';
-  import Dropdown from './lib/Dropdown.svelte';
-  import { parseA2UI } from './lib/a2ui';
-  import type { A2UIMessage } from './lib/a2ui';
-  import DoenetsCard from './lib/DoenetsCard.svelte';
-  import FileCard from './lib/FileCard.svelte';
-  import { extractResourceFiles } from './lib/resourceFiles';
+  import { chatTitle, restoreHistory, mergeChats, saveHistory } from './lib/chat/history';
+  import type { SavedChat } from './lib/chat/history';
+  import NativeCaptcha from './components/molecules/NativeCaptcha.svelte';
+  import { renderMarkdown } from './lib/content/markdown';
+  import A2UI from './components/organisms/A2UI.svelte';
+  import Credentials from './components/organisms/Credentials.svelte';
+  import Dropdown from './components/atoms/Dropdown.svelte';
+  import { parseA2UI } from './lib/a2ui/parser';
+  import type { A2UIMessage } from './lib/a2ui/parser';
+  import DoenetsCard from './components/organisms/DoenetsCard.svelte';
+  import FileCard from './components/molecules/FileCard.svelte';
+  import { extractResourceFiles } from './lib/content/extractResourceFiles';
   import type { DoenetsContent } from './lib/api';
   import { translate, type AppLanguage } from './lib/i18n';
 
@@ -65,7 +66,7 @@
   let pollEpoch = 0;
   let pollWake: (() => void) | undefined;
 
-  const wordmarkImage = new URL('./lib/govai-wordmark-flat.png', import.meta.url).href;
+  const wordmarkImage = new URL('./assets/govai-wordmark-flat.png', import.meta.url).href;
   const suggestions = ['How can I check A/L results?', 'What do I need to look up O/L results?', 'Check Grade 5 Scholarship results'];
 
   $effect.pre(() => {

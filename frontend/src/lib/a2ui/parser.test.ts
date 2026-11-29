@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseA2UI } from './a2ui.ts';
+import { parseA2UI } from './parser.ts';
 
 const examOptions = [{ label: 'A/L', value: 'al' }, { label: 'O/L', value: 'ol' }, { label: 'Scholarship', value: 'scholarship' }];
 const offeredYears = [{ label: '2025', value: '2025' }, { label: '2025(2026)', value: '2025(2026)' }];

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Dropdown from './Dropdown.svelte';
-  import { createCredential, deleteCredential, listCredentials } from './api';
-  import type { Credential } from './api';
-  import { translate, type AppLanguage } from './i18n';
+  import Dropdown from '../atoms/Dropdown.svelte';
+  import { createCredential, deleteCredential, listCredentials } from '../../lib/api';
+  import type { Credential } from '../../lib/api';
+  import { translate, type AppLanguage } from '../../lib/i18n';
   let { language = 'en' }: { language?: AppLanguage } = $props();
   const t = (key: string) => translate(key, language);
   let credentials = $state<Credential[]>([]);

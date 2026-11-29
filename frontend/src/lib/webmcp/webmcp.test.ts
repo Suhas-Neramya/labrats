@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scalePoint } from './api.ts';
-import { registerExamTools } from './webmcp.ts';
-import type { ModelContext } from './webmcp.ts';
+import { scalePoint } from '../verification/pointer.ts';
+import { registerExamTools } from './index.ts';
+import type { ModelContext } from './index.ts';
 
 test('maps scaled and out-of-bounds pointer coordinates to screenshot pixels', () => {
   assert.deepEqual(scalePoint(150, 100, { left: 50, top: 50, width: 200, height: 100 }, { width: 800, height: 400 }), { x: 400, y: 200 });

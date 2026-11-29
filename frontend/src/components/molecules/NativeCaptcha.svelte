@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { loadHCaptcha } from './hcaptcha';
-  import type { HCaptcha } from './hcaptcha';
+  import { loadHCaptcha } from '../../lib/verification/hcaptcha';
+  import type { HCaptcha } from '../../lib/verification/hcaptcha';
 
   let { siteKey, onverify }: { siteKey: string; onverify: (token: string) => Promise<string | null> } = $props();
   let element: HTMLDivElement;

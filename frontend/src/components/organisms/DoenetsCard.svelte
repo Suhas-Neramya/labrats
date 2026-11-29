@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { DoenetsContent } from './api';
-  import FileCard from './FileCard.svelte';
-  import { getTrustedResourceFile } from './resourceFiles';
+  import type { DoenetsContent } from '../../lib/api';
+  import FileCard from '../molecules/FileCard.svelte';
+  import { getTrustedResourceFile } from '../../lib/content/resourceFiles';
 
   let { content }: { content: DoenetsContent } = $props();
 
