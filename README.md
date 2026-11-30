@@ -47,7 +47,7 @@ Exam/year choices are fetched from the official `examDetails` endpoint. A2UI sel
 
 For a protected lookup, request the examination form from the service panel or agent. The form submits exam, year, and index directly to Go without putting the index into chat. The MCP `start_exam_lookup` tool remains available for explicit tool clients; values entered in ordinary chat are visible to the selected AI provider. The server returns the lookup card immediately after a successful tool call, without asking the model to generate a follow-up response. The lookup response includes the official public hCaptcha sitekey. A native widget renders directly in the chat, and the user completes it there. Its response token is sent only to `POST /api/lookups/{id}/captcha`. Go submits the index and token to the fixed official results endpoint, validates the returned candidate and year, and returns a result card. No hCaptcha account secret is needed on our server because the official endpoint performs verification.
 
-Displayed exam choices are reused for one minute and public listings for five; lookup start always rechecks the live service. The agent receives the newest exchanges up to 4,000 bytes, and identical standalone public questions may reuse an answer for five minutes. See [docs/performance.md](docs/performance.md).
+The UI's HTTP routes reuse exam choices for one minute and public listings for five. The chat agent, MCP tools and lookup start always read the live service. See [docs/performance.md](docs/performance.md).
 
 Tokens never go into AI messages, saved chat history, or application logs. Expired/rejected verification resets the native widget and allows a fresh challenge on the same lookup. HTTP 429 and 5xx responses are shown as service failures, with their status, instead of being assumed to be CAPTCHA errors. Other HTTP refusals stop the lookup with a clear message. Widget network/expiry errors offer a local retry without sending another results request. Expired lookup sessions stop verification and request a new lookup. Duplicate submissions are rejected while a request is running or after completion. Results are displayed only when the returned year and index match the request. The official endpoint serves published results and may not provide the historical year requested; a mismatch is reported rather than showing a different year's grades.
 
@@ -74,7 +74,7 @@ Available tools:
 | `plan_service_task` | Get a deterministic plan and required inputs |
 | `get_service_form` | Request the validated examination A2UI surface |
 
-ADK consumes this same MCP server using the official Go SDK's in-memory transport. Its tool definitions and handlers are not duplicated as separate function tools. The built-in agent is given five of the ten tools to limit token use; external clients see all of them. Browser WebMCP registration is retained as an optional progressive enhancement; native WebMCP support on doenets.lk is not assumed.
+ADK consumes this same MCP server using the official Go SDK's in-memory transport. Its tool definitions and handlers are not duplicated as separate function tools. Browser WebMCP registration is retained as an optional progressive enhancement; native WebMCP support on doenets.lk is not assumed.
 
 Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk), [ADK MCP integration](https://google.github.io/adk-docs/tools-custom/mcp-tools/), and [WebMCP](https://developer.chrome.com/docs/ai/webmcp).
 

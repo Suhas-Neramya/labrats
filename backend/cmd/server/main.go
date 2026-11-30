@@ -45,7 +45,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		worker.Options = &examoptions.Client{}
 	}
 	services.Register(mux, worker.Options)
-	doenets.RegisterWithClient(mux, mcpSvc.Doenets)
+	doenets.RegisterWithClient(mux, doenets.NewCachedClient(nil))
 	documents.Register(mux, store, client.ExtractDocument)
 	integration := router.New(worker)
 	type lookupOwner struct {

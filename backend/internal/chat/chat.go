@@ -15,7 +15,6 @@ import (
 	"google.golang.org/adk/v2/session"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/genai"
-	"gov-ai/backend/internal/cache"
 	"gov-ai/backend/internal/mcpserver"
 )
 
@@ -36,7 +35,6 @@ type Client struct {
 	model    model.LLM
 	provider string
 	stop     func()
-	replies  *cache.TTL[string]
 }
 
 func New(ctx context.Context, key, modelName string) (*Client, error) {
@@ -106,17 +104,15 @@ func NewWithMCPServer(m model.LLM, server *mcpserver.Server) (*Client, error) {
 	}
 	a, err := llmagent.New(llmagent.Config{
 		Name: "citizen_assistant", Model: m,
-		InstructionProvider: func(ctx agent.ReadonlyContext) (string, error) {
-			return instruction(ctx, server.Options), nil
-		},
-		Toolsets: []tool.Toolset{ts}, GenerateContentConfig: &genai.GenerateContentConfig{MaxOutputTokens: 1500},
+		Instruction: systemInstruction,
+		Toolsets:    []tool.Toolset{ts}, GenerateContentConfig: &genai.GenerateContentConfig{MaxOutputTokens: 1500},
 	})
 	if err != nil {
 		cancel()
 		stop()
 		return nil, err
 	}
-	return &Client{agent: a, model: m, provider: "gemini", replies: cache.New[string](replyTTL, replyEntries), stop: func() { cancel(); stop() }}, nil
+	return &Client{agent: a, model: m, provider: "gemini", stop: func() { cancel(); stop() }}, nil
 }
 
 func (c *Client) Mode() string {
@@ -195,19 +191,13 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 		}
 		return Response{Message: "Demo mode · Ask about G.C.E. A/L, G.C.E. O/L, or Grade 5 Scholarship to open the secure examination lookup form. No results have been retrieved. Add an API key for the selected provider to enable AI conversation."}, nil
 	}
-	key, cacheable := replyKey(messages, docs, language)
-	if cacheable {
-		if reply, ok := c.replies.Get(key); ok {
-			return Response{Message: reply}, nil
-		}
-	}
 	// Each request owns its session; histories are bounded and never shared between visitors.
 	svc := session.InMemoryService()
 	s, err := svc.Create(ctx, &session.CreateRequest{AppName: "gov_ai", UserID: "visitor"})
 	if err != nil {
 		return Response{}, err
 	}
-	for _, msg := range recentHistory(messages[:len(messages)-1]) {
+	for _, msg := range messages[:len(messages)-1] {
 		role, author := "user", "user"
 		if msg.Role == "assistant" {
 			role, author = "model", c.agent.Name()
@@ -227,9 +217,9 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	lookupID := ""
 	var a2ui []json.RawMessage
 	languageInstruction := map[string]string{
-		"en": "Reply in English.",
-		"si": "Reply in Sinhala (සිංහල); keep official names, URLs, exam abbreviations and identifiers unchanged.",
-		"ta": "Reply in Tamil (தமிழ்); keep official names, URLs, exam abbreviations and identifiers unchanged.",
+		"en": "Respond in English. Keep all user-visible explanations and tool summaries in English.",
+		"si": "Respond in Sinhala (සිංහල). Write all user-visible explanations, summaries, and form guidance in Sinhala. Preserve official names, URLs, exam abbreviations, and identifiers.",
+		"ta": "Respond in Tamil (தமிழ்). Write all user-visible explanations, summaries, and form guidance in Tamil. Preserve official names, URLs, exam abbreviations, and identifiers.",
 	}[language]
 	input := genai.NewContentFromText(languageInstruction+"\n\n"+messages[len(messages)-1].Content, genai.RoleUser)
 	for _, d := range docs {
@@ -241,9 +231,6 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 		}
 		if ev != nil && ev.Content != nil {
 			for _, p := range ev.Content.Parts {
-				if p.FunctionResponse != nil && (p.FunctionResponse.Response["error"] != nil || p.FunctionResponse.Name == "start_exam_lookup" || p.FunctionResponse.Name == "get_service_form") {
-					cacheable = false // never replay a failure or an action
-				}
 				if p.FunctionResponse != nil && p.FunctionResponse.Name == "start_exam_lookup" {
 					lookupID = findLookupID(p.FunctionResponse.Response)
 					if lookupID != "" {
@@ -270,9 +257,6 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	}
 	if response.Len() == 0 {
 		return Response{}, errors.New("model returned no text")
-	}
-	if cacheable {
-		c.replies.Set(key, response.String())
 	}
 	return Response{Message: response.String(), LookupID: lookupID, A2UI: a2ui}, nil
 }

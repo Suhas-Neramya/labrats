@@ -80,7 +80,15 @@ func NewClient(client *http.Client) *Client {
 	if copy.Timeout <= 0 || copy.Timeout > 8*time.Second {
 		copy.Timeout = 8 * time.Second
 	}
-	return &Client{HTTP: &copy, cache: cache.New[cachedBody](cacheTTL, cacheEntries)}
+	return &Client{HTTP: &copy}
+}
+
+// NewCachedClient is NewClient with a short-lived body cache, for the HTTP routes
+// behind the UI. The agent and MCP tools use NewClient so their reads stay live.
+func NewCachedClient(client *http.Client) *Client {
+	c := NewClient(client)
+	c.cache = cache.New[cachedBody](cacheTTL, cacheEntries)
+	return c
 }
 
 var sections = []Section{
