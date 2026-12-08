@@ -45,7 +45,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		worker.Options = &examoptions.Client{}
 	}
 	services.Register(mux, worker.Options)
-	doenets.Register(mux)
+	doenets.RegisterWithClient(mux, doenets.NewCachedClient(nil))
 	documents.Register(mux, store, client.ExtractDocument)
 	integration := router.New(worker)
 	type lookupOwner struct {
@@ -70,7 +70,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		jsonResponse(w, 200, map[string]string{"status": "ok", "mode": client.Mode()})
 	})
 	mux.HandleFunc("GET /api/services/exams", func(w http.ResponseWriter, r *http.Request) {
-		options, err := worker.Options.Fetch(r.Context())
+		options, err := worker.Options.Cached(r.Context())
 		if err != nil {
 			jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
 			return
@@ -79,7 +79,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	})
 	for _, exam := range services.Exams() {
 		mux.HandleFunc("GET /api/services/exams/"+exam.ID, func(w http.ResponseWriter, r *http.Request) {
-			options, err := worker.Options.Fetch(r.Context())
+			options, err := worker.Options.Cached(r.Context())
 			if err != nil {
 				jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
 				return

@@ -148,7 +148,7 @@ func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
 		optionClient = &examoptions.Client{}
 	}
 	mux.HandleFunc("GET /api/exam-options", func(w http.ResponseWriter, r *http.Request) {
-		options, err := optionClient.Fetch(r.Context())
+		options, err := optionClient.Cached(r.Context())
 		if err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
 			return
@@ -191,7 +191,7 @@ func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
 				}
 			}
 		}
-		options, err := optionClient.Fetch(r.Context())
+		options, err := optionClient.Cached(r.Context())
 		if err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
 			return

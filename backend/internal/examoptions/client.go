@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -33,7 +34,43 @@ type Options struct {
 	Exams     []Exam    `json:"exams"`
 }
 
-type Client struct{ HTTP *http.Client }
+// cacheTTL bounds how stale displayed choices may be. Failures are never cached.
+const cacheTTL = time.Minute
+
+type Client struct {
+	HTTP *http.Client
+
+	mu      sync.Mutex
+	cached  Options
+	expires time.Time
+}
+
+// Cached returns choices fetched within the last minute, fetching when needed.
+// Use Fetch for decisions that must see the current official value, such as
+// starting a candidate lookup. Callers must not modify the returned slices.
+func (c *Client) Cached(ctx context.Context) (Options, error) {
+	if c == nil {
+		return c.Fetch(ctx)
+	}
+	if options, ok := c.Peek(); ok {
+		return options, nil
+	}
+	options, err := c.Fetch(ctx)
+	if err != nil {
+		return Options{}, err
+	}
+	c.mu.Lock()
+	c.cached, c.expires = options, time.Now().Add(cacheTTL)
+	c.mu.Unlock()
+	return options, nil
+}
+
+// Peek returns unexpired cached choices without any network access.
+func (c *Client) Peek() (Options, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.cached, time.Now().Before(c.expires)
+}
 
 type officialResponse struct {
 	ALName string `json:"desAlResult"`

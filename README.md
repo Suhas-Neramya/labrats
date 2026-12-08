@@ -2,6 +2,16 @@
 
 A chat-only Sri Lankan examination assistant built with Svelte 5, TypeScript, Go, Google ADK, and Gemini (or the configured OpenRouter provider). It exposes reusable exam tools through a real MCP server and uses a native hCaptcha widget plus direct Go HTTP requests for official-site lookups by default. The Playwright browser adapter remains available as an optional mode.
 
+## Run with Docker (live reload)
+
+```sh
+docker compose -f docker-compose.dev.yml up --build --watch
+```
+
+Open **http://127.0.0.1:5173**. Frontend edits hot-update, backend edits rebuild and restart, and dependency changes rebuild the image. `.env` is optional. If a port is taken, set `FRONTEND_PORT` and `BACKEND_PORT`. `docker-compose.yml` runs the slim production images instead and requires `.env`.
+
+Contributors and AI agents: start with [AGENTS.md](AGENTS.md).
+
 ## Run locally
 
 Requires Node.js 22.18+ and Go 1.26.10+. Native mode does not require Playwright or a browser worker. On a fresh checkout:
@@ -36,6 +46,8 @@ The screen contains the conversation, message composer, and new-chat action. Loo
 Exam/year choices are fetched from the official `examDetails` endpoint. A2UI selects an exam first, then offers its exact year labels. A requested year that is not offered is left unselected with an explanatory notice; no year is silently substituted. Composite labels are preserved. Metadata errors stop preparation rather than supplying guessed choices, and lookup start rechecks offered values.
 
 For a protected lookup, request the examination form from the service panel or agent. The form submits exam, year, and index directly to Go without putting the index into chat. The MCP `start_exam_lookup` tool remains available for explicit tool clients; values entered in ordinary chat are visible to the selected AI provider. The server returns the lookup card immediately after a successful tool call, without asking the model to generate a follow-up response. The lookup response includes the official public hCaptcha sitekey. A native widget renders directly in the chat, and the user completes it there. Its response token is sent only to `POST /api/lookups/{id}/captcha`. Go submits the index and token to the fixed official results endpoint, validates the returned candidate and year, and returns a result card. No hCaptcha account secret is needed on our server because the official endpoint performs verification.
+
+The UI's HTTP routes reuse exam choices for one minute and public listings for five. The chat agent, MCP tools and lookup start always read the live service. See [docs/performance.md](docs/performance.md).
 
 Tokens never go into AI messages, saved chat history, or application logs. Expired/rejected verification resets the native widget and allows a fresh challenge on the same lookup. HTTP 429 and 5xx responses are shown as service failures, with their status, instead of being assumed to be CAPTCHA errors. Other HTTP refusals stop the lookup with a clear message. Widget network/expiry errors offer a local retry without sending another results request. Expired lookup sessions stop verification and request a new lookup. Duplicate submissions are rejected while a request is running or after completion. Results are displayed only when the returned year and index match the request. The official endpoint serves published results and may not provide the historical year requested; a mismatch is reported rather than showing a different year's grades.
 
@@ -98,7 +110,7 @@ make check
 make build
 ```
 
-The optional browser adapter dependencies and Chromium must be installed to run its fixture tests with `make check`. Checks cover native result validation, token retry and duplicate handling, expiry, redirect protection, MCP initialization/discovery/calls, ADK tool execution and history, HTTP validation and worker errors, browser-worker fixtures, and frontend tool/coordinate behavior. Build output is `frontend/dist/` and `backend/bin/server`. Go serves the API only; production static hosting is not configured.
+The optional browser adapter dependencies and Chromium must be installed to run its fixture tests with `make check`. Checks cover native result validation, token retry and duplicate handling, expiry, redirect protection, MCP initialization/discovery/calls, ADK tool execution and history, HTTP validation and worker errors, browser-worker fixtures, and frontend tool/coordinate behavior. Build output is `frontend/dist/` and `backend/bin/server`. Go serves the API only; the production frontend image serves the static build with nginx.
 
 ## Data and deployment
 

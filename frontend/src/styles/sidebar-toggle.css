@@ -1,0 +1,8 @@
+.sidebar-toggle { position: relative; }
+.sidebar-toggle-default, .sidebar-toggle-hover { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 240ms ease, transform 300ms cubic-bezier(.22,1,.36,1); }
+.sidebar-toggle-default img { display: block; width: 26px; height: 26px; }
+.sidebar-toggle-hover { opacity: 0; transform: scale(.85); }
+.sidebar-toggle:hover .sidebar-toggle-default, .sidebar-toggle:focus-visible .sidebar-toggle-default { opacity: 0; transform: scale(.85); }
+.sidebar-toggle:hover .sidebar-toggle-hover, .sidebar-toggle:focus-visible .sidebar-toggle-hover { opacity: 1; transform: scale(1); }
+@media (min-width: 901px) { .sidebar.collapsed .sidebar-heading .sidebar-toggle { margin-left: 8px; margin-right: 8px; } }
+@media (prefers-reduced-motion: reduce) { .sidebar-toggle-default, .sidebar-toggle-hover { transition: none; } }

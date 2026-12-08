@@ -70,3 +70,27 @@ func TestFetchBoundsBodyAndRejectsRedirect(t *testing.T) {
 		t.Fatal("followed off-site redirect")
 	}
 }
+
+func TestCachedReusesSuccessAndNeverCachesFailure(t *testing.T) {
+	calls, status := 0, http.StatusServiceUnavailable
+	client := &Client{HTTP: &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		calls++
+		return response(status, fixture, make(http.Header)), nil
+	})}}
+	if _, err := client.Cached(t.Context()); err == nil {
+		t.Fatal("failure hidden")
+	}
+	status = http.StatusOK
+	for range 3 {
+		if _, err := client.Cached(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("upstream calls=%d, want 2", calls)
+	}
+	status = http.StatusServiceUnavailable
+	if _, err := client.Fetch(t.Context()); err == nil {
+		t.Fatal("Fetch must bypass the cache")
+	}
+}
