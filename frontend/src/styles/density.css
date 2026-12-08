@@ -1,0 +1,58 @@
+/* Keep the main layout on a small, predictable spacing scale. */
+.sidebar { padding: 16px 10px 12px; }
+.sidebar-heading { margin-bottom: 22px; }
+.history-label { margin: 12px 12px 8px; }
+.history-chat { padding: 10px 40px 10px 12px; }
+.history-delete {
+  top: 50%; right: 4px; display: grid; place-items: center;
+  width: 32px; height: 32px; padding: 0; transform: translateY(-50%);
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--text-secondary); opacity: 0;
+}
+.history-delete:hover, .history-row:hover .history-delete,
+.history-row:focus-within .history-delete { background: transparent; box-shadow: none; }
+.history-delete svg { width: 16px; height: 16px; }
+.sidebar-actions { gap: 4px; margin: 8px 0; }
+.sidebar-footer { gap: 8px; padding: 12px 12px 0; }
+.topbar { height: 60px; gap: 16px; }
+.is-empty { gap: 28px; padding-bottom: 88px; }
+.suggestions { gap: 4px; padding: 0 16px; }
+.suggestions button { gap: 12px; padding: 10px 10px; }
+.composer-area { padding-top: 8px; }
+.composer { gap: 10px; padding-block: 12px; }
+.messages { gap: 32px; }
+.message { gap: 12px; }
+.lookup-card, .doenets-card, .a2ui-card, .thinking { margin-left: 40px; }
+.lookup-card, .doenets-card, .a2ui-card { margin-top: 24px; margin-bottom: 8px; padding: 18px; }
+.doenets-card-heading h2, .lookup-heading h2 { margin-top: 4px; }
+.doenets-notice, .doenets-items { margin-top: 12px; }
+.doenets-items li { padding: 12px 0; }
+.a2ui-column { gap: 10px; }
+.a2ui-control { gap: 8px; }
+.a2ui-control input, .a2ui-control select { padding: 9px 11px; }
+.thinking { margin-top: 24px; }
+.markdown { line-height: 1.8; }
+.message .markdown p { margin-bottom: 12px; }
+.markdown ul, .markdown ol { margin: 10px 0 14px; }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 { margin: 20px 0 8px; }
+.markdown pre { padding: 14px; }
+@media (pointer: coarse) {
+  .history-delete { width: 40px; height: 40px; opacity: 1; }
+}
+@media (max-width: 900px) {
+  .chat-column { --chat-gutter: 20px; }
+}
+@media (max-width: 600px) {
+  .chat-column { --chat-gutter: 16px; --chat-feed-gutter: 2px; }
+  .is-empty { gap: 24px; padding-bottom: 80px; }
+  .suggestions { padding: 0 6px; }
+  .lookup-card, .doenets-card, .a2ui-card { margin-left: 0; padding: 16px; }
+  .a2ui-card.a2ui-result { padding: 0; }
+  .a2ui-row { gap: 8px; padding: 10px 11px; }
+}
+@media (max-height: 720px) {
+  .is-empty { justify-content: flex-start; gap: 20px; padding-top: 20px; padding-bottom: 12px; overflow-y: auto; }
+  .is-empty .privacy-note { position: static; order: 3; margin: 0; padding: 0 12px; }
+}
+.sidebar-heading .sidebar-toggle { order: 3; margin-left: auto; }
+

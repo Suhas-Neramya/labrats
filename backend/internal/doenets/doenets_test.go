@@ -294,3 +294,39 @@ func TestGalleryHandlesLiveCMSShapes(t *testing.T) {
 }
 
 func mustURL(raw string) *url.URL { u, _ := url.Parse(raw); return u }
+
+func TestReadCachesOnlyValidResponsesAndKeepsFetchTime(t *testing.T) {
+	calls, body := 0, `not json`
+	c := NewCachedClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+	})})
+	if _, err := c.Read(t.Context(), "news", "", "en", 5); err == nil {
+		t.Fatal("malformed response accepted")
+	}
+	body = `{"resources":[{"title":{"en":"Notice"}}]}`
+	first, err := c.Read(t.Context(), "news", "", "en", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := c.Read(t.Context(), "news", "", "en", 5)
+	if err != nil || calls != 2 || !second.FetchedAt.Equal(first.FetchedAt) || len(second.Items) != 1 {
+		t.Fatalf("cache: calls=%d first=%v second=%v err=%v", calls, first.FetchedAt, second.FetchedAt, err)
+	}
+}
+
+func TestNewClientReadsLiveEveryTime(t *testing.T) {
+	calls := 0
+	c := NewClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"resources":[]}`)), Request: r}, nil
+	})})
+	for range 2 {
+		if _, err := c.Read(t.Context(), "news", "", "en", 5); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("upstream calls = %d, want 2", calls)
+	}
+}

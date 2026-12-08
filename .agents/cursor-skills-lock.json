@@ -1,0 +1,377 @@
+{
+  "version": 2,
+  "source": "Akindu23/my-agent-skills",
+  "sourceType": "github",
+  "commit": "e226cc3c0da545c4fd9a90fffa976afba522949c",
+  "defaultLinkType": "copy",
+  "package": {
+    "name": "my-agent-skills",
+    "version": "8.0.0"
+  },
+  "skills": {
+    "architecture-decision-records": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "96428ed60005f38006acafffa54c9171a2f49fb12ef59218eabc828c4e460a2f",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:16.581Z",
+      "updatedAt": "2026-12-08T18:45:16.644Z"
+    },
+    "best-practices-research": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "b78affa26409920608f8b52549a398fc8c6d9de0ee9821e57d1abe8573804b8d",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:16.780Z",
+      "updatedAt": "2026-12-08T18:45:16.801Z"
+    },
+    "break-ui": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "68ec43fffb178d66c4866703b26d5c80a397f0bf143f44dd305e59e01b47c8a3",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:16.932Z",
+      "updatedAt": "2026-12-08T18:45:16.986Z"
+    },
+    "catch-up": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "bc5aa6848f6776891d1e93357e889d5e111f28227c7970e3caeeb1a52633e92e",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.304Z",
+      "updatedAt": "2026-12-08T18:45:17.342Z"
+    },
+    "codebase-design": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "f0817960ed7beaae86712c3fa5b2d94e77904d8acd2294bdeeb964076bf9d197",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.378Z",
+      "updatedAt": "2026-12-08T18:45:17.415Z"
+    },
+    "codebase-onboarding": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "704913d46aeb15093596841c7c6e5eb121c3d38210d439fc2fb07c1e6f9609d1",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.473Z",
+      "updatedAt": "2026-12-08T18:45:17.528Z"
+    },
+    "commit-msg": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "dfd7996251ce966bd17186bbdbfdb50d4a55a1810082587ec385cf2acafc8260",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.547Z",
+      "updatedAt": "2026-12-08T18:45:17.566Z"
+    },
+    "council": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "051f1f3a12f3e97323199cd1dca16e2cb2ad42b6d96e66ed65a4b04d46b3a14e",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:16.700Z",
+      "updatedAt": "2026-12-08T18:45:16.759Z"
+    },
+    "council-code-review": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "d4c92233e02178303b83149660daf19f7930c91077adb16fa5f239993bf9dd99",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.829Z",
+      "updatedAt": "2026-12-08T18:45:17.934Z"
+    },
+    "create-formal-verification-skill": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "16c4784054ec715c206c97a1b33fcd9370e3a02e7e659029ec5cd042ad49372e",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:18.788Z",
+      "updatedAt": "2026-12-08T18:45:18.822Z"
+    },
+    "create-verification-skill": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "c3a0e7a16faf1f887fa66a84061ebb407cd2c281fc6e18dc76e8d1ed9f446b54",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:18.896Z",
+      "updatedAt": "2026-12-08T18:45:18.972Z"
+    },
+    "deep-research": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "2c71b48013899c14b4d054e12b12d8f39ba8a2d6203c3d6cc453450efd5f7123",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.038Z",
+      "updatedAt": "2026-12-08T18:45:19.102Z"
+    },
+    "diagnosing-bugs": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "a51edf7d6532d0bb8246efeb258e73bd749e785b90aed99eeb6ae1b59dafd9c0",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.156Z",
+      "updatedAt": "2026-12-08T18:45:19.211Z"
+    },
+    "document": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "7273b330a80ce97007b777851e97dba3b278e6beb714cae417b78df4a09d8ebf",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.231Z",
+      "updatedAt": "2026-12-08T18:45:19.253Z"
+    },
+    "domain-modeling": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "0700f754d9c20a4ca158b359d010cd6bc4b04e3fd5259eac92822c171d5905d6",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.291Z",
+      "updatedAt": "2026-12-08T18:45:19.326Z"
+    },
+    "eli5": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "f929ba8e613d9adb22ebc29b7d240926349d401dff94b43260f677eb4a6edc2f",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.436Z",
+      "updatedAt": "2026-12-08T18:45:19.455Z"
+    },
+    "grill-me": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "f321507f77702a54af1db66549ec1685fc625390d06c57d7949cdcda8eb1b5c7",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.512Z",
+      "updatedAt": "2026-12-08T18:45:19.531Z"
+    },
+    "grill-with-docs": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "27867e6f738628166cad7b4ab91a533515d3fd2e456e596db155763ad1f22054",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.809Z",
+      "updatedAt": "2026-12-08T18:45:19.828Z"
+    },
+    "grilling": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "0999caa6668c904fd28de61f42ebe968bb0d18313a266c63a78656b1c82729ae",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.474Z",
+      "updatedAt": "2026-12-08T18:45:19.493Z"
+    },
+    "handoff": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "42997ac405fb2eabb6051085557c71d732364243a3e63445e86b9fe81be72e08",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.588Z",
+      "updatedAt": "2026-12-08T18:45:19.607Z"
+    },
+    "implement": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "8301f893db7620104b82a01f8d2c2e6d89375d6e54a8ee9df39dad99156203f7",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.027Z",
+      "updatedAt": "2026-12-08T18:45:20.046Z"
+    },
+    "implement-plan": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "6e3944f6c356ee0982aa018e84c21fa1b9fceeb399879ae194775347d57b95cb",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.066Z",
+      "updatedAt": "2026-12-08T18:45:20.087Z"
+    },
+    "improve-codebase-architecture": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "8ad3487274e7f46f3efc882f9be50f7c70955939a3eb9a357ad46916aa3f6982",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.115Z",
+      "updatedAt": "2026-12-08T18:45:20.146Z"
+    },
+    "karpathy-guidelines": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "dbbccabdc598715bf21c3404d271052f5bc11bf4d66e64d295218cdd88cc6ac0",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.847Z",
+      "updatedAt": "2026-12-08T18:45:19.866Z"
+    },
+    "mermaid-diagrams": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "073703dd32954bca87678f3726c0b7fe12c371c856094e2cf0b00061d0be8c04",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.032Z",
+      "updatedAt": "2026-12-08T18:45:17.077Z"
+    },
+    "plain-ask": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "2309105f2c1823505a80c49c66276fa281fbff9c139ad127ff618aad744166ed",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.626Z",
+      "updatedAt": "2026-12-08T18:45:19.645Z"
+    },
+    "pr": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "db6e9050924e87af399f64199d5aa64fec89ef80f12f87236aa83aa10d2f8040",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.228Z",
+      "updatedAt": "2026-12-08T18:45:20.257Z"
+    },
+    "prototype": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "ef3d58ad04c0629de94cabd10f297e4c15f5f1a3ffb776bc96cb8f11931b48d3",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:16.840Z",
+      "updatedAt": "2026-12-08T18:45:16.877Z"
+    },
+    "remove-slop": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "6cb6d583d888cd23fadc75ac4cce34ad3bfceb629a82d44df5aca2736848adde",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.685Z",
+      "updatedAt": "2026-12-08T18:45:17.726Z"
+    },
+    "research": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "38e192579ea921f14b288b0a81c4c7fe254892dcd6f45b8e6a1040520c291434",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.549Z",
+      "updatedAt": "2026-12-08T18:45:19.569Z"
+    },
+    "retro": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "28cb6f1499e2af67cfd94be14f6c5ab5efdaae08d5abef5f7330cbe0bb1a2a25",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.361Z",
+      "updatedAt": "2026-12-08T18:45:20.381Z"
+    },
+    "show-me": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "f21679c360656bc9e6f3cf41986680d6b33dfe383c1686090c30e9fb0c9bb569",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.167Z",
+      "updatedAt": "2026-12-08T18:45:20.193Z"
+    },
+    "show-me-your-work": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "6fa7260f873ffa8f51ec38d6428a3b917af31faa89f865550e830800b56816f0",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.444Z",
+      "updatedAt": "2026-12-08T18:45:20.505Z"
+    },
+    "simplify-this": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "031a2c89f83538cae9931b54d648cd03557f0f886b3546da1738e1d83dd3a95d",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.371Z",
+      "updatedAt": "2026-12-08T18:45:19.414Z"
+    },
+    "statechart": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "e7ab217c8c4f8ddc7068fd2c652ec230a36025407a5c8075d2e547469cd74395",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:18.350Z",
+      "updatedAt": "2026-12-08T18:45:18.753Z"
+    },
+    "svg-diagrams": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "0eddd8ffddf6ba81420735fef2a8fa1c9b528d9b23efe64a677aecd4091db505",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.173Z",
+      "updatedAt": "2026-12-08T18:45:17.265Z"
+    },
+    "tdd": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "7f34e6a4905cd6353f6795afaaa82cbb13d200ac85bd093ba4671d8ce7d8d651",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.972Z",
+      "updatedAt": "2026-12-08T18:45:20.007Z"
+    },
+    "teach": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "3ed6bc70076c895ea7212177a580f887522350bfc4bfd4f046ba99caff5fcb77",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.601Z",
+      "updatedAt": "2026-12-08T18:45:20.692Z"
+    },
+    "test-audit": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "0eb340b336643449c7a307f2a694e7b35d7b66e7f60538c28df303cb0f3c9828",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.902Z",
+      "updatedAt": "2026-12-08T18:45:19.936Z"
+    },
+    "to-plan": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "fc11c5b8353cb67eb1ecf03bbd2756d16bf95f9c609ca8f5c9159df29d2b7516",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.726Z",
+      "updatedAt": "2026-12-08T18:45:20.761Z"
+    },
+    "to-spec": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "452099cf4b2160b7aee50acb14ed27e81573818d4b487c2ca1bd4e5fe45d9f93",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.779Z",
+      "updatedAt": "2026-12-08T18:45:20.798Z"
+    },
+    "to-tickets": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "32cf78e8c50d1a914ccbd75305892013fe2314093f82b4373c96d8864dc899d3",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.832Z",
+      "updatedAt": "2026-12-08T18:45:20.867Z"
+    },
+    "wayfinder": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "a2a4aea3cd2550b362d48c0fb9e149ced23fe7110ea814e969da797c9b65217a",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:19.720Z",
+      "updatedAt": "2026-12-08T18:45:19.790Z"
+    },
+    "writing-for-agents": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "5eb9f99285a8cdaddf246fd149260b7aae4d8baf3e51af047bcb5fabd4395713",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:20.296Z",
+      "updatedAt": "2026-12-08T18:45:20.340Z"
+    },
+    "yagni": {
+      "source": "Akindu23/my-agent-skills",
+      "sourceType": "github",
+      "computedHash": "6a91de9193cde8ae34fff4a6e179c5fdfab8863b6d500d91b4af4f6885356b62",
+      "linkType": "copy",
+      "installedAt": "2026-12-08T18:45:17.619Z",
+      "updatedAt": "2026-12-08T18:45:17.638Z"
+    }
+  },
+  "targets": [
+    "claude",
+    "cursor"
+  ]
+}

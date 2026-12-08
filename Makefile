@@ -1,4 +1,6 @@
-.PHONY: backend frontend adapter watch deploy check build
+.PHONY: dev backend frontend adapter watch deploy check build
+dev:
+	docker compose -f docker-compose.dev.yml up --build --watch
 backend:
 	set -a; if [ -f .env ]; then . ./.env; fi; set +a; cd backend && go run ./cmd/server
 frontend:

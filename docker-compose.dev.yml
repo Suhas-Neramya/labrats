@@ -1,0 +1,77 @@
+# Development stack. Run with: docker compose -f docker-compose.dev.yml up --build --watch
+# Saving a file reloads it: the frontend hot-updates, the backend rebuilds and
+# restarts, and dependency or Dockerfile changes rebuild the image.
+name: labrats-dev
+
+services:
+  backend:
+    build:
+      context: backend
+      dockerfile: Dockerfile.dev
+    init: true
+    env_file:
+      - path: .env
+        required: false # without a key the server runs in labelled demo mode
+    environment:
+      ADDR: 0.0.0.0:8080
+      DATA_DIR: /data
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    volumes:
+      # A named volume keeps Unix modes, which vault.key requires, on every host.
+      - data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+    develop:
+      watch:
+        - action: rebuild
+          path: backend/go.mod
+        - action: rebuild
+          path: backend/go.sum
+        - action: rebuild
+          path: backend/Dockerfile.dev
+        - action: sync+restart
+          path: backend
+          target: /app
+          ignore:
+            - .govai-data/
+            - bin/
+            - "**/*_test.go"
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile.dev
+    init: true
+    environment:
+      API_TARGET: http://backend:8080
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      - backend
+    develop:
+      watch:
+        - action: rebuild
+          path: frontend/package.json
+        - action: rebuild
+          path: frontend/package-lock.json
+        - action: rebuild
+          path: frontend/Dockerfile.dev
+        - action: sync+restart
+          path: frontend/vite.config.ts
+          target: /app/vite.config.ts
+        - action: sync
+          path: frontend/src
+          target: /app/src
+        - action: sync
+          path: frontend/public
+          target: /app/public
+        - action: sync
+          path: frontend/index.html
+          target: /app/index.html
+
+volumes:
+  data:
