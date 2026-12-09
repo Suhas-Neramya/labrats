@@ -6,9 +6,9 @@ Owner: Rukshan
 
 **Blocked by:** 02
 
-**Status:** in progress
+**Status:** done
 
-- [ ] Fixture test from a saved RSS feed
-- [ ] A district filter works
+- [x] Fixture test from a saved RSS feed
+- [x] A district filter works
 
 Spec: [spec.md](../spec.md)
