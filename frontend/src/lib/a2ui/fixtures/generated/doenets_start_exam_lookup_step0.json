@@ -9,7 +9,7 @@
             "description",
             "f1",
             "f2",
-            "f3",
+            "sf3",
             "submit"
           ],
           "component": "Column",
@@ -112,7 +112,7 @@
             }
           ],
           "component": "TextField",
-          "id": "f3",
+          "id": "sf3",
           "label": "Index number",
           "value": {
             "@path": "/indexNumber"

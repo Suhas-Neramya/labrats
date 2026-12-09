@@ -7,8 +7,8 @@
           "children": [
             "title",
             "f1",
-            "f2",
-            "f3",
+            "sf2",
+            "sf3",
             "submit"
           ],
           "component": "Column",
@@ -69,7 +69,7 @@
             }
           ],
           "component": "TextField",
-          "id": "f2",
+          "id": "sf2",
           "label": "Your NIC",
           "value": {
             "@path": "/nic"
@@ -91,7 +91,7 @@
             }
           ],
           "component": "TextField",
-          "id": "f3",
+          "id": "sf3",
           "label": "Your mobile number",
           "value": {
             "@path": "/phone_number"

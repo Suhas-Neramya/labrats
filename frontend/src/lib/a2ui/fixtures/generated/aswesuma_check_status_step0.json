@@ -8,8 +8,8 @@
             "title",
             "description",
             "f1",
-            "f2",
-            "f3",
+            "sf2",
+            "sf3",
             "submit"
           ],
           "component": "Column",
@@ -61,7 +61,7 @@
         },
         {
           "component": "TextField",
-          "id": "f2",
+          "id": "sf2",
           "label": "Household reference",
           "value": {
             "@path": "/household_reference"
@@ -70,7 +70,7 @@
         },
         {
           "component": "TextField",
-          "id": "f3",
+          "id": "sf3",
           "label": "Nic",
           "value": {
             "@path": "/nic"
