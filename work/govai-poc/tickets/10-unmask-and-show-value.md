@@ -6,7 +6,7 @@ Owner: Akindu
 
 **Blocked by:** 02, 04, 05
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] An exam lookup with a masked index number works end to end
 - [ ] "What is my student ID?" shows the value, and the fake model's requests never contain it
