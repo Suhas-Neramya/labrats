@@ -2,11 +2,11 @@
 
 Owner: Suhas
 
-**What to build:** Users check their Aswesuma status with a household number and NIC through the browser worker, and get the update and appeal steps.
+**What to build:** Users check their Aswesuma status with a household number and NIC over direct HTTP, and get the update and appeal steps.
 
-**Blocked by:** 08
+**Blocked by:** 02
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] Fixture test from the recorded site
 - [ ] The NIC reaches the connector only through unmasking
