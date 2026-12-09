@@ -166,3 +166,13 @@ func TestWithLayer2NilModelKeepsLayer1(t *testing.T) {
 }
 
 type failingBase struct{ Masker }
+
+func TestLayer2ModelFromEnv(t *testing.T) {
+	get := func(v string) func(string) string { return func(string) string { return v } }
+	if got := Layer2ModelFromEnv(get("")); got != "gemini-3.5-flash-lite" {
+		t.Fatalf("default = %q", got)
+	}
+	if got := Layer2ModelFromEnv(get("  custom-model ")); got != "custom-model" {
+		t.Fatalf("override = %q", got)
+	}
+}
