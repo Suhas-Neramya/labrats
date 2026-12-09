@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { surfaceIdOf } from '../a2ui/parser.ts';
+import { isUpdateBatch, parseA2UI, surfaceIdOf } from '../a2ui/parser.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
 import { deleteLookup, getLookup } from '../api/jobs.ts';
@@ -124,7 +124,13 @@ export class ChatSession {
         return;
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
-      if (Array.isArray(result.a2ui)) await this.services.accept(result.a2ui);
+      const surface = Array.isArray(result.a2ui) ? result.a2ui : undefined;
+      const update = surface ? isUpdateBatch(surface) : false;
+      const reply = this.messages.length - 1;
+      if (surface && await this.services.accept(surface) === 'rejected' && !update && !parseA2UI(surface)) {
+        console.warn('a2ui: surface dropped by the policy layer', { surfaceId: surfaceIdOf(surface), messages: surface.length });
+        this.messages = this.messages.map((message, i) => i === reply ? { ...message, content: 'I could not display that form safely. Please try again, or use the official website.' } : message);
+      }
       if (epoch !== this.#epoch) return;
       this.save();
       if (result.jobId) await this.#openLookup(result.jobId, epoch, this.messages.length);

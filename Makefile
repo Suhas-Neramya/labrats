@@ -37,6 +37,7 @@ test-backend:
 	docker compose -f docker-compose.test.yml down -v; exit $$rc
 check: test-backend
 	docker run --rm -v "$(CURDIR)/frontend:/src:ro" -w /src $(NODE_IMAGE) sh -c '$(COPY_SRC) && npm ci && npm run check && npm test && npm run build'
+	docker run --rm --ipc=host -v "$(CURDIR)/frontend:/src:ro" -w /src $(PLAYWRIGHT_IMAGE) sh -c '$(COPY_SRC) && npm ci && npm run build && npm run test:e2e'
 	docker run --rm --ipc=host -v "$(CURDIR)/browser-adapter:/src:ro" -w /src $(PLAYWRIGHT_IMAGE) sh -c '$(COPY_SRC) && npm ci && npm test'
 ci: check test-deploy
 	docker build backend

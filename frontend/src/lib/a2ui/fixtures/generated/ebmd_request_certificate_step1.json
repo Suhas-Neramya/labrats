@@ -1,0 +1,248 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "f1",
+            "f2",
+            "f3",
+            "f4",
+            "f5",
+            "f6",
+            "f7",
+            "f8",
+            "f9",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### The certificate",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/certificate_type"
+                  }
+                }
+              },
+              "message": "Certificate type is required."
+            }
+          ],
+          "component": "ChoicePicker",
+          "id": "f1",
+          "label": "Certificate type",
+          "options": [
+            {
+              "label": "Birth",
+              "value": "Birth"
+            },
+            {
+              "label": "Marriage",
+              "value": "Marriage"
+            },
+            {
+              "label": "Death",
+              "value": "Death"
+            }
+          ],
+          "value": {
+            "@path": "/certificate_type"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/registered_district"
+                  }
+                }
+              },
+              "message": "Registration district is required."
+            }
+          ],
+          "component": "TextField",
+          "id": "f2",
+          "label": "Registration district",
+          "value": {
+            "@path": "/registered_district"
+          },
+          "variant": "shortText"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/registered_ds"
+                  }
+                }
+              },
+              "message": "Registration DS division is required."
+            }
+          ],
+          "component": "TextField",
+          "id": "f3",
+          "label": "Registration DS division",
+          "value": {
+            "@path": "/registered_ds"
+          },
+          "variant": "shortText"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/event_date"
+                  }
+                }
+              },
+              "message": "Date of the event is required."
+            }
+          ],
+          "component": "TextField",
+          "id": "f4",
+          "label": "Date of the event",
+          "value": {
+            "@path": "/event_date"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f5",
+          "label": "Name on the certificate",
+          "value": {
+            "@path": "/person_name"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "ChoicePicker",
+          "id": "f6",
+          "label": "Gender",
+          "options": [
+            {
+              "label": "Male",
+              "value": "Male"
+            },
+            {
+              "label": "Female",
+              "value": "Female"
+            }
+          ],
+          "value": {
+            "@path": "/gender"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "component": "TextField",
+          "id": "f7",
+          "label": "Mother's name",
+          "value": {
+            "@path": "/mother_name"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f8",
+          "label": "Groom's name",
+          "value": {
+            "@path": "/male_name"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f9",
+          "label": "Bride's name",
+          "value": {
+            "@path": "/female_name"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "certificate_type": {
+                  "@path": "/certificate_type"
+                },
+                "event_date": {
+                  "@path": "/event_date"
+                },
+                "female_name": {
+                  "@path": "/female_name"
+                },
+                "gender": {
+                  "@path": "/gender"
+                },
+                "male_name": {
+                  "@path": "/male_name"
+                },
+                "mother_name": {
+                  "@path": "/mother_name"
+                },
+                "person_name": {
+                  "@path": "/person_name"
+                },
+                "registered_district": {
+                  "@path": "/registered_district"
+                },
+                "registered_ds": {
+                  "@path": "/registered_ds"
+                }
+              },
+              "name": "next:ebmd_request_certificate"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Continue",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "certificate_type": [],
+        "event_date": "",
+        "female_name": "",
+        "gender": [],
+        "male_name": "",
+        "mother_name": "",
+        "person_name": "",
+        "registered_district": "",
+        "registered_ds": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

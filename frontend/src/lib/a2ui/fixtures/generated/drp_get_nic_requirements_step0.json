@@ -1,0 +1,94 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "f1",
+            "f2",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Drp get nic requirements",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "Read the official requirements for one NIC service: who certifies the application, fees, documents to submit, extra documents and how the card is issued. Service is first-time, lost, amendment, dual-citizen or one-day. Read-only; never asks for an NIC number.",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/service"
+                  }
+                }
+              },
+              "message": "Service is required."
+            }
+          ],
+          "component": "TextField",
+          "id": "f1",
+          "label": "Service",
+          "value": {
+            "@path": "/service"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f2",
+          "label": "Language",
+          "value": {
+            "@path": "/language"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "language": {
+                  "@path": "/language"
+                },
+                "service": {
+                  "@path": "/service"
+                }
+              },
+              "name": "submit:drp_get_nic_requirements"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "language": "",
+        "service": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]
