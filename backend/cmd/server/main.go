@@ -43,7 +43,7 @@ var chatIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store, manager *jobs.Manager) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
-	client.SetMasker(store.Masker())
+	client.SetMasker(withLayer2(store.Masker()))
 	if worker.Options == nil {
 		worker.Options = &examoptions.Client{}
 	}
