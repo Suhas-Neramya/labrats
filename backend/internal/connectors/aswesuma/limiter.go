@@ -1,6 +1,7 @@
 package aswesuma
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"time"
@@ -51,4 +52,18 @@ func (l *limiter) allow(owner string) bool {
 	}
 	w.count++
 	return true
+}
+
+type ownerCtxKey struct{}
+
+// WithOwner tags ctx with the owner ID that lookups are limited by. Contract 1
+// carries no owner yet, so whatever calls the tool must set it; without one the
+// tool refuses.
+func WithOwner(ctx context.Context, ownerID string) context.Context {
+	return context.WithValue(ctx, ownerCtxKey{}, ownerID)
+}
+
+func ownerFrom(ctx context.Context) string {
+	owner, _ := ctx.Value(ownerCtxKey{}).(string)
+	return owner
 }

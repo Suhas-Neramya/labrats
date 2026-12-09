@@ -2,14 +2,19 @@ package aswesuma
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"gov-ai/backend/internal/connectors"
+	"gov-ai/backend/internal/connectors/contract"
 )
 
 const (
@@ -64,7 +69,7 @@ func newPortal(t *testing.T, form []byte, result []byte, status int) (*portal, *
 	return p, New(client)
 }
 
-func tool(a *Adapter, name string) Tool {
+func tool(a *Adapter, name string) contract.Tool {
 	for _, t := range a.Tools() {
 		if t.Name == name {
 			return t
@@ -75,7 +80,7 @@ func tool(a *Adapter, name string) Tool {
 
 var owner = WithOwner(context.Background(), "owner-1")
 
-func call(a *Adapter, in map[string]any) (Result, error) {
+func call(a *Adapter, in map[string]any) (contract.Result, error) {
 	return tool(a, toolStatus).Handler(owner, in)
 }
 
@@ -88,29 +93,22 @@ func TestFoundSendsTokenCookieAndKeepsPrivateFieldsOffTheAgent(t *testing.T) {
 	if p.lastPost.Get("_token") != "DUMMYTOKEN0000000000000000000000000000000" || p.lastPost.Get("type") != "ref" || p.lastPost.Get("search") != testRef || p.lastCook != "s1" {
 		t.Fatalf("bad POST: %v cookie=%q", p.lastPost, p.lastCook)
 	}
-	if res.Summary != statusFound || len(res.Surface) != 1 {
-		t.Fatalf("result = %+v", res)
+	want := map[string]any{"found": true, "message": statusFound}
+	if !reflect.DeepEqual(res.Data, want) {
+		t.Fatalf("data = %+v", res.Data)
 	}
-	surface := string(res.Surface[0])
-	for _, want := range []string{"Vulnerable", "Eligible", "Payable"} {
-		if !strings.Contains(surface, want) {
-			t.Errorf("surface missing %q", want)
+	raw, _ := json.Marshal(res.Data)
+	for _, leak := range []string{"Test Person", "Example Road", "000111222333", testRef, "Vulnerable", "Eligible", "Payable"} {
+		if strings.Contains(string(raw), leak) {
+			t.Errorf("leaked %q to the agent", leak)
 		}
-	}
-	for _, leak := range []string{"Test Person", "Example Road", "000111222333", testRef} {
-		if strings.Contains(surface, leak) || strings.Contains(res.Summary, leak) {
-			t.Errorf("leaked %q", leak)
-		}
-	}
-	if strings.Contains(res.Summary, "Eligible") {
-		t.Error("eligibility reached the agent summary")
 	}
 }
 
 func TestNICLookupUsesNICType(t *testing.T) {
 	p, a := newPortal(t, fixture(t, "household_search_form.html"), fixture(t, "search_not_found.html"), 200)
 	res, err := call(a, map[string]any{"lookup_by": "nic", "nic": "901234567v"})
-	if err != nil || res.Summary != statusNone || len(res.Surface) != 0 {
+	if err != nil || !reflect.DeepEqual(res.Data, map[string]any{"found": false, "message": statusNone}) {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
 	if p.lastPost.Get("type") != "nic" || p.lastPost.Get("search") != "901234567V" {
@@ -202,26 +200,28 @@ func TestSchemaMarksIdentifiersSensitive(t *testing.T) {
 }
 
 func TestCatalogHonesty(t *testing.T) {
-	var status, appeal Service
-	for _, s := range New(nil).Services() {
-		switch s.ID {
-		case "aswesuma.status":
-			status = s
-		case "aswesuma.update_appeal":
-			appeal = s
+	services := New(nil).Services()
+	if len(services) != 1 {
+		t.Fatalf("services = %+v", services)
+	}
+	s := services[0]
+	if s.ID != "aswesuma-status" || !s.Connected || s.Kind != contract.KindStatus || len(s.HumanSteps) != 0 {
+		t.Errorf("status = %+v", s)
+	}
+	for _, in := range s.Inputs {
+		if !in.Sensitive {
+			t.Errorf("input %s must be sensitive", in.Name)
 		}
 	}
-	if !status.Connected || status.Kind != StatusKind || len(status.HumanSteps) != 0 {
-		t.Errorf("status = %+v", status)
-	}
-	if appeal.Connected {
-		t.Error("appeal service must stay unconnected")
+	if _, err := connectors.New(New(nil)); err != nil {
+		t.Errorf("registry rejects the connector: %v", err)
 	}
 }
 
 func TestGuidanceStatesNoDeadline(t *testing.T) {
 	res, err := tool(New(nil), toolInfo).Handler(owner, nil)
-	if err != nil || !strings.Contains(res.Summary, "1924") || strings.Contains(res.Summary, "2026") {
+	msg, _ := res.Data.(map[string]any)["message"].(string)
+	if err != nil || !strings.Contains(msg, "1924") || strings.Contains(msg, "2026") {
 		t.Fatalf("%+v %v", res, err)
 	}
 }
