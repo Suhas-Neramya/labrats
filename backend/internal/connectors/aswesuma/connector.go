@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -36,6 +37,7 @@ var (
 // public lists show third parties' data. This tool only runs when the user
 // starts it from their own request and checks one number per call. It never
 // returns names, addresses or bank details, and never lists households.
+// Register it only once the dispatcher masks its arguments (T02).
 type Adapter struct {
 	client  *Client
 	limiter *limiter
@@ -133,7 +135,11 @@ func (c *Adapter) checkStatus(ctx context.Context, in map[string]any) (Result, e
 		return Result{}, errors.New("lookup_by must be household_reference or nic, with a matching, correctly formatted value")
 	}
 
-	if !c.limiter.allow(ctx) {
+	owner := ownerFrom(ctx)
+	if owner == "" {
+		return Result{}, ErrNoOwner
+	}
+	if !c.limiter.allow(owner) {
 		return Result{}, ErrRateLimited
 	}
 	out, err := c.client.Search(ctx, kind, value)
@@ -162,7 +168,7 @@ func resultSurface(out Outcome) ([]json.RawMessage, error) {
 	ids := []string{"title"}
 	s.Add(a2ui.Heading("title", "Aswesuma status"))
 	for i, f := range out.Fields {
-		id := "f" + string(rune('a'+i))
+		id := fmt.Sprintf("f%d", i)
 		s.Add(a2ui.Text(id, f.Label+": "+f.Value, "body"))
 		ids = append(ids, id)
 	}

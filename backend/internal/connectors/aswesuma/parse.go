@@ -12,13 +12,15 @@ type Outcome struct {
 	Fields []Field // label/value pairs shown by the portal, in order
 }
 
+const maxValue = 200
+
 type Field struct{ Label, Value string }
 
 var (
 	tagRE      = regexp.MustCompile(`(?s)<[^>]*>`)
 	detailsRE  = regexp.MustCompile(`(?s)<dl[^>]*class="[^"]*household-details[^"]*"[^>]*>(.*?)</dl>`)
 	pairRE     = regexp.MustCompile(`(?s)<dt[^>]*>(.*?)</dt>\s*<dd[^>]*>(.*?)</dd>`)
-	notFoundRE = regexp.MustCompile(`(?is)class="[^"]*alert[^"]*"[^>]*>[^<]*(no result found|no records? found|not found)`)
+	notFoundRE = regexp.MustCompile(`(?is)<div[^>]*class="[^"]*alert[^"]*"[^>]*>(.*?)</div>`)
 )
 
 // Only labels in this list leave the parser; names, addresses and bank
@@ -32,9 +34,11 @@ func parseResult(page []byte) (Outcome, error) {
 	s := string(page)
 	if m := detailsRE.FindStringSubmatch(s); m != nil {
 		var out Outcome
+		seen := map[string]bool{}
 		for _, p := range pairRE.FindAllStringSubmatch(m[1], -1) {
 			label, value := clean(p[1]), clean(p[2])
-			if shownLabels[label] && value != "" {
+			if shownLabels[label] && !seen[label] && value != "" && len(value) <= maxValue {
+				seen[label] = true
 				out.Fields = append(out.Fields, Field{label, value})
 			}
 		}
@@ -44,7 +48,7 @@ func parseResult(page []byte) (Outcome, error) {
 		out.Found = true
 		return out, nil
 	}
-	if notFoundRE.MatchString(s) {
+	if m := notFoundRE.FindStringSubmatch(s); m != nil && strings.EqualFold(strings.TrimSuffix(clean(m[1]), "."), "no result found") {
 		return Outcome{}, nil
 	}
 	return Outcome{}, ErrPageChanged // includes portal validation errors: we validated first

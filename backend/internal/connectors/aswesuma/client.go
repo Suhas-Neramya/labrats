@@ -17,22 +17,20 @@ import (
 )
 
 const (
-	officialHost = "iwms.wbb.gov.lk"
-	searchPath   = "/household/search"
-	maxBody      = 1 << 20
-	userAgent    = "Mozilla/5.0 (Windows NT 10.0; Win64; x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+	officialHost   = "iwms.wbb.gov.lk"
+	searchPath     = "/household/search"
+	maxBody        = 1 << 20
+	requestTimeout = 10 * time.Second
+	userAgent      = "Mozilla/5.0 (Windows NT 10.0; Win64; x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 )
 
 var (
-	// ErrUnavailable: the portal answered 429/5xx, timed out or was unreachable.
 	ErrUnavailable = errors.New("the Aswesuma portal is unavailable right now")
-	// ErrPageChanged: the portal no longer looks like the page this adapter reads.
-	// We report it rather than guess.
 	ErrPageChanged = errors.New("the Aswesuma portal page changed and could not be read")
 )
 
 type Client struct {
-	HTTP    *http.Client
+	http    *http.Client
 	baseURL string // overridden by tests only
 }
 
@@ -42,8 +40,8 @@ func NewClient(client *http.Client) *Client {
 	}
 	c := *client
 	c.Jar = nil
-	if c.Timeout <= 0 || c.Timeout > 10*time.Second {
-		c.Timeout = 10 * time.Second
+	if c.Timeout <= 0 || c.Timeout > requestTimeout {
+		c.Timeout = requestTimeout
 	}
 	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 2 || req.URL.Scheme != "https" || req.URL.Host != officialHost {
@@ -51,29 +49,34 @@ func NewClient(client *http.Client) *Client {
 		}
 		return nil
 	}
-	return &Client{HTTP: &c, baseURL: "https://" + officialHost}
+	return &Client{http: &c, baseURL: "https://" + officialHost}
 }
 
-var tokenRE = regexp.MustCompile(`(?is)<form[^>]*action="[^"]*/household/search"[^>]*>.*?name="_token"\s+value="([^"]+)"`)
+var (
+	formRE  = regexp.MustCompile(`(?is)<form[^>]*action="[^"]*/household/search"[^>]*>(.*?)</form>`)
+	tokenRE = regexp.MustCompile(`(?is)<input[^>]*name="_token"[^>]*value="([^"]+)"`)
+)
 
 // Search runs one lookup. lookupBy is "nic" or "ref"; value is already
 // validated and unmasked. Errors never contain value.
 func (c *Client) Search(ctx context.Context, lookupBy, value string) (Outcome, error) {
-	if lookupBy != "nic" && lookupBy != "ref" {
-		return Outcome{}, errors.New("unsupported lookup type")
-	}
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
 	jar, err := cookiejar.New(nil)
 	if err != nil {
 		return Outcome{}, err
 	}
-	hc := *c.HTTP
+	hc := *c.http
 	hc.Jar = jar
 
 	form, err := c.do(ctx, &hc, http.MethodGet, nil)
 	if err != nil {
 		return Outcome{}, err
 	}
-	m := tokenRE.FindSubmatch(form)
+	var m [][]byte
+	if f := formRE.FindSubmatch(form); f != nil {
+		m = tokenRE.FindSubmatch(f[1])
+	}
 	if m == nil {
 		return Outcome{}, ErrPageChanged
 	}
@@ -98,11 +101,14 @@ func (c *Client) do(ctx context.Context, hc *http.Client, method string, body io
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, ErrUnavailable
 	}
 	defer resp.Body.Close()
-	// 419 is Laravel's expired CSRF/session; a fresh jar per search makes it a page problem.
-	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
+	// 419 (expired CSRF) lands here too: each search uses a fresh jar, so it means the page changed.
+	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden || resp.StatusCode >= 500 {
 		return nil, ErrUnavailable
 	}
 	if resp.StatusCode != http.StatusOK {

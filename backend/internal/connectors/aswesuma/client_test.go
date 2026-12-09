@@ -64,8 +64,19 @@ func newPortal(t *testing.T, form []byte, result []byte, status int) (*portal, *
 	return p, New(client)
 }
 
+func tool(a *Adapter, name string) Tool {
+	for _, t := range a.Tools() {
+		if t.Name == name {
+			return t
+		}
+	}
+	panic("no tool " + name)
+}
+
+var owner = WithOwner(context.Background(), "owner-1")
+
 func call(a *Adapter, in map[string]any) (Result, error) {
-	return a.Tools()[0].Handler(context.Background(), in)
+	return tool(a, toolStatus).Handler(owner, in)
 }
 
 func TestFoundSendsTokenCookieAndKeepsPrivateFieldsOffTheAgent(t *testing.T) {
@@ -98,11 +109,11 @@ func TestFoundSendsTokenCookieAndKeepsPrivateFieldsOffTheAgent(t *testing.T) {
 
 func TestNICLookupUsesNICType(t *testing.T) {
 	p, a := newPortal(t, fixture(t, "household_search_form.html"), fixture(t, "search_not_found.html"), 200)
-	res, err := call(a, map[string]any{"lookup_by": "nic", "nic": strings.ToLower("199012345678")})
+	res, err := call(a, map[string]any{"lookup_by": "nic", "nic": "901234567v"})
 	if err != nil || res.Summary != statusNone || len(res.Surface) != 0 {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
-	if p.lastPost.Get("type") != "nic" || p.lastPost.Get("search") != testNIC {
+	if p.lastPost.Get("type") != "nic" || p.lastPost.Get("search") != "901234567V" {
 		t.Fatalf("bad POST: %v", p.lastPost)
 	}
 }
@@ -172,14 +183,14 @@ func TestUpstreamFailures(t *testing.T) {
 		defer srv.Close()
 		c := NewClient(srv.Client())
 		c.baseURL = srv.URL
-		if _, err := New(c).Tools()[0].Handler(context.Background(), map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrUnavailable {
+		if _, err := tool(New(c), toolStatus).Handler(owner, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrUnavailable {
 			t.Fatalf("err = %v", err)
 		}
 	})
 }
 
 func TestSchemaMarksIdentifiersSensitive(t *testing.T) {
-	tool := New(nil).Tools()[0]
+	tool := tool(New(nil), toolStatus)
 	for _, name := range []string{"nic", "household_reference"} {
 		if tool.InputSchema.Properties[name].Extra["x-govai-protected"] != "sensitive" {
 			t.Errorf("%s not marked sensitive", name)
@@ -209,7 +220,7 @@ func TestCatalogHonesty(t *testing.T) {
 }
 
 func TestGuidanceStatesNoDeadline(t *testing.T) {
-	res, err := New(nil).Tools()[1].Handler(context.Background(), nil)
+	res, err := tool(New(nil), toolInfo).Handler(owner, nil)
 	if err != nil || !strings.Contains(res.Summary, "1924") || strings.Contains(res.Summary, "2026") {
 		t.Fatalf("%+v %v", res, err)
 	}
@@ -219,19 +230,19 @@ func TestRateLimitIsPerOwnerAndOnlyCountsValidLookups(t *testing.T) {
 	p, a := newPortal(t, fixture(t, "household_search_form.html"), fixture(t, "search_not_found.html"), 200)
 	in := map[string]any{"lookup_by": "nic", "nic": testNIC}
 	alice, bob := WithOwner(context.Background(), "alice"), WithOwner(context.Background(), "bob")
-	tool := a.Tools()[0].Handler
+	run := tool(a, toolStatus).Handler
 	for i := 0; i < 5; i++ {
-		if _, err := tool(alice, in); err != nil {
+		if _, err := run(alice, in); err != nil {
 			t.Fatalf("lookup %d: %v", i, err)
 		}
 	}
-	if _, err := tool(alice, in); err != ErrRateLimited {
+	if _, err := run(alice, in); err != ErrRateLimited {
 		t.Fatalf("want ErrRateLimited, got %v", err)
 	}
-	if _, err := tool(bob, in); err != nil {
+	if _, err := run(bob, in); err != nil {
 		t.Fatalf("bob should be unaffected: %v", err)
 	}
-	if _, err := tool(alice, map[string]any{"lookup_by": "nic", "nic": "bad"}); err == ErrRateLimited {
+	if _, err := run(alice, map[string]any{"lookup_by": "nic", "nic": "bad"}); err == ErrRateLimited {
 		t.Fatal("invalid input must fail validation first")
 	}
 	if p.posts.Load() != 6 {
@@ -243,11 +254,41 @@ func TestLimiterWindowExpires(t *testing.T) {
 	l := newLimiter(1, time.Minute)
 	now := time.Now()
 	l.now = func() time.Time { return now }
-	if !l.allow(context.Background()) || l.allow(context.Background()) {
+	if !l.allow("o") || l.allow("o") {
 		t.Fatal("first allowed, second denied")
 	}
 	now = now.Add(61 * time.Second)
-	if !l.allow(context.Background()) {
+	if !l.allow("o") {
 		t.Fatal("window should have expired")
+	}
+}
+
+func TestNoOwnerIsRefused(t *testing.T) {
+	p, a := newPortal(t, fixture(t, "household_search_form.html"), nil, 200)
+	_, err := tool(a, toolStatus).Handler(context.Background(), map[string]any{"lookup_by": "nic", "nic": testNIC})
+	if err != ErrNoOwner || p.gets.Load() != 0 {
+		t.Fatalf("err=%v gets=%d", err, p.gets.Load())
+	}
+}
+
+func TestUnrelatedAlertIsNotReadAsNotFound(t *testing.T) {
+	_, a := newPortal(t, fixture(t, "household_search_form.html"), []byte(`<div class="alert alert-danger">CSRF token not found</div>`), 200)
+	if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrPageChanged {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestTokenFromAnotherFormIsNotUsed(t *testing.T) {
+	form := `<form action="https://iwms.wbb.gov.lk/household/search"><input name="search"></form><form action="/x"><input type="hidden" name="_token" value="OTHER"></form>`
+	p, a := newPortal(t, []byte(form), nil, 200)
+	if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrPageChanged || p.posts.Load() != 0 {
+		t.Fatalf("err=%v posts=%d", err, p.posts.Load())
+	}
+}
+
+func TestForbiddenIsUnavailable(t *testing.T) {
+	_, a := newPortal(t, fixture(t, "household_search_form.html"), nil, 403)
+	if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrUnavailable {
+		t.Fatalf("err = %v", err)
 	}
 }

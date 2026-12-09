@@ -1,8 +1,7 @@
 package aswesuma
 
-// Stand-in for the Contract 1 shapes (spec.md) until T02 lands
-// internal/connectors. Delete this file at rebase and import the real types;
-// the field names below copy the frozen contract, Result is the only guess.
+// Local copy of the Contract 1 shapes (Result is a guess). Replaced by
+// internal/connectors types when T02 lands.
 
 import (
 	"context"
@@ -66,4 +65,17 @@ type Connector interface {
 	Agency() Agency
 	Services() []Service
 	Tools() []Tool
+}
+
+type ownerCtxKey struct{}
+
+// WithOwner tags ctx with the owner id used for rate limiting; the T02
+// dispatcher supplies the owner in the real contract.
+func WithOwner(ctx context.Context, ownerID string) context.Context {
+	return context.WithValue(ctx, ownerCtxKey{}, ownerID)
+}
+
+func ownerFrom(ctx context.Context) string {
+	owner, _ := ctx.Value(ownerCtxKey{}).(string)
+	return owner
 }

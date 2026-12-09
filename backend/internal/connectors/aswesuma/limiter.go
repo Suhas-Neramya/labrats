@@ -1,57 +1,54 @@
 package aswesuma
 
 import (
-	"context"
 	"errors"
 	"sync"
 	"time"
 )
 
-// ErrRateLimited: this owner has used up their lookups for the minute.
-var ErrRateLimited = errors.New("too many Aswesuma lookups; try again in a minute")
+var (
+	// ErrRateLimited: this owner has used up their lookups for the minute.
+	ErrRateLimited = errors.New("too many Aswesuma lookups; try again in a minute")
+	// ErrNoOwner: refusing to look anything up for an unknown caller.
+	ErrNoOwner = errors.New("lookup needs a known owner")
+)
 
-type ownerCtxKey struct{}
-
-// WithOwner tags ctx with the owner id for rate limiting. Stand-in: the real
-// dispatcher (T02) should supply the owner; drop this helper then.
-func WithOwner(ctx context.Context, ownerID string) context.Context {
-	return context.WithValue(ctx, ownerCtxKey{}, ownerID)
-}
-
-// limiter allows `max` lookups per `window` for each owner. In memory and per
-// replica: move it to Postgres with T07. A missing owner shares one bucket.
+// limiter allows `max` lookups per `window` for each owner (fixed window).
+// In memory and per replica; move to Postgres with T07.
 type limiter struct {
-	mu     sync.Mutex
-	max    int
-	window time.Duration
-	now    func() time.Time
-	hits   map[string][]time.Time
+	mu      sync.Mutex
+	max     int
+	window  time.Duration
+	now     func() time.Time
+	windows map[string]*window
 }
 
-func newLimiter(max int, window time.Duration) *limiter {
-	return &limiter{max: max, window: window, now: time.Now, hits: map[string][]time.Time{}}
+type window struct {
+	count   int
+	resetAt time.Time
 }
 
-func (l *limiter) allow(ctx context.Context) bool {
-	owner, _ := ctx.Value(ownerCtxKey{}).(string)
+func newLimiter(max int, d time.Duration) *limiter {
+	return &limiter{max: max, window: d, now: time.Now, windows: map[string]*window{}}
+}
+
+func (l *limiter) allow(owner string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
-	for k, ts := range l.hits { // drop idle owners so the map stays bounded
-		if now.Sub(ts[len(ts)-1]) >= l.window {
-			delete(l.hits, k)
+	for k, w := range l.windows {
+		if !now.Before(w.resetAt) {
+			delete(l.windows, k)
 		}
 	}
-	recent := l.hits[owner][:0:0]
-	for _, t := range l.hits[owner] {
-		if now.Sub(t) < l.window {
-			recent = append(recent, t)
-		}
+	w := l.windows[owner]
+	if w == nil {
+		w = &window{resetAt: now.Add(l.window)}
+		l.windows[owner] = w
 	}
-	if len(recent) >= l.max {
-		l.hits[owner] = recent
+	if w.count >= l.max {
 		return false
 	}
-	l.hits[owner] = append(recent, now)
+	w.count++
 	return true
 }
