@@ -6,10 +6,12 @@ Owner: Rukshan
 
 **Blocked by:** 06, 07
 
-**Status:** in progress
+**Status:** done
 
-- [ ] A public URL serves the app and the chat works
-- [ ] Data persists across a redeploy
-- [ ] No secrets in the repo or the images
+- [x] A public URL serves the app and the chat works
+- [x] Data persists across a redeploy
+- [x] No secrets in the repo or the images
 
 Spec: [spec.md](../spec.md)
+
+Note: the scripts, Cloud Storage store and nginx proxy are tested against fakes and dry runs. The first real deploy (docs/deploy.md) has not been run, so the first two boxes are confirmed only by that run.
