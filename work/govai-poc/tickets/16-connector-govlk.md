@@ -6,9 +6,9 @@ Owner: Ashen
 
 **Blocked by:** 02
 
-**Status:** todo
+**Status:** done
 
-- [ ] Fixture test from saved gov.lk HTML
-- [ ] Asking about an unconnected service returns its official link
+- [x] Fixture test from saved gov.lk HTML
+- [x] Asking about an unconnected service returns its official link
 
 Spec: [spec.md](../spec.md)
