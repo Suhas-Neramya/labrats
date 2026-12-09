@@ -41,7 +41,7 @@ test('registers public exam tools and starts lookups only through the private fo
   globalThis.fetch = async (input, init) => {
     if (input === '/api/health') return new Response(JSON.stringify({ status: 'ok' }));
     calls.push({ url: String(input), body: String(init?.body) });
-    if (input === '/api/services/exams/form') return new Response(JSON.stringify({ a2ui: [{ version: 'v0.9.1' }] }));
+    if (input === '/api/services/exams/form') return new Response(JSON.stringify({ a2ui: [{ version: '1.0' }] }));
     return new Response(JSON.stringify({ source: 'doenets.lk', fetchedAt: '2026-11-24', exams: [] }));
   };
   try {
@@ -68,8 +68,8 @@ test('WebMCP public content tools validate inputs and pass content and forms to 
     if (url === '/api/exam-options') return new Response(JSON.stringify({ source: 'doenets.lk', fetchedAt: '2026-11-24', exams: [{ id: 'ol', name: 'O/L', years: [{ label: '2025(2026)', value: '2025(2026)' }] }] }));
     if (url === '/api/doenets/sections') return new Response(JSON.stringify([{ id: 'exams', name: 'Exams', description: 'Exam info', mode: 'read' }]));
     if (url.startsWith('/api/doenets/content?')) return new Response(JSON.stringify({ section: 'exams', source: 'doenets.lk', fetchedAt: '2026-11-24T00:00:00Z', items: [{ title: 'Exam dates' }] }));
-    if (url === '/api/doenets/form') return new Response(JSON.stringify({ a2ui: [{ version: 'v0.9.1', createSurface: { surfaceId: 'doenets_services_0123456789abcdef01234567' } }] }));
-    if (url === '/api/services/exams/form') return new Response(JSON.stringify({ a2ui: [{ version: 'v0.9.1' }] }));
+    if (url === '/api/doenets/form') return new Response(JSON.stringify({ a2ui: [{ version: '1.0', createSurface: { surfaceId: 'doenets_services_0123456789abcdef01234567' } }] }));
+    if (url === '/api/services/exams/form') return new Response(JSON.stringify({ a2ui: [{ version: '1.0' }] }));
     throw new Error(`Unexpected request: ${url}`);
   };
   try {
@@ -91,7 +91,7 @@ test('WebMCP public content tools validate inputs and pass content and forms to 
     assert.deepEqual(contents, [content]);
     assert.equal(calls.at(-1)?.url, '/api/doenets/content?section=exam-notices&query=A%2FL+dates&language=si&limit=7');
     assert.deepEqual(await showForm.execute({}), { message: 'The secure examination lookup form is ready in chat. The user must enter their details there.' });
-    assert.deepEqual(forms, [[{ version: 'v0.9.1' }]]);
+    assert.deepEqual(forms, [[{ version: '1.0' }]]);
     assert.deepEqual(calls.at(-1), { url: '/api/services/exams/form', method: 'POST', body: undefined });
     await showForm.execute({ exam: 'ol', year: '2025' });
     assert.deepEqual(calls.at(-1), { url: '/api/services/exams/form', method: 'POST', body: JSON.stringify({ exam: 'ol', year: '2025' }) });

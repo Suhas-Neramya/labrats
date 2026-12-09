@@ -56,7 +56,7 @@ func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 		RequiredFields []string          `json:"requiredFields"`
 		MissingFields  []string          `json:"missingFields"`
 	}
-	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || len(response.A2UI) != 3 {
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || len(response.A2UI) != 1 {
 		t.Fatalf("invalid a2ui response: %s %v", w.Body, err)
 	}
 	if !equalStrings(response.RequiredFields, []string{"exam", "year", "indexNumber"}) || !equalStrings(response.MissingFields, []string{"exam", "year", "indexNumber"}) {

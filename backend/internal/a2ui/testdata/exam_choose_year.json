@@ -1,0 +1,124 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "exam_context",
+            "year",
+            "index",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Start an examination results lookup",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "exam_context",
+          "text": "Examination: G.C.E. Ordinary Level",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/year"
+                  }
+                }
+              },
+              "message": "Choose an offered year."
+            }
+          ],
+          "component": "ChoicePicker",
+          "id": "year",
+          "label": "Year",
+          "options": [
+            {
+              "label": "2025",
+              "value": "2025"
+            },
+            {
+              "label": "2025(2026)",
+              "value": "2025(2026)"
+            }
+          ],
+          "value": {
+            "@path": "/year"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "regex",
+                "args": {
+                  "pattern": "^\\d{8}$",
+                  "value": {
+                    "@path": "/indexNumber"
+                  }
+                }
+              },
+              "message": "Enter a valid index number."
+            }
+          ],
+          "component": "TextField",
+          "id": "index",
+          "label": "Index number",
+          "value": {
+            "@path": "/indexNumber"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "exam": {
+                  "@path": "/exam"
+                },
+                "indexNumber": {
+                  "@path": "/indexNumber"
+                },
+                "year": {
+                  "@path": "/year"
+                }
+              },
+              "name": "submitExamLookup"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Continue",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "exam": [
+          "ol"
+        ],
+        "indexNumber": "",
+        "year": []
+      },
+      "surfaceId": "exam_lookup_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

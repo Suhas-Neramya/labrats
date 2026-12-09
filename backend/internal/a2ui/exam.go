@@ -1,67 +1,70 @@
 package a2ui
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"gov-ai/backend/internal/examoptions"
 )
 
-const catalogID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
-
 // DoenetsServices builds the public Department of Examinations service browser
 // form from generic Basic catalog choice options.
 func DoenetsServices(options []any) []json.RawMessage {
-	var idBytes [12]byte
-	if _, err := rand.Read(idBytes[:]); err != nil {
-		panic("a2ui: secure surface id generation failed: " + err.Error())
+	s, err := NewSurface("doenets_services")
+	if err != nil {
+		panic(err)
 	}
-	surfaceID := "doenets_services_" + hex.EncodeToString(idBytes[:])
-	messages := []any{
-		map[string]any{"version": "v0.9.1", "createSurface": map[string]any{"surfaceId": surfaceID, "catalogId": catalogID}},
-		map[string]any{"version": "v0.9.1", "updateComponents": map[string]any{"surfaceId": surfaceID, "components": []any{
-			map[string]any{"id": "root", "component": "Column", "children": []string{"title", "description", "section_label", "section", "language_label", "language", "query_label", "query", "continue"}, "align": "stretch"},
-			map[string]any{"id": "title", "component": "Text", "text": "Government services", "variant": "h3"},
-			map[string]any{"id": "description", "component": "Text", "text": "Selecting examination results opens the protected form. This browser reads official information only; external workflows are not submitted here.", "variant": "body"},
-			map[string]any{"id": "section_label", "component": "Text", "text": "Department service", "variant": "caption"},
-			map[string]any{"id": "section", "component": "ChoicePicker", "variant": "mutuallyExclusive", "value": map[string]string{"path": "/section"}, "options": options},
-			map[string]any{"id": "language_label", "component": "Text", "text": "Language", "variant": "caption"},
-			map[string]any{"id": "language", "component": "ChoicePicker", "variant": "mutuallyExclusive", "options": []any{map[string]string{"label": "English", "value": "en"}, map[string]string{"label": "සිංහල", "value": "si"}, map[string]string{"label": "தமிழ்", "value": "ta"}}, "value": map[string]string{"path": "/language"}},
-			map[string]any{"id": "query_label", "component": "Text", "text": "Search official information (optional)", "variant": "caption"},
-			map[string]any{"id": "query", "component": "TextField", "label": "Search official information (optional)", "variant": "shortText", "value": map[string]string{"path": "/query"}},
-			map[string]any{"id": "continue", "component": "Button", "child": "continue_label", "variant": "primary", "action": map[string]any{"event": map[string]any{"name": "readDoenetsService", "context": map[string]string{"surfaceId": surfaceID}}}},
-			map[string]any{"id": "continue_label", "component": "Text", "text": "Continue", "variant": "body"},
-		}}},
-		map[string]any{"version": "v0.9.1", "updateDataModel": map[string]any{"surfaceId": surfaceID, "path": "/", "value": map[string]any{"section": "news", "query": "", "language": "en"}}},
+	choices := make([]Option, 0, len(options))
+	for _, item := range options {
+		if m, ok := item.(map[string]string); ok {
+			choices = append(choices, Option{Label: m["label"], Value: m["value"]})
+		}
 	}
-	return encodeMessages(messages)
+	languages := []Option{{Label: "English", Value: "en"}, {Label: "සිංහල", Value: "si"}, {Label: "தமிழ்", Value: "ta"}}
+	s.Add(
+		Column("root", []string{"title", "description", "section", "language", "query", "continue"}),
+		Heading("title", "Government services"),
+		Text("description", "Selecting examination results opens the protected form. This browser reads official information only; external workflows are not submitted here.", "body"),
+		ChoicePicker("section", "Government service", "/section", choices),
+		ChoicePicker("language", "Language", "/language", languages),
+		TextField("query", "Search official information (optional)", "/query"),
+		Button("continue", "continue_label", "readDoenetsService", map[string]any{"section": Path("/section"), "query": Path("/query"), "language": Path("/language")}),
+		Text("continue_label", "Continue", "body"),
+	)
+	s.Model = map[string]any{"section": []string{"news"}, "query": "", "language": []string{"en"}}
+	return mustMessages(s)
 }
 
 // ExamLookup builds an A2UI form from public context already known by the caller.
 // Unknown exam and year values remain empty; protected values never enter its model.
 func ExamLookup(exam, year, notice string, options []examoptions.Exam, years []examoptions.Year) []json.RawMessage {
-	var idBytes [12]byte
-	if _, err := rand.Read(idBytes[:]); err != nil {
-		panic("a2ui: secure surface id generation failed: " + err.Error())
+	s, err := NewSurface("exam_lookup")
+	if err != nil {
+		panic(err)
 	}
-	surfaceID := "exam_lookup_" + hex.EncodeToString(idBytes[:])
 	children := []string{"title"}
-	components := []any{map[string]any{"id": "title", "component": "Text", "text": "Start an examination results lookup", "variant": "h3"}}
+	s.Add(Heading("title", "Start an examination results lookup"))
 	if notice != "" {
 		children = append(children, "notice")
-		components = append(components, map[string]any{"id": "notice", "component": "Text", "text": notice, "variant": "body"})
+		s.Add(Text("notice", notice, "body"))
 	}
-	if exam == "" {
-		children = append(children, "exam", "prepare_label", "prepare")
-		choices := make([]any, 0, len(options))
-		for _, item := range options {
-			choices = append(choices, map[string]string{"label": item.Name, "value": item.ID})
+	selected := func(value string) []string {
+		if value == "" {
+			return []string{}
 		}
-		components = append(components, map[string]any{"id": "exam", "component": "ChoicePicker", "variant": "mutuallyExclusive", "options": choices, "value": map[string]string{"path": "/exam"}},
-			map[string]any{"id": "prepare_label", "component": "Text", "text": "Continue", "variant": "body"},
-			map[string]any{"id": "prepare", "component": "Button", "child": "prepare_label", "variant": "primary", "action": map[string]any{"event": map[string]any{"name": "prepareExamLookup", "context": map[string]string{"surfaceId": surfaceID}}}})
+		return []string{value}
+	}
+	s.Model = map[string]any{"exam": selected(exam), "year": selected(year)}
+	if exam == "" {
+		choices := make([]Option, 0, len(options))
+		for _, item := range options {
+			choices = append(choices, Option{Label: item.Name, Value: item.ID})
+		}
+		children = append(children, "exam", "prepare")
+		s.Add(
+			ChoicePicker("exam", "Examination", "/exam", choices, Required("/exam", "Choose an examination.")),
+			Button("prepare", "prepare_label", "prepareExamLookup", map[string]any{"exam": Path("/exam")}),
+			Text("prepare_label", "Continue", "body"),
+		)
 	} else {
-		children = append(children, "exam_context")
 		name := examLabel(exam)
 		for _, item := range options {
 			if item.ID == exam {
@@ -69,31 +72,33 @@ func ExamLookup(exam, year, notice string, options []examoptions.Exam, years []e
 				break
 			}
 		}
-		components = append(components, map[string]any{"id": "exam_context", "component": "Text", "text": "Examination: " + name, "variant": "body"})
+		children = append(children, "exam_context")
+		s.Add(Text("exam_context", "Examination: "+name, "body"))
 		if year == "" {
-			children = append(children, "year")
-			choices := make([]any, 0, len(years))
+			choices := make([]Option, 0, len(years))
 			for _, item := range years {
-				choices = append(choices, map[string]string{"label": item.Label, "value": item.Value})
+				choices = append(choices, Option{Label: item.Label, Value: item.Value})
 			}
-			components = append(components, map[string]any{"id": "year", "component": "ChoicePicker", "variant": "mutuallyExclusive", "options": choices, "value": map[string]string{"path": "/year"}})
+			children = append(children, "year")
+			s.Add(ChoicePicker("year", "Year", "/year", choices, Required("/year", "Choose an offered year.")))
 		} else {
 			children = append(children, "year_context")
-			components = append(components, map[string]any{"id": "year_context", "component": "Text", "text": "Year: " + year, "variant": "body"})
+			s.Add(Text("year_context", "Year: "+year, "body"))
 		}
-		children = append(children, "index")
-		components = append(components, map[string]any{"id": "index", "component": "TextField", "label": "Index number", "variant": "shortText", "value": map[string]string{"path": "/indexNumber"}})
-		children = append(children, "submit_label", "submit")
-		components = append(components, map[string]any{"id": "submit_label", "component": "Text", "text": "Continue", "variant": "body"},
-			map[string]any{"id": "submit", "component": "Button", "child": "submit_label", "variant": "primary", "action": map[string]any{"event": map[string]any{"name": "submitExamLookup", "context": map[string]string{"surfaceId": surfaceID}}}})
+		pattern := `^\d{7}$`
+		if exam == "ol" {
+			pattern = `^\d{8}$`
+		}
+		s.Model["indexNumber"] = ""
+		children = append(children, "index", "submit")
+		s.Add(
+			TextField("index", "Index number", "/indexNumber", Regex("/indexNumber", pattern, "Enter a valid index number.")),
+			Button("submit", "submit_label", "submitExamLookup", map[string]any{"exam": Path("/exam"), "year": Path("/year"), "indexNumber": Path("/indexNumber")}),
+			Text("submit_label", "Continue", "body"),
+		)
 	}
-	components = append([]any{map[string]any{"id": "root", "component": "Column", "children": children, "align": "stretch"}}, components...)
-	messages := []any{
-		map[string]any{"version": "v0.9.1", "createSurface": map[string]any{"surfaceId": surfaceID, "catalogId": catalogID}},
-		map[string]any{"version": "v0.9.1", "updateComponents": map[string]any{"surfaceId": surfaceID, "components": components}},
-		map[string]any{"version": "v0.9.1", "updateDataModel": map[string]any{"surfaceId": surfaceID, "path": "/", "value": map[string]any{"exam": exam, "year": year}}},
-	}
-	return encodeMessages(messages)
+	s.Components = append([]Component{Column("root", children)}, s.Components...)
+	return mustMessages(s)
 }
 
 func examLabel(exam string) string {
@@ -107,14 +112,12 @@ func examLabel(exam string) string {
 	}
 }
 
-func encodeMessages(messages []any) []json.RawMessage {
-	out := make([]json.RawMessage, 0, len(messages))
-	for _, message := range messages {
-		encoded, err := json.Marshal(message)
-		if err != nil {
-			panic("a2ui: encode built-in form: " + err.Error())
-		}
-		out = append(out, encoded)
+// mustMessages is for the built-in forms, whose shape is fixed in code.
+// A validation failure here is a programming error, not a runtime condition.
+func mustMessages(s *Surface) []json.RawMessage {
+	messages, err := s.Messages()
+	if err != nil {
+		panic("a2ui: built-in form is invalid: " + err.Error())
 	}
-	return out
+	return messages
 }

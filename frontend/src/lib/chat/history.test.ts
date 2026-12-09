@@ -1,43 +1,13 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { HISTORY_KEY, loadHistory, mergeChats, restoreHistory, saveHistory } from './history.ts';
 import type { History } from './history.ts';
 
-const a2ui = [
-  { version: 'v0.9.1', createSurface: { surfaceId: 'exam_lookup_0123456789abcdef01234567', catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' } },
-  { version: 'v0.9.1', updateComponents: { surfaceId: 'exam_lookup_0123456789abcdef01234567', components: [
-    { id: 'root', component: 'Column', align: 'stretch', children: ['text', 'exam', 'button'] },
-    { id: 'text', component: 'Text', text: 'Lookup', variant: 'h3' },
-    { id: 'exam', component: 'ChoicePicker', variant: 'mutuallyExclusive', options: [{ label: 'A/L', value: 'al' }, { label: 'O/L', value: 'ol' }], value: { path: '/exam' } },
-    { id: 'button', component: 'Button', child: 'text', variant: 'primary', action: { event: { name: 'prepareExamLookup', context: { surfaceId: 'exam_lookup_0123456789abcdef01234567' } } } },
-  ] } },
-  { version: 'v0.9.1', updateDataModel: { surfaceId: 'exam_lookup_0123456789abcdef01234567', path: '/', value: { exam: '', year: '' } } },
-];
-const serviceSurfaceId = 'doenets_services_0123456789abcdef01234567';
-const serviceIds = ['examresults', 'examcalendar', 'downloads', 'gallery', 'contactus', 'tellcommissioner', 'procurementnotices', 'services', 'news', 'articles', 'evaluationreports', 'pastpapers', 'otherexamresults', 'statistics', 'applicationcalledexams', 'resultsreleased'];
-const serviceA2ui = [
-  { version: 'v0.9.1', createSurface: { surfaceId: serviceSurfaceId, catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' } },
-  { version: 'v0.9.1', updateComponents: { surfaceId: serviceSurfaceId, components: [
-    { id: 'root', component: 'Column', align: 'stretch', children: ['title', 'section', 'query', 'language', 'button'] },
-    { id: 'title', component: 'Text', text: 'Government services', variant: 'h3' },
-    { id: 'section', component: 'ChoicePicker', variant: 'mutuallyExclusive', options: serviceIds.map(value => ({ label: value, value })), value: { path: '/section' } },
-    { id: 'query', component: 'TextField', label: 'Search query', variant: 'shortText', value: { path: '/query' } },
-    { id: 'language', component: 'ChoicePicker', variant: 'mutuallyExclusive', options: [{ label: 'English', value: 'en' }, { label: 'Sinhala', value: 'si' }, { label: 'Tamil', value: 'ta' }], value: { path: '/language' } },
-    { id: 'button', component: 'Button', child: 'title', variant: 'primary', action: { event: { name: 'readDoenetsService', context: { surfaceId: serviceSurfaceId } } } },
-  ] } },
-  { version: 'v0.9.1', updateDataModel: { surfaceId: serviceSurfaceId, path: '/', value: { section: 'news', query: '', language: 'en' } } },
-];
-const resultA2ui = [
-  { version: 'v0.9.1', createSurface: { surfaceId: 'exam_result_0123456789abcdef01234567', catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' } },
-  { version: 'v0.9.1', updateComponents: { surfaceId: 'exam_result_0123456789abcdef01234567', components: [
-    { id: 'root', component: 'Column', align: 'stretch', children: ['title', 'subject_row'] },
-    { id: 'title', component: 'Text', text: 'Examination results', variant: 'h3' },
-    { id: 'subject_row', component: 'Row', align: 'stretch', children: ['subject', 'grade'] },
-    { id: 'subject', component: 'Text', text: 'Mathematics', variant: 'body' },
-    { id: 'grade', component: 'Text', text: 'A', variant: 'h3' },
-  ] } },
-  { version: 'v0.9.1', updateDataModel: { surfaceId: 'exam_result_0123456789abcdef01234567', path: '/', value: {} } },
-];
+const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../a2ui/fixtures/${name}.json`, import.meta.url), 'utf8')) as any[];
+const a2ui = fixture('exam_choose_exam');
+const serviceA2ui = fixture('doenets_services');
+const resultA2ui = fixture('exam_result');
 
 test('saves and restores multiple chats, selected conversation, and result cards', () => {
   let raw: string | null = null;
@@ -68,18 +38,19 @@ test('only complete lookups can save validated read-only result surfaces', () =>
 test('history keeps the protected index field definition without storing entered values', () => {
   let raw: string | null = null;
   const storage = { getItem: () => raw, setItem: (_key: string, value: string) => { raw = value; } };
-  const stagedForm = JSON.parse(JSON.stringify(a2ui)) as any[];
-  stagedForm[1].updateComponents.components = [
-    { id: 'root', component: 'Column', align: 'stretch', children: ['text', 'year', 'index', 'button'] },
-    { id: 'text', component: 'Text', text: 'Lookup', variant: 'h3' },
-    { id: 'year', component: 'ChoicePicker', variant: 'mutuallyExclusive', options: [{ label: '2025', value: '2025' }], value: { path: '/year' } },
-    { id: 'index', component: 'TextField', label: 'Index number', variant: 'shortText', value: { path: '/indexNumber' } },
-    { id: 'button', component: 'Button', child: 'text', variant: 'primary', action: { event: { name: 'submitExamLookup', context: { surfaceId: 'exam_lookup_0123456789abcdef01234567' } } } },
-  ];
-  stagedForm[2].updateDataModel.value = { exam: 'ol', year: '' };
+  const stagedForm = fixture('exam_ready');
   saveHistory(storage, { activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages: [], lookup: null, a2ui: stagedForm }] });
   assert.ok(raw!.includes('/indexNumber'));
   assert.equal(raw!.includes('87654321'), false);
+});
+
+test('saved v0.9.1 surfaces are dropped on restore while their chat text is kept', () => {
+  const id = 'exam_lookup_0123456789abcdef01234567';
+  const v09 = [{ version: 'v0.9.1', createSurface: { surfaceId: id, catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' } }];
+  const values = new Map([[HISTORY_KEY, JSON.stringify({ activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello' }], lookup: null, a2ui: v09 }] })]]);
+  const recovered = restoreHistory({ getItem: key => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); } });
+  assert.equal(recovered?.chats[0].a2ui, undefined);
+  assert.equal(recovered?.chats[0].messages.length, 2);
 });
 
 test('rejects corrupt cache, duplicate chats, and incomplete conversation pairs', () => {
