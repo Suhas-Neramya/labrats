@@ -109,18 +109,6 @@
                 }
               },
               "message": "Index number is required."
-            },
-            {
-              "condition": {
-                "@call": "regex",
-                "args": {
-                  "pattern": "^\\d{7,8}$",
-                  "value": {
-                    "@path": "/indexNumber"
-                  }
-                }
-              },
-              "message": "Enter a valid index number."
             }
           ],
           "component": "TextField",
@@ -129,7 +117,7 @@
           "value": {
             "@path": "/indexNumber"
           },
-          "variant": "shortText"
+          "variant": "obscured"
         },
         {
           "action": {

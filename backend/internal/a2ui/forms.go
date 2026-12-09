@@ -73,7 +73,7 @@ type field struct {
 
 // FormFromTool turns a tool's input schema into one A2UI v1.0 surface per step.
 // prefill holds the values the agent passed; they are already masked, and
-// values for fields marked sensitive are never copied into the surface. The
+// values for protected fields are never copied into the surface. The
 // language is accepted for the contract and only English labels exist so far:
 // Sinhala and Tamil wait for a fluent speaker (frontend/AGENTS.md).
 //
@@ -172,13 +172,11 @@ func checkFieldSchema(name string, prop *jsonschema.Schema) error {
 		return fmt.Errorf("a2ui: field %q has an unusable length limit", name)
 	}
 	if protection, present := prop.Extra[ProtectedKeyword]; present {
-		switch protection {
-		case "sensitive":
-		case "secret":
-			// Secrets belong in the vault through ProtectedField; until then they are refused, not rendered as plain text.
-			return fmt.Errorf("a2ui: field %q is a secret and needs a protected field", name)
-		default:
+		if protection != "sensitive" && protection != "secret" {
 			return fmt.Errorf("a2ui: field %q has an unknown %s value", name, ProtectedKeyword)
+		}
+		if prop.Type != "string" {
+			return fmt.Errorf("a2ui: protected field %q must be text", name)
 		}
 	}
 	if len(prop.Enum) > 50 {
@@ -189,8 +187,8 @@ func checkFieldSchema(name string, prop *jsonschema.Schema) error {
 			return fmt.Errorf("a2ui: field %q has an enum value that is not a short non-empty string", name)
 		}
 	}
-	if _, sensitive := prop.Extra[ProtectedKeyword]; sensitive && len(prop.Enum) > 0 {
-		return fmt.Errorf("a2ui: sensitive field %q cannot be a picker", name)
+	if _, protected := prop.Extra[ProtectedKeyword]; protected && len(prop.Enum) > 0 {
+		return fmt.Errorf("a2ui: protected field %q cannot be a picker", name)
 	}
 	return nil
 }
@@ -303,6 +301,14 @@ func buildStep(s *Surface, tool contract.Tool, group []field, title string, last
 		if f.required {
 			checks = append(checks, Required(path, label+" is required."))
 		}
+		if f.protection() != "" {
+			// The binding holds a handle, so pattern and length checks would test the handle; the server checks the real value when it is posted.
+			s.Add(ProtectedField(id, label, path, checks...))
+			s.Model[f.name] = ""
+			children = append(children, id)
+			context[f.name] = Path(path)
+			continue
+		}
 		if f.schema.Type == "integer" {
 			checks = append(checks, optionalRegex(path, `^-?\d{1,15}$`, label+" must be a whole number.", f.required))
 		}
@@ -368,12 +374,8 @@ func prefilledChoice(value any, options []Option) []string {
 	return []string{}
 }
 
-// prefilledText copies a masked string from the agent. Sensitive fields start
-// empty even when a value was passed: the user types them into the form.
+// prefilledText copies a masked string from the agent.
 func prefilledText(f field, value any) string {
-	if _, sensitive := f.schema.Extra[ProtectedKeyword]; sensitive {
-		return ""
-	}
 	text, _ := value.(string)
 	if len(text) > 200 {
 		return ""

@@ -69,11 +69,11 @@ func TestFormFromToolBuildsDoenetsLookupFromSchema(t *testing.T) {
 		t.Fatal("sensitive prefill reached the surface")
 	}
 	exam, year, index := v.component("f1"), v.component("f2"), v.component("f3")
-	if exam["component"] != "ChoicePicker" || year["component"] != "TextField" || index["component"] != "TextField" {
+	if exam["component"] != "ChoicePicker" || year["component"] != "TextField" || index["component"] != "TextField" || index["variant"] != "obscured" {
 		t.Fatalf("schema types map to components: %v %v %v", exam, year, index)
 	}
-	if got := checkCalls(index); len(got) != 2 || got[0] != "required" || got[1] != "regex" {
-		t.Fatalf("index checks: %v", got)
+	if got := checkCalls(index); len(got) != 1 || got[0] != "required" {
+		t.Fatalf("a protected field only checks that a handle exists; the server checks the value: index checks: %v", got)
 	}
 	button := v.component("submit")["action"].(map[string]any)["event"].(map[string]any)
 	if button["name"] != "submit:doenets_start_lookup" {
@@ -138,7 +138,7 @@ func TestFormFromToolSchemaChecks(t *testing.T) {
 func TestFormFromToolFailsClosed(t *testing.T) {
 	cases := map[string]string{
 		"boolean":        `{"type":"object","properties":{"a":{"type":"boolean"}}}`,
-		"secret":         `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"secret"}}}`,
+		"protected int":  `{"type":"object","properties":{"pw":{"type":"integer","x-govai-protected":"secret"}}}`,
 		"bad kind":       `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"public"}}}`,
 		"bad regex":      `{"type":"object","properties":{"a":{"type":"string","pattern":"(?=x)"}}}`,
 		"bad name":       `{"type":"object","properties":{"a/b":{"type":"string"}}}`,
@@ -200,6 +200,22 @@ func TestFormFromToolMultiStepEmitsOneSurfacePerStep(t *testing.T) {
 	}
 }
 
+// protectedKit is a Protected backed by the stand-in store with one owner,
+// plus a helper that stores a value for the lookup tool's index field and
+// returns its handle (what the browser gets back from the protected-post route).
+func protectedKit(t *testing.T) (*Protected, func(value string) string) {
+	t.Helper()
+	store := newTestProtected(t)
+	kit := &Protected{Store: store, Owner: func(*http.Request) string { return "owner-1" }}
+	return kit, func(value string) string {
+		handle, err := store.StoreSensitive(context.Background(), Binding{OwnerID: "owner-1", Tool: "doenets_start_lookup", Field: "indexNumber"}, value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return handle
+	}
+}
+
 func post(handler http.Handler, tool, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, "/api/forms/"+tool+"/submit", strings.NewReader(body))
 	request.SetPathValue("tool", tool)
@@ -218,12 +234,13 @@ func TestFormActionCallsToolWithoutModelAndReturnsNoteAndSurface(t *testing.T) {
 		received = in
 		return contract.Result{Data: Outcome{Summary: "Lookup started.", A2UI: result}}, nil
 	})
+	kit, handle := protectedKit(t)
 	mux := http.NewServeMux()
-	mux.Handle("POST /api/forms/{tool}/submit", FormAction(tools{tool.Name: tool}))
+	mux.Handle("POST /api/forms/{tool}/submit", FormActionWith(tools{tool.Name: tool}, kit))
 	ts := httptest.NewServer(mux)
 	defer ts.Close()
 	response, err := http.Post(ts.URL+"/api/forms/"+tool.Name+"/submit", "application/json",
-		bytes.NewBufferString(`{"values":{"exam":"al","year":"2025","indexNumber":"1234567"}}`))
+		bytes.NewBufferString(`{"values":{"exam":"al","year":"2025","indexNumber":"`+handle("1234567")+`"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,15 +269,18 @@ func TestFormActionRejectsInvalidSubmissionsBeforeCallingTheTool(t *testing.T) {
 		calls.Add(1)
 		return contract.Result{}, nil
 	})
-	handler := FormAction(tools{tool.Name: tool})
+	kit, handle := protectedKit(t)
+	handler := FormActionWith(tools{tool.Name: tool}, kit)
+	good := handle("1234567")
 	bad := map[string]string{
-		"missing required": `{"values":{"exam":"al","year":"2025"}}`,
-		"not in enum":      `{"values":{"exam":"mba","year":"2025","indexNumber":"1234567"}}`,
-		"pattern":          `{"values":{"exam":"al","year":"2025","indexNumber":"12ab"}}`,
-		"extra field":      `{"values":{"exam":"al","year":"2025","indexNumber":"1234567","admin":"1"}}`,
-		"non string":       `{"values":{"exam":"al","year":"2025","indexNumber":1234567}}`,
-		"extra key":        `{"values":{},"model":"x"}`,
-		"not json":         `nope`,
+		"missing required":          `{"values":{"exam":"al","year":"2025"}}`,
+		"not in enum":               `{"values":{"exam":"mba","year":"2025","indexNumber":"` + good + `"}}`,
+		"pattern":                   `{"values":{"exam":"al","year":"2025","indexNumber":"` + handle("123456") + `"}}`,
+		"extra field":               `{"values":{"exam":"al","year":"2025","indexNumber":"` + good + `","admin":"1"}}`,
+		"non string":                `{"values":{"exam":"al","year":"2025","indexNumber":1234567}}`,
+		"typed value, not a handle": `{"values":{"exam":"al","year":"2025","indexNumber":"1234567"}}`,
+		"extra key":                 `{"values":{},"model":"x"}`,
+		"not json":                  `nope`,
 	}
 	for name, body := range bad {
 		if code := post(handler, tool.Name, body).Code; code < 400 || code >= 500 {
@@ -279,19 +299,20 @@ func TestFormActionKeepsHandlerErrorsAndBadSurfacesFromTheUser(t *testing.T) {
 	leaky := lookupTool(t, func(context.Context, map[string]any) (contract.Result, error) {
 		return contract.Result{}, errors.New("portal rejected index 1234567")
 	})
-	body := `{"values":{"exam":"al","year":"2025","indexNumber":"1234567"}}`
-	recorder := post(FormAction(tools{leaky.Name: leaky}), leaky.Name, body)
+	kit, handle := protectedKit(t)
+	body := `{"values":{"exam":"al","year":"2025","indexNumber":"` + handle("1234567") + `"}}`
+	recorder := post(FormActionWith(tools{leaky.Name: leaky}, kit), leaky.Name, body)
 	if recorder.Code != http.StatusBadGateway || strings.Contains(recorder.Body.String(), "1234567") {
 		t.Fatalf("error must be generic: %d %s", recorder.Code, recorder.Body)
 	}
 	unsafe := lookupTool(t, func(context.Context, map[string]any) (contract.Result, error) {
 		return contract.Result{Data: Outcome{A2UI: []json.RawMessage{json.RawMessage(`{"version":"1.0","createSurface":{}}`)}}}, nil
 	})
-	if code := post(FormAction(tools{unsafe.Name: unsafe}), unsafe.Name, body).Code; code != http.StatusBadGateway {
+	if code := post(FormActionWith(tools{unsafe.Name: unsafe}, kit), unsafe.Name, body).Code; code != http.StatusBadGateway {
 		t.Fatalf("a result surface that fails validation is not forwarded: %d", code)
 	}
 	panicking := lookupTool(t, func(context.Context, map[string]any) (contract.Result, error) { panic("boom") })
-	if code := post(FormAction(tools{panicking.Name: panicking}), panicking.Name, body).Code; code != http.StatusBadGateway {
+	if code := post(FormActionWith(tools{panicking.Name: panicking}, kit), panicking.Name, body).Code; code != http.StatusBadGateway {
 		t.Fatalf("a panicking handler is contained: %d", code)
 	}
 }

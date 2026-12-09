@@ -92,8 +92,17 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	jobRoutes := &jobs.Routes{Manager: manager, Owner: storage.OwnerID, SameOrigin: sameOrigin, Inputs: map[string]func(json.RawMessage) (any, error){"exams": lookups.ParseInput}}
 	jobRoutes.Register(mux)
 	forms := formSource{mcpSvc.Registry, manager}
-	formAction := a2ui.FormAction(forms)
+	protected := &a2ui.Protected{Store: a2ui.NewMaskedProtected(store.Masker()), Owner: func(r *http.Request) string { return storage.OwnerID(r.Context()) }}
+	formAction := a2ui.FormActionWith(forms, protected)
 	formStep := a2ui.FormStepAction(forms)
+	protectedPost := a2ui.ProtectedPost(forms, protected)
+	mux.HandleFunc("POST /api/protected/{tool}/{field}", func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
+			return
+		}
+		protectedPost.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
 		if !sameOrigin(r) {
 			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})

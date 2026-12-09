@@ -52,6 +52,8 @@ export default {
   "Examination lookup form": "විභාග ප්‍රතිඵල සෙවුම් පෝරමය",
   "Government services form": "රජයේ සේවා පෝරමය",
   "This value could not be shown. It may belong to another session.": "මෙම අගය පෙන්විය නොහැකි විය. එය වෙනත් සැසියකට අයත් විය හැක.",
+  "Stored securely. It is not shown to the AI.": "ආරක්ෂිතව ගබඩා කළා. AI වෙත නොපෙන්වයි.",
+  "This value could not be stored. Try again.": "මෙම අගය ගබඩා කළ නොහැකි විය. නැවත උත්සාහ කරන්න.",
   "Working…": "සකසමින්…",
   "These examination results could not be displayed safely.": "මෙම විභාග ප්‍රතිඵල ආරක්ෂිතව පෙන්විය නොහැකි විය.",
   "This interactive form could not be displayed safely. Ask Gov AI to show it again.": "මෙම අන්තර්ක්‍රියාකාරී පෝරමය ආරක්ෂිතව පෙන්විය නොහැකි විය. එය නැවත පෙන්වන ලෙස Gov AI ගෙන් ඉල්ලන්න.",
