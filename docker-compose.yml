@@ -5,12 +5,30 @@ services:
     environment:
       ADDR: 0.0.0.0:8080
       DATA_DIR: /app/.govai-data
+      DATABASE_URL: postgres://govai:${POSTGRES_PASSWORD:-govai}@postgres:5432/govai?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
     # The bind-mounted vault.key inherits 0644 from the host; storage requires 0600.
     entrypoint: ["sh", "-c", "chmod 600 /app/.govai-data/vault.key 2>/dev/null; exec ./server"]
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:
       - ./backend/.govai-data:/app/.govai-data
+
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: govai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-govai}
+      POSTGRES_DB: govai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "govai"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   frontend:
     build: frontend
@@ -20,3 +38,6 @@ services:
       - backend
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
+
+volumes:
+  pgdata:

@@ -13,6 +13,7 @@ import (
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 )
 
 var _ connectors.Vault = (*storage.Store)(nil)
@@ -53,7 +54,7 @@ func callLogin(t *testing.T, srv *httptest.Server, handle string) (*mcp.CallTool
 }
 
 func TestConnectorLogsInWithHandleAndResultHasNoPassword(t *testing.T) {
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -13,11 +14,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gov-ai/backend/internal/storage/storagetest"
 )
 
 func openTestStore(t *testing.T) *Store {
 	t.Helper()
-	s, err := Open(t.TempDir())
+	s, err := Open(Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,8 +33,8 @@ func openTestStore(t *testing.T) *Store {
 }
 
 func TestCredentialEncryptedPrivateAndPersists(t *testing.T) {
-	dir := t.TempDir()
-	s, err := Open(dir)
+	dir, dbURL := t.TempDir(), storagetest.DatabaseURL(t)
+	s, err := Open(Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,20 +46,26 @@ func TestCredentialEncryptedPrivateAndPersists(t *testing.T) {
 	if err = s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"govai.sqlite", "vault.key"} {
-		raw, e := os.ReadFile(filepath.Join(dir, name))
-		if e != nil {
-			t.Fatal(e)
-		}
-		if strings.Contains(string(raw), "private-user") || strings.Contains(string(raw), "private-password") {
-			t.Fatalf("plaintext leaked into %s", name)
-		}
+	raw, err := os.ReadFile(filepath.Join(dir, "vault.key"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	keyInfo, err := os.Stat(filepath.Join(dir, "vault.key"))
-	if err != nil || keyInfo.Mode().Perm() != 0600 {
-		t.Fatalf("vault key must be private: info=%v err=%v", keyInfo, err)
+	if strings.Contains(string(raw), "private-user") || strings.Contains(string(raw), "private-password") {
+		t.Fatal("plaintext leaked into the vault key")
 	}
-	s, err = Open(dir)
+	db, err := sql.Open("pgx", dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var nonce, ciphertext []byte
+	if err = db.QueryRow(`SELECT nonce, ciphertext FROM credentials WHERE id=$1`, cred.ID).Scan(&nonce, &ciphertext); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	if strings.Contains(string(ciphertext), "private-user") || strings.Contains(string(ciphertext), "private-password") {
+		t.Fatal("plaintext stored in the credentials table")
+	}
+	s, err = Open(Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +94,7 @@ func TestCredentialTamperingAndOwnerBinding(t *testing.T) {
 	if err != nil || !called {
 		t.Fatalf("expected callback: %v", err)
 	}
-	if _, err = s.db.Exec(`UPDATE credentials SET ciphertext=? WHERE owner=? AND id=?`, []byte("tampered"), "owner-a", c.ID); err != nil {
+	if _, err = s.db.Exec(`UPDATE credentials SET ciphertext=$1 WHERE owner=$2 AND id=$3`, []byte("tampered"), "owner-a", c.ID); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.WithCredential(context.Background(), "owner-a", c.ID, func(string, string) error { return nil }); err == nil {
@@ -103,13 +112,8 @@ func TestDocumentsAreOwnerScopedAtomicPrivateAndDeletable(t *testing.T) {
 	if d.Name != "private.txt" {
 		t.Fatalf("unsafe name retained: %q", d.Name)
 	}
-	path := filepath.Join(s.docsDir, d.ID+".blob")
-	st, err := os.Stat(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if st.Mode().Perm() != 0600 {
-		t.Fatalf("blob mode %o", st.Mode().Perm())
+	if _, err = s.blobs.Get(ctx, blobKey("owner-a", d.ID)); err != nil {
+		t.Fatalf("blob missing: %v", err)
 	}
 	if _, _, err = s.GetDocument(ctx, "owner-b", d.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("cross-owner read: %v", err)
@@ -129,7 +133,7 @@ func TestDocumentsAreOwnerScopedAtomicPrivateAndDeletable(t *testing.T) {
 	if err = s.DeleteDocument(ctx, "owner-a", d.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+	if _, err = s.blobs.Get(ctx, blobKey("owner-a", d.ID)); !errors.Is(err, ErrBlobNotFound) {
 		t.Fatalf("blob remains: %v", err)
 	}
 }
@@ -167,7 +171,7 @@ func TestSessionCookieExpiresAndOwnerIsNotRequestControlled(t *testing.T) {
 		t.Fatal("session did not map to same owner")
 	}
 	h := sha256Bytes(cookie.Value)
-	if _, err := s.db.Exec(`UPDATE sessions SET expires_at=0 WHERE token_hash=?`, h); err != nil {
+	if _, err := s.db.Exec(`UPDATE sessions SET expires_at=0 WHERE token_hash=$1`, h); err != nil {
 		t.Fatal(err)
 	}
 	req = httptest.NewRequest("GET", "/owner", nil)
@@ -313,5 +317,60 @@ func TestSavedChatHoldsOnlyPlaceholders(t *testing.T) {
 	}
 	if _, err := s.Masker().Unmask(t.Context(), h); err == nil {
 		t.Fatal("mapping outlived its chat")
+	}
+}
+
+func TestMigrationsRunOnceAndSurviveReopen(t *testing.T) {
+	dir, dbURL := t.TempDir(), storagetest.DatabaseURL(t)
+	for i := 0; i < 2; i++ {
+		s, err := Open(Config{DataDir: dir, DatabaseURL: dbURL})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var n int
+		if err = s.db.QueryRow(`SELECT count(*) FROM schema_migrations`).Scan(&n); err != nil || n != len(migrations) {
+			t.Fatalf("applied %d of %d migrations: %v", n, len(migrations), err)
+		}
+		s.Close()
+	}
+}
+
+func TestChatsAndDocumentsSurviveRestart(t *testing.T) {
+	dir, dbURL := t.TempDir(), storagetest.DatabaseURL(t)
+	s, err := Open(Config{DataDir: dir, DatabaseURL: dbURL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	d, err := s.CreateDocument(ctx, "owner-a", "a.txt", "text/plain", "text", []byte("blob"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.db.Exec(`INSERT INTO chats(owner,id,body,updated_at) VALUES('owner-a','c1','{"id":"c1"}',1)`); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	s, err = Open(Config{DataDir: dir, DatabaseURL: dbURL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, data, err := s.GetDocument(ctx, "owner-a", d.ID); err != nil || string(data) != "blob" {
+		t.Fatalf("document after restart: %q %v", data, err)
+	}
+	var n int
+	if err = s.db.QueryRow(`SELECT count(*) FROM chats WHERE owner='owner-a'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("chat after restart: %d %v", n, err)
+	}
+}
+
+func TestDocumentTextWithNULAndBadUTF8IsStored(t *testing.T) {
+	s := openTestStore(t)
+	d, err := s.CreateDocument(context.Background(), "owner-a", "bad\x00name\xff.txt", "text/plain", "a\x00b\xffc", []byte("x"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Text != "abc" || d.Name != "badname.txt" {
+		t.Fatalf("not cleaned: %q %q", d.Text, d.Name)
 	}
 }

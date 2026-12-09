@@ -23,6 +23,7 @@ import (
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 	"gov-ai/backend/internal/testfixtures"
 )
 
@@ -348,7 +349,7 @@ func modelSaw(m *scriptedModel) string {
 
 func maskedClient(t *testing.T, m *scriptedModel) *Client {
 	t.Helper()
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -454,7 +455,7 @@ func (c idCheckConnector) Tools() []contract.Tool {
 
 func unmaskingClient(t *testing.T, m model.LLM, got *[]string) *Client {
 	t.Helper()
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

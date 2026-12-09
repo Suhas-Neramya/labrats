@@ -15,10 +15,11 @@ import (
 
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 )
 
 func TestTextUploadAndOwnerIsolation(t *testing.T) {
-	store, err := storage.Open(filepath.Join(t.TempDir(), "data"))
+	store, err := storage.Open(storage.Config{DataDir: filepath.Join(t.TempDir(), "data"), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +89,7 @@ func TestTextUploadAndOwnerIsolation(t *testing.T) {
 }
 
 func TestUploadRejectsForgedMIME(t *testing.T) {
-	store, err := storage.Open(filepath.Join(t.TempDir(), "data"))
+	store, err := storage.Open(storage.Config{DataDir: filepath.Join(t.TempDir(), "data"), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +145,7 @@ func uploadText(t *testing.T, app http.Handler, text string) *httptest.ResponseR
 }
 
 func TestUploadedTextIsStoredMasked(t *testing.T) {
-	store, err := storage.Open(filepath.Join(t.TempDir(), "data"))
+	store, err := storage.Open(storage.Config{DataDir: filepath.Join(t.TempDir(), "data"), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +178,7 @@ func TestUploadedTextIsStoredMasked(t *testing.T) {
 }
 
 func TestUploadFailsClosedWhenMaskingFails(t *testing.T) {
-	store, err := storage.Open(filepath.Join(t.TempDir(), "data"))
+	store, err := storage.Open(storage.Config{DataDir: filepath.Join(t.TempDir(), "data"), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -199,7 +200,7 @@ func TestProtectedHandlesAreConsumedOnlyByASuccessfulSubmit(t *testing.T) {
 // newTestProtected is the real adapter over the real placeholder store.
 func newTestProtected(t *testing.T) ProtectedStore {
 	t.Helper()
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
