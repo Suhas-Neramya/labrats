@@ -59,7 +59,7 @@ func (s *Store) DeleteSecret(ctx context.Context, ownerID, handle string) error 
 	if !ok {
 		return ErrNotFound
 	}
-	res, err := s.db.ExecContext(ctx, `DELETE FROM credentials WHERE owner=? AND id=?`, ownerID, id)
+	res, err := s.db.ExecContext(ctx, `DELETE FROM credentials WHERE owner=$1 AND id=$2`, ownerID, id)
 	if err != nil {
 		return err
 	}
@@ -74,10 +74,10 @@ func (s *Store) openSecret(ctx context.Context, handle, serviceID string, consum
 	if !ok {
 		return "", "", ErrNotFound
 	}
-	query := `SELECT owner,nonce,ciphertext FROM credentials WHERE id=? AND service_id=?`
+	query := `SELECT owner,nonce,ciphertext FROM credentials WHERE id=$1 AND service_id=$2`
 	if consume {
 		// One statement, so two consumers cannot both get the secret.
-		query = `DELETE FROM credentials WHERE id=? AND service_id=? RETURNING owner,nonce,ciphertext`
+		query = `DELETE FROM credentials WHERE id=$1 AND service_id=$2 RETURNING owner,nonce,ciphertext`
 	}
 	var ownerID string
 	var nonce, ciphertext []byte

@@ -1,6 +1,6 @@
 # Browser worker
 
-A general Playwright worker for portals with no API. It runs one **site script** per job in its own isolated browser context (a normal desktop Chrome User-Agent, not the headless one), and hands steps only a person can do back to the caller. It binds only to `127.0.0.1:8081`. DoENETS exam results (`sites/doenets.js`) is the first site.
+A general Playwright worker for portals with no API. It runs one site script per job in its own isolated browser context, with a normal desktop Chrome User-Agent. It hands steps only a person can do back to the caller. It binds only to `127.0.0.1:8081`. DoENETS exam results (`sites/doenets.js`) is the first site; eBMD certificate copy (`sites/ebmd.js`) is the second.
 
 It never solves CAPTCHA challenges or extracts and replays their tokens. A person answers every human step.
 
@@ -12,7 +12,7 @@ npx playwright install chromium
 npm start
 ```
 
-Set `PORT` to change the port; the bind address stays loopback. Requires Node.js 20 or newer.
+Set `PORT` to change the port; the bind address stays loopback unless `HOST` is set (the container image sets it to `0.0.0.0` for Cloud Run). Requires Node.js 20 or newer.
 
 ## API
 

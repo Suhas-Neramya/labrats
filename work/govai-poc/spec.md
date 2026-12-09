@@ -177,6 +177,8 @@ type HumanStep struct {
 
 As built in T03: the types and `jobs.Manager` live in `backend/internal/jobs`. A connector registers a `jobs.Flow` per service (Start, Answer, Refresh, Image, Cancel); the flow keeps its private inputs in an opaque state blob that storage encrypts. `HumanStep` also has `Widget` for challenges the UI renders itself (hCaptcha). The agent-facing tool is the core tool `get_job_status`. The jobs API is `POST /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/step`, `GET /api/jobs/{id}/step/image` and `DELETE /api/jobs/{id}`.
 
+Contract 2 note (T23, Suhas, 2026-12-09): a job may end at "submitted, awaiting officer approval" when the agency sends the payment link later by SMS. The job's summary says so, the result card links the official payment page as guidance, and the job has no `payment_handoff` step; `payment_handoff` stays for flows where the portal shows a payment link on screen. A pending step is stored unencrypted, so a `confirm` prompt carries a masked read-back (no names, last four characters of NIC and phone) and never the portal's own summary. A connector that makes a portal send an SMS (eBMD Send PIN) starts only from a submitted form (`a2ui.FromForm`), never from the agent, and rate-limits per owner and per phone. Tool calls the built-in agent makes carry the owner and chat in their context (`masking.ScopeFrom`); outside `/mcp` clients carry none.
+
 ### Contract 3: Masking
 
 ```go

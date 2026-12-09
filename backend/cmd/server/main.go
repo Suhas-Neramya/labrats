@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	"gov-ai/backend/internal/a2ui"
@@ -35,9 +38,23 @@ func jsonResponse(w http.ResponseWriter, code int, value any) {
 	}
 }
 
+// publicOrigins are the browser-facing origins when a proxy (the Cloud Run frontend) forwards
+// requests with this service's own Host header. PUBLIC_ORIGIN is a comma-separated list.
+var publicOrigins = parseOrigins(os.Getenv("PUBLIC_ORIGIN"))
+
+func parseOrigins(list string) []string {
+	var out []string
+	for _, o := range strings.Split(list, ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
 func sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
-	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
+	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host || slices.Contains(publicOrigins, origin)
 }
 
 var chatIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
@@ -52,10 +69,18 @@ type formSource struct {
 
 func (f formSource) Tool(name string) (contract.Tool, bool) {
 	tool, ok := f.tools.Tool(name)
-	if !ok || name != "doenets_start_exam_lookup" {
+	if !ok {
 		return tool, ok
 	}
-	handler := tool.Handler
+	inner := tool.Handler
+	// A form submit carries the session's owner the way a chat request does, so connectors read it from one place.
+	handler := func(ctx context.Context, in map[string]any) (contract.Result, error) {
+		return inner(masking.WithScope(ctx, masking.Scope{OwnerID: storage.OwnerID(ctx)}), in)
+	}
+	tool.Handler = handler
+	if name != "doenets_start_exam_lookup" {
+		return tool, true
+	}
 	tool.Handler = func(ctx context.Context, in map[string]any) (contract.Result, error) {
 		result, err := handler(ctx, in)
 		var lookupErr *lookups.Error
@@ -79,7 +104,7 @@ func (f formSource) Tool(name string) (contract.Tool, bool) {
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store, manager *jobs.Manager) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
-	client.SetMasker(store.Masker())
+	client.SetMasker(withLayer2(store.Masker()))
 	layouts := newLayoutStore()
 	worker.Layouts = layouts
 	mcpSvc.Registry.SetMasker(store.Masker())
@@ -119,8 +144,11 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		formAction.ServeHTTP(w, r)
 	})
-	mux.Handle("/mcp", mcpSvc.HTTP)
-	mux.Handle("/mcp/", mcpSvc.HTTP)
+	// The deployed backend is reachable from the internet, so it turns the outside MCP endpoint off.
+	if os.Getenv("DISABLE_MCP_HTTP") != "1" {
+		mux.Handle("/mcp", mcpSvc.HTTP)
+		mux.Handle("/mcp/", mcpSvc.HTTP)
+	}
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"status": "ok", "mode": client.Mode()})
 	})
@@ -268,11 +296,18 @@ func main() {
 	if provider == "openrouter" {
 		key, modelName = os.Getenv("OPENROUTER_API_KEY"), os.Getenv("OPENROUTER_MODEL")
 	}
+	var err error
 	dataDir := os.Getenv("DATA_DIR")
 	if dataDir == "" {
 		dataDir = ".govai-data"
 	}
-	store, err := storage.Open(dataDir)
+	cfg := storage.Config{DatabaseURL: os.Getenv("DATABASE_URL"), DataDir: dataDir, BlobBucket: os.Getenv("GCS_BUCKET")}
+	if v := strings.TrimSpace(os.Getenv("VAULT_KEY")); v != "" {
+		if cfg.VaultKey, err = base64.StdEncoding.DecodeString(v); err != nil {
+			log.Fatal("VAULT_KEY must be base64 of 32 bytes")
+		}
+	}
+	store, err := storage.Open(cfg)
 	if err != nil {
 		log.Fatal("cannot initialize private application storage: ", err)
 	}

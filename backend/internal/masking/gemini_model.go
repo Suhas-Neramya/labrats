@@ -1,0 +1,44 @@
+package masking
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"google.golang.org/genai"
+)
+
+// DefaultLayer2Model is the small, fast Gemini model used for layer 2.
+const DefaultLayer2Model = "gemini-2.5-flash-lite"
+
+type geminiModel struct {
+	client *genai.Client
+	name   string
+}
+
+// NewGeminiModel makes the layer 2 Model over the Gemini API.
+func NewGeminiModel(ctx context.Context, apiKey string) (Model, error) {
+	if apiKey == "" {
+		return nil, errors.New("masking layer 2 needs a Gemini API key")
+	}
+	c, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: apiKey, Backend: genai.BackendGeminiAPI})
+	if err != nil {
+		return nil, err
+	}
+	return &geminiModel{client: c, name: DefaultLayer2Model}, nil
+}
+
+func (g *geminiModel) GenerateJSON(ctx context.Context, instruction, text string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	temp := float32(0)
+	resp, err := g.client.Models.GenerateContent(ctx, g.name, genai.Text(text), &genai.GenerateContentConfig{
+		SystemInstruction: genai.NewContentFromText(instruction, genai.RoleUser),
+		ResponseMIMEType:  "application/json",
+		Temperature:       &temp,
+	})
+	if err != nil {
+		return "", err
+	}
+	return resp.Text(), nil
+}

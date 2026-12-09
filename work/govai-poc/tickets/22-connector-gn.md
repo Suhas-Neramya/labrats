@@ -6,8 +6,8 @@ Owner: Akindu
 
 **Blocked by:** 02
 
-**Status:** todo
+**Status:** done
 
-- [ ] Fixture test from saved finder pages
+- [x] Fixture test from saved finder pages
 
 Spec: [spec.md](../spec.md)
