@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "exam": {"type": "string", "title": "Examination", "enum": ["al", "ol", "scholarship"]},
+    "year": {"type": "string", "title": "Year", "pattern": "^\\d{4}(\\(\\d{4}\\))?$"},
+    "indexNumber": {"type": "string", "title": "Index number", "pattern": "^\\d{7,8}$", "x-govai-protected": "sensitive"}
+  },
+  "required": ["exam", "year", "indexNumber"]
+}

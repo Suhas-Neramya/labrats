@@ -10,7 +10,7 @@ import { foldUpdates } from './updates.ts';
 // Copies of backend/internal/a2ui/testdata: the golden output of the Go builder
 // (Go rewrites both copies with UPDATE_FIXTURES=1) and the A2UI v1.0 spec example.
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8')) as any[];
-const profiles: Record<string, string> = { exam_choose_exam: 'exam', exam_choose_year: 'exam', exam_ready: 'exam', doenets_services: 'doenets', exam_result: 'result' };
+const profiles: Record<string, string> = { exam_choose_exam: 'exam', exam_choose_year: 'exam', exam_ready: 'exam', doenets_services: 'doenets', exam_result: 'result', sensitive_value: 'sensitive' };
 const surface = (data: any[]) => data[0].createSurface;
 const comp = (data: any[], id: string) => surface(data).components.find((c: any) => c.id === id);
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -230,4 +230,19 @@ test('updates fold onto a proxied snapshot, as Svelte $state holds it in the bro
   assert.throws(() => structuredClone(deep(fixture('exam_choose_exam'))), 'structuredClone refuses proxies');
   assert.equal(foldUpdates(deep(fixture('exam_choose_exam')), deep(toOl()))?.kind, 'updated');
   assert.equal(foldUpdates(proxied, toOl())?.kind, 'updated');
+});
+
+test('a sensitive-value surface carries only a placeholder handle, never a value', () => {
+  const data = fixture('sensitive_value');
+  assert.deepEqual(parseA2UI(data)?.model, { handle: '⟦pii:nic:0123456789abcdef0123456789abcdef⟧' });
+  for (const [name, mutate] of Object.entries({
+    'a raw value as the handle': (d: any[]) => { surface(d).dataModel.handle = '912345678V'; },
+    'a value already in the model': (d: any[]) => { surface(d).dataModel.value = '912345678V'; },
+    'literal text where the binding is': (d: any[]) => { comp(d, 'value').text = '912345678V'; },
+    'a text field': (d: any[]) => { surface(d).components.push({ id: 'x', component: 'TextField', label: 'x', variant: 'shortText', value: { '@path': '/value' } }); },
+  })) {
+    const copy = clone(data);
+    mutate(copy);
+    assert.equal(parseA2UI(copy), null, name);
+  }
 });

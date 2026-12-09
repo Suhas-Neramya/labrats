@@ -14,7 +14,7 @@ const MAX_MESSAGES = 20;
 const MAX_BYTES = 131072;
 // JSON, not structuredClone: the saved surface is a Svelte $state proxy in the browser, which structuredClone refuses.
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
-const modelKey = /^\/[a-z][a-z0-9_]{0,40}$/;
+const modelKey = /^\/[A-Za-z][A-Za-z0-9_]{0,40}$/;
 const onlyKeys = (value: Record<string, unknown>, required: string[], optional: string[] = []) =>
   required.every(key => key in value) && Object.keys(value).every(key => required.includes(key) || optional.includes(key));
 

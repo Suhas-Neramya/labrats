@@ -4,6 +4,8 @@ Owner: Suhas
 
 A2UI v1.0, forms built from tool schemas, protected fields, and the flagship eBMD flow. Follow the protocol in [BOTS.md](../BOTS.md).
 
+**Decisions (2026-12-09):** live surface updates are part of Contract 4. Result and lookup cards stay under the message that produced them, and new results never replace earlier ones. Agent-composed result surfaces are PR #8 (a Contract 4 change that needs team review). T09, T13, T23 and T24 are still in this lane.
+
 ## Queue (priority order)
 
 ### T04: A2UI v1.0 migration
@@ -34,9 +36,9 @@ A2UI v1.0, forms built from tool schemas, protected fields, and the flagship eBM
 
 - Ticket: [Aswesuma status connector](../tickets/24-connector-aswesuma.md)
 - Branch: `a2ui/24-connector-aswesuma`
-- Blocked by: 08
+- Blocked by: 02 (direct HTTP, not the browser worker)
 - May edit: `backend/internal/connectors/aswesuma/`, `browser-adapter/sites/aswesuma*` + one line in `all.go`
-- Note: Waits on 08. Before you write the fixture, check the site from a Sri Lankan network with a real browser.
+- Note: Locked (Suhas, 2026-12-09): uses direct HTTP, a Laravel form POST with CSRF token and cookie, so it does not wait on 08. Before you write the fixture, check the site from a Sri Lankan network with a real browser. Built in PR #18.
 
 ### T23: eBMD certificate copy (flagship)
 
@@ -44,7 +46,7 @@ A2UI v1.0, forms built from tool schemas, protected fields, and the flagship eBM
 - Branch: `a2ui/23-connector-ebmd`
 - Blocked by: 03, 08, 09, 13
 - May edit: `backend/internal/connectors/ebmd/`, `browser-adapter/sites/ebmd*` + one line in `all.go`
-- Note: Last in the lane: it needs 03, 08, 09 and 13. This is the PoC demo, so test it once against the live site by hand.
+- Note: Last in the lane: it needs 03, 08, 09 and 13. This is the PoC demo, so test it once against the live site by hand. Locked (Suhas, 2026-12-09): the job ends at "submitted, awaiting officer approval; payment link comes by SMS" and links the official payment page as guidance, with no in-job `payment_handoff`. This ticket also passes owner and chat scope from the chat runner into in-process tool calls, because agent-started jobs currently have no owner.
 
 ## Not yours
 
