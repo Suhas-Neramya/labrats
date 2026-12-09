@@ -13,11 +13,14 @@ import (
 )
 
 const (
-	agencyID    = "aswesuma"
-	homeURL     = "https://www.wbb.gov.lk/"
-	statusURL   = "https://iwms.wbb.gov.lk/household/search"
-	nicPattern  = `^(?:[0-9]{9}[VvXx]|[0-9]{12})$`
-	refPattern  = `^(?:HH-)?[0-9]{1,2}-[0-9]{1,2}-[0-9]{2}-[0-9]{2}-[0-9]{3}-[0-9]{5}$`
+	agencyID   = "aswesuma"
+	homeURL    = "https://www.wbb.gov.lk/"
+	statusURL  = "https://iwms.wbb.gov.lk/household/search"
+	nicPattern = `^(?:[0-9]{9}[VvXx]|[0-9]{12})$`
+	refPattern = `^(?:HH-)?[0-9]{1,2}-[0-9]{1,2}-[0-9]{2}-[0-9]{2}-[0-9]{3}-[0-9]{5}$`
+	// placeholder is what the agent passes; the registry unmasks it before the handler,
+	// which still validates the real value against nicPattern and refPattern.
+	placeholder = `⟦pii:[a-z_]+:[0-9a-f]{32}⟧`
 	toolStatus  = "aswesuma_check_status"
 	toolInfo    = "aswesuma_get_guidance"
 	statusFound = "An Aswesuma record was found. Its details are private and are not available to you."
@@ -35,8 +38,7 @@ var (
 // public lists show third parties' data. This tool only runs when the user
 // starts it from their own request and checks one number per call. It never
 // returns names, addresses or bank details, and never lists households.
-// It is not in connectors.All: Registry.Call does not unmask arguments yet, so
-// the NIC would arrive as a placeholder, and nothing supplies the owner.
+// The registry unmasks its arguments and supplies the owner from them.
 type Adapter struct {
 	client  *Client
 	limiter *limiter
@@ -100,9 +102,9 @@ func statusSchema() *jsonschema.Schema {
 		Required: []string{"lookup_by"},
 		Properties: map[string]*jsonschema.Schema{
 			"lookup_by": {Type: "string", Enum: []any{"household_reference", "nic"}},
-			"household_reference": {Type: "string", Pattern: refPattern,
+			"household_reference": {Type: "string", Pattern: "^(?:" + refPattern[1:len(refPattern)-1] + "|" + placeholder + ")$",
 				Extra: map[string]any{"x-govai-protected": "sensitive"}},
-			"nic": {Type: "string", Pattern: nicPattern,
+			"nic": {Type: "string", Pattern: "^(?:" + nicPattern[1:len(nicPattern)-1] + "|" + placeholder + ")$",
 				Extra: map[string]any{"x-govai-protected": "sensitive"}},
 		},
 	}
