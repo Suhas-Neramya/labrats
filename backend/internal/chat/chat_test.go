@@ -455,7 +455,7 @@ func (c idCheckConnector) Tools() []contract.Tool {
 
 func unmaskingClient(t *testing.T, m model.LLM, got *[]string) *Client {
 	t.Helper()
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

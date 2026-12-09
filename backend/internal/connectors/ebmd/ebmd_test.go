@@ -18,6 +18,7 @@ import (
 	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 )
 
 var wid = strings.Repeat("w", 43)
@@ -72,7 +73,7 @@ func newRig(t *testing.T) *rig {
 	now := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	r := &rig{worker: newWorker(t), manager: jobs.NewManager(jobs.NewMemoryStore()), clock: &now, t: t}
 	r.registry = connectors.MustNew(ebmd.NewConnector(r.manager, r.worker.URL, func() time.Time { return *r.clock }, nil))
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
