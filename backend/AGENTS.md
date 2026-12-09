@@ -6,9 +6,11 @@ Go 1.26, standard `net/http`, SQLite (pure Go, no CGO), Google ADK, MCP Go SDK.
 | --- | --- |
 | `cmd/server` | Routes, limits, lookup ownership, wiring |
 | `internal/chat` | Agent, instruction, document extraction |
-| `internal/mcpserver` | MCP tools, shared by external clients and the built-in agent |
-| `internal/services` | Agency catalog, exam guide and form preparation |
-| `internal/doenets` | Public Department content and the file relay |
+| `internal/mcpserver` | GOVAIMCP: registers the registry's tools for external clients and the built-in agent |
+| `internal/connectors` | Connector registry, guidance-only inventory, core tools, catalog routes; `all.go` lists connectors |
+| `internal/connectors/contract` | Contract 1 types: Connector, Agency, Service, Tool |
+| `internal/connectors/doenets` | DoENETS connector (reference): public Department content, the file relay, exam tools |
+| `internal/services` | Exam guide and form preparation |
 | `internal/examoptions` | Official exam and year choices |
 | `internal/lookups` | Candidate lookups: native hCaptcha flow or browser worker |
 | `internal/a2ui` | A2UI v1.0 builder and validator; the exam form, service browser and result surfaces |
@@ -26,8 +28,4 @@ Cache only successful public upstream responses: one minute for exam options, fi
 
 ## Adding an agency
 
-1. Confirm an official, permitted data source and record it in `docs/agencies.md`.
-2. Create `internal/<agency>` modelled on `internal/doenets`: fixed hosts, body cap, timeout, redirect check, cache.
-3. Register HTTP routes in `cmd/server` and MCP tools in `mcpserver`. MCP tools also reach the built-in agent, so the chat tests must pass and a teammate must review the PR.
-4. Add it to `services.Catalog()`, with `Connected: true` once the adapter works.
-5. Add fixture tests, including malformed, oversized, redirected and unavailable upstreams.
+Follow [internal/connectors/README.md](internal/connectors/README.md). Connector tools reach the built-in agent, so the chat tests must pass and a teammate must review the PR.

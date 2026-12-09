@@ -1,0 +1,39 @@
+package connectors
+
+import (
+	"context"
+	"errors"
+
+	"gov-ai/backend/internal/connectors/contract"
+)
+
+var coreToolNames = []string{"discover_government_services", "plan_service_task", "get_service_form", "show_sensitive_value"}
+
+// CoreTools returns the four GOVAIMCP core tools, which read the registry.
+func (r *Registry) CoreTools() []contract.Tool {
+	return []contract.Tool{
+		contract.NewTool("discover_government_services", "Find Sri Lankan government services by the user's need in their own words, or by category. Returns connected services, which GOVAI tools can do, and guidance-only services (connected false), which GOVAI can only explain with their official link.", func(_ context.Context, q Query) (any, error) {
+			return r.Discover(q)
+		}),
+		contract.NewTool("plan_service_task", "Give a truthful, non-executing plan for a service task: steps, what the user must provide, human steps and the official link. Unconnected services receive guidance only.", func(_ context.Context, in struct {
+			ServiceID string `json:"serviceId"`
+			Task      string `json:"task"`
+			Language  string `json:"language,omitempty"`
+		}) (any, error) {
+			return r.Plan(in.ServiceID, in.Task, in.Language)
+		}),
+		contract.NewTool("get_service_form", "Return a trusted A2UI form ONLY after the user requests a candidate lookup, an explicit form, or service browsing. Do not call to answer information questions. For serviceId exams, optional exam id (al, ol, scholarship) and exact official year label are public context only. The first stage asks only for an official exam choice; after the user selects it, the next stage shows the exam's official year labels. A mismatching year is left blank with a notice. The requiredFields, missingFields and availableYears metadata describe the form. Never pass protected values. Use serviceId doenets only to browse public services/news/resources.", func(ctx context.Context, in struct {
+			ServiceID string `json:"serviceId"`
+			Exam      string `json:"exam,omitempty"`
+			Year      string `json:"year,omitempty"`
+		}) (any, error) {
+			result, err := r.Form(ctx, in.ServiceID, map[string]any{"exam": in.Exam, "year": in.Year})
+			return result.Data, err
+		}),
+		contract.NewTool("show_sensitive_value", "Show a masked value to its owner in the app, never to the model. Not available yet: it always reports that the value cannot be shown.", func(context.Context, struct {
+			Handle string `json:"handle"`
+		}) (any, error) {
+			return nil, errors.New("showing saved sensitive values is not available yet")
+		}),
+	}
+}

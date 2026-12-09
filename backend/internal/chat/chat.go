@@ -231,7 +231,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 		}
 		if ev != nil && ev.Content != nil {
 			for _, p := range ev.Content.Parts {
-				if p.FunctionResponse != nil && p.FunctionResponse.Name == "start_exam_lookup" {
+				if p.FunctionResponse != nil && p.FunctionResponse.Name == "doenets_start_exam_lookup" {
 					lookupID = findLookupID(p.FunctionResponse.Response)
 					if lookupID != "" {
 						message := map[string]string{"en": "Your lookup has started. Follow its status and complete any verification in the card below.", "si": "ඔබගේ සෙවීම ආරම්භ කර ඇත. තත්ත්වය බලා කාඩ්පතේ ඇති තහවුරු කිරීම සම්පූර්ණ කරන්න.", "ta": "தேடல் தொடங்கியது. அதன் நிலையைப் பார்த்து கீழுள்ள அட்டையில் சரிபார்ப்பை முடிக்கவும்."}[language]

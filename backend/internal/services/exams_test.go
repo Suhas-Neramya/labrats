@@ -26,24 +26,6 @@ func TestExamGuides(t *testing.T) {
 	}
 }
 
-func TestCatalogAndPlanKeepUnconnectedServicesHonest(t *testing.T) {
-	if len(Catalog()) != 4 {
-		t.Fatalf("catalog size=%d", len(Catalog()))
-	}
-	for _, id := range []string{"ird", "police", "registrar"} {
-		p, err := Plan(id, "check status")
-		if err != nil || p.Connected || len(p.Steps) == 0 {
-			t.Fatalf("plan for %s: %+v %v", id, p, err)
-		}
-	}
-	if _, err := Plan("not-a-service", "pay tax"); err == nil {
-		t.Fatal("unknown service accepted")
-	}
-	if _, err := Plan("ird", " "); err == nil {
-		t.Fatal("empty task accepted")
-	}
-}
-
 func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 	mux := http.NewServeMux()
 	Register(mux, testfixtures.ExamOptionsClient())

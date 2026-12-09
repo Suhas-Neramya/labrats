@@ -49,7 +49,7 @@ func TestOpenRouterToolAndHistory(t *testing.T) {
 		if body.Model != "test/model" || len(body.Tools) == 0 {
 			t.Errorf("model or exam tool missing: %+v", body)
 		}
-		payload := `{"id":"reply","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"call_1","type":"function","function":{"name":"get_exam_service","arguments":"{\"exam\":\"ol\"}"}}]}}]}`
+		payload := `{"id":"reply","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","tool_calls":[{"id":"call_1","type":"function","function":{"name":"doenets_get_exam_service","arguments":"{\"exam\":\"ol\"}"}}]}}]}`
 		if calls == 1 {
 			data, _ := json.Marshal(body.Messages)
 			if !strings.Contains(string(data), "I took O/L") || !strings.Contains(string(data), "How can I help?") {

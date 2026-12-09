@@ -45,7 +45,7 @@ func TestMCPStartReturnsCapabilityFromActualToolResult(t *testing.T) {
 	defer worker.Close()
 	server := mcpserver.New(&lookups.Client{BaseURL: worker.URL, Options: testfixtures.ExamOptionsClient()})
 	m := &scriptedModel{responses: []*genai.Content{
-		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}}}}},
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "doenets_start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}}}}},
 		genai.NewContentFromText("Complete the verification below.", genai.RoleModel),
 	}}
 	c, err := NewWithMCPServer(m, server)
@@ -59,7 +59,7 @@ func TestMCPStartReturnsCapabilityFromActualToolResult(t *testing.T) {
 	if len(m.requests) != 1 {
 		t.Fatalf("lookup used %d model calls; want one", len(m.requests))
 	}
-	m.responses = []*genai.Content{{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}}}}}}
+	m.responses = []*genai.Content{{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "doenets_start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}}}}}}
 	m.err = errors.New("provider unavailable after the tool succeeded")
 	answer, id, err = c.ReplyWithLookup(t.Context(), []Message{{Role: "user", Content: "Start my lookup"}})
 	if err != nil || id == "" || !strings.Contains(answer, "lookup has started") {
@@ -88,7 +88,7 @@ func (m *scriptedModel) GenerateContent(_ context.Context, req *model.LLMRequest
 
 func TestADKToolAndHistory(t *testing.T) {
 	m := &scriptedModel{responses: []*genai.Content{
-		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_exam_service", Args: map[string]any{"exam": "ol"}}}}},
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "doenets_get_exam_service", Args: map[string]any{"exam": "ol"}}}}},
 		genai.NewContentFromText("Open the official portal for O/L.", genai.RoleModel),
 	}}
 	c, err := testClientWithModel(m)
@@ -269,7 +269,7 @@ func TestModelCallCreatesDynamicExamFormFromValidatedPublicContext(t *testing.T)
 
 func TestGenericToolAndModelTextCannotInventExamForm(t *testing.T) {
 	m := &scriptedModel{responses: []*genai.Content{
-		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_exam_service", Args: map[string]any{"exam": "ol"}}}}},
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "doenets_get_exam_service", Args: map[string]any{"exam": "ol"}}}}},
 		genai.NewContentFromText("Here is the official portal guide.", genai.RoleModel),
 	}}
 	c, err := testClientWithModel(m)
@@ -297,7 +297,7 @@ func TestGenericToolAndModelTextCannotInventExamForm(t *testing.T) {
 func TestAvailabilityQuestionUsesReadOnlyGuidanceWithoutAForm(t *testing.T) {
 	const question = "What years I can check results for Grade 5 scholarship"
 	m := &scriptedModel{responses: []*genai.Content{
-		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_exam_service", Args: map[string]any{"exam": "scholarship"}}}}},
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "doenets_get_exam_service", Args: map[string]any{"exam": "scholarship"}}}}},
 		genai.NewContentFromText("I cannot confirm a verified list of retrievable years from this integration.", genai.RoleModel),
 	}}
 	c, err := testClientWithModel(m)

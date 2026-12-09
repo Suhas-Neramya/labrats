@@ -108,13 +108,15 @@ type Connector interface {
 
 type Service struct {
     ID, AgencyID   string
-    Title          I18n             // en/si/ta
+    Title, Summary I18n             // en/si/ta
+    Category       string           // one of the fixed discovery categories
     Kind           ServiceKind      // info | lookup | application | booking | status
     Connected      bool             // false = guidance + official link only
     Inputs         []InputSpec      // what the user must provide
     HumanSteps     []HumanStepKind  // captcha_image | captcha_click | otp | confirm | payment_handoff | upload
     Steps          []I18n           // plan shown by plan_service_task
     OfficialURL    string
+    Keywords       []string         // words people use; discovery matches them
 }
 
 type Tool struct {
@@ -122,7 +124,16 @@ type Tool struct {
     InputSchema       *jsonschema.Schema  // drives the generated form (Contract 4)
     Handler           func(ctx context.Context, in map[string]any) (Result, error)
 }
+
+type Result struct{ Data any }  // what the agent sees; never private results
+
+// Optional: a connector with trusted forms; get_service_form calls it.
+type FormProvider interface {
+    ServiceForm(ctx context.Context, serviceID string, in map[string]any) (Result, error)
+}
 ```
+
+As built in T02: the types live in `backend/internal/connectors/contract`, and `contract.NewTool` infers a tool's schema from a Go input struct. A connector's service replaces the guidance-only inventory entry with the same ID, so connectors use the IDs in `backend/internal/connectors/inventory.go`.
 
 - The registry holds every connector. GOVAIMCP registers their tools at startup, plus four core tools:
   - `discover_government_services` (filter by need, category, language)

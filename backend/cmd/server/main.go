@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"gov-ai/backend/internal/chat"
+	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/documents"
-	"gov-ai/backend/internal/doenets"
 	"gov-ai/backend/internal/examoptions"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
@@ -45,6 +45,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		worker.Options = &examoptions.Client{}
 	}
 	services.Register(mux, worker.Options)
+	mcpSvc.Registry.Register(mux)
 	doenets.RegisterWithClient(mux, doenets.NewCachedClient(nil))
 	documents.Register(mux, store, client.ExtractDocument)
 	integration := router.New(worker)
