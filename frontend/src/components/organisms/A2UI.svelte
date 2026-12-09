@@ -30,6 +30,7 @@
   const t = (key: string) => translate(key, language);
   let validation = $state('');
   let submitting = $state(false);
+  const validationId = $props.id();
   $effect(() => {
     const input = messages;
     let cancelled = false;
@@ -108,8 +109,8 @@
   {:else}
     <section class="a2ui-card" aria-label={surface.profile === 'exam' ? t('Examination lookup form') : t('Government services form')}>
       <form onsubmit={submit}>
-        <A2UITree {surface} values={model} {language} disabled={busy || submitting} {submitting} invalid={!!validation} describedby={validation ? 'a2ui-validation' : undefined} onchange={updateValue} />
-        {#if validation}<p id="a2ui-validation" class="a2ui-error" role="alert">{validation}</p>{/if}
+        <A2UITree {surface} values={model} {language} disabled={busy || submitting} {submitting} invalid={!!validation} describedby={validation ? validationId : undefined} onchange={updateValue} />
+        {#if validation}<p id={validationId} class="a2ui-error" role="alert">{validation}</p>{/if}
       </form>
     </section>
   {/if}
