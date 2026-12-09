@@ -1,10 +1,7 @@
 // eBMD certificate copy (https://online.ebmd.rgd.gov.lk/), Registrar General's Department.
-// The person types the texted PIN and confirms; this script never reads the PIN
-// from anywhere else. Labels are matched by text because the portal's Angular
-// bundle changes its generated names on every deploy. These labels have not been
-// checked against the live portal yet (see docs/agencies.md).
-// Errors that are not safe() are replaced by the worker, because a Playwright
-// error can echo the value it was typing.
+// Labels are matched by text because the portal's Angular bundle changes its
+// generated names on every deploy. They are not yet checked against the live portal.
+// Errors that are not safe() are replaced by the worker: a Playwright error can echo the value it was typing.
 import { safe } from '../worker.js';
 
 export const TARGET = 'https://online.ebmd.rgd.gov.lk/';
@@ -32,7 +29,7 @@ const rules = {
   person_name: text(), gender: v => ['Male', 'Female'].includes(v), mother_name: text(), male_name: text(), female_name: text(),
   collection_district: text(), collection_ds: text(), address_line1: text(), city: text(), delivery_district: text(), delivery_ds: text(),
 };
-const required = ['certificate_type', 'delivery_type', 'requester_name', 'nic', 'phone_number', 'registered_district', 'event_date'];
+const required = ['certificate_type', 'delivery_type', 'requester_name', 'nic', 'phone_number', 'registered_district', 'registered_ds', 'event_date'];
 
 /** Validates the request the Go connector sends. Errors name the field, never the value. */
 export function parse(input) {

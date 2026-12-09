@@ -128,6 +128,9 @@ func (c *Connector) request(ctx context.Context, in Input) (any, error) {
 		return nil, userError(http.StatusTooManyRequests, err.Error())
 	}
 	job, err := c.jobs.Start(ctx, owner, ServiceID, in)
+	if err != nil {
+		c.limiter.Undo(owner, in.Phone) // no PIN was sent, so the attempt does not count
+	}
 	var public *jobs.Error
 	if errors.As(err, &public) {
 		return nil, userError(public.Status, public.Message)

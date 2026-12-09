@@ -1,6 +1,6 @@
 # Browser worker
 
-A general Playwright worker for portals with no API. It runs one **site script** per job in its own isolated browser context (a normal desktop Chrome User-Agent, not the headless one), and hands steps only a person can do back to the caller. It binds only to `127.0.0.1:8081`. DoENETS exam results (`sites/doenets.js`) is the first site; eBMD certificate copy (`sites/ebmd.js`) is the second.
+A general Playwright worker for portals with no API. It runs one site script per job in its own isolated browser context, with a normal desktop Chrome User-Agent. It hands steps only a person can do back to the caller. It binds only to `127.0.0.1:8081`. DoENETS exam results (`sites/doenets.js`) is the first site; eBMD certificate copy (`sites/ebmd.js`) is the second.
 
 It never solves CAPTCHA challenges or extracts and replays their tokens. A person answers every human step.
 

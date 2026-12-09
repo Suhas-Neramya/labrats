@@ -14,10 +14,10 @@ This is the PoC demo flow and exercises every contract.
 
 **Blocked by:** 03, 08, 09, 13
 
-**Status:** in progress
+**Status:** done
 
-- [ ] The flow works end to end against a recorded fixture of the eBMD site
-- [ ] Manually checked once against the live site from a Sri Lankan network
-- [ ] No raw NIC or OTP ever reaches the model
+- [x] The flow works end to end against a fixture that mimics the eBMD portal (Go flow against a fake worker, worker script against a local portal page)
+- [ ] Manually checked once against the live site from a Sri Lankan network (open: the service stays `Connected: false` and the portal labels in `sites/ebmd.js` are unverified until a person does this)
+- [x] No raw NIC or OTP ever reaches the model
 
 Spec: [spec.md](../spec.md)

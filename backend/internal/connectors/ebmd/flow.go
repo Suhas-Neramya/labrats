@@ -30,12 +30,25 @@ type state struct {
 	WorkerID string `json:"workerId"`
 }
 
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return strings.ToValidUTF8(s[:n], "")
+}
+
 func portalFailure(message string) string {
 	return message + " You can use the official portal instead: " + OfficialURL
 }
 
+// failed ends the job. Only a failure that says nothing was submitted may tell the agent so; after the
+// confirm click the portal may have filed the request, so the summary stays neutral.
 func failed(message string) jobs.Update {
-	return jobs.Update{Status: jobs.Failed, Progress: contract.I18n{En: message}, Summary: "The request ended without being submitted: " + message}
+	summary := "The request failed and may or may not have been filed; the person should check the official portal: " + message
+	if strings.Contains(message, "Nothing was submitted") {
+		summary = "The request ended without being submitted: " + message
+	}
+	return jobs.Update{Status: jobs.Failed, Progress: contract.I18n{En: message}, Summary: summary}
 }
 
 // update maps the worker's job to Contract 2. Only text the site script wrote
@@ -47,19 +60,19 @@ func update(j workerJob) jobs.Update {
 		return jobs.Update{Status: jobs.Running, Progress: progress, Summary: "The request is running on the official portal."}
 	case "needs_input":
 		if j.Pending != nil {
-			prompt := contract.I18n{En: j.Pending.Prompt}
+			prompt := contract.I18n{En: truncate(j.Pending.Prompt, 600)}
 			switch j.Pending.Kind {
 			case "otp":
 				return jobs.Update{Status: jobs.NeedsInput, Progress: progress, Summary: otpWait, Pending: &jobs.HumanStep{Kind: contract.StepOTP, Prompt: prompt}}
 			case "confirm":
-				prompt.En = "Check your request, then confirm to submit it to the portal.\n" + j.Pending.Prompt
+				prompt.En = "Check your request, then confirm to submit it to the portal.\n" + truncate(j.Pending.Prompt, 600)
 				return jobs.Update{Status: jobs.NeedsInput, Progress: progress, Summary: confirmWait, Pending: &jobs.HumanStep{Kind: contract.StepConfirm, Prompt: prompt}}
 			}
 		}
 		return failed(portalFailure("The portal asked for a step GOVAI does not support."))
 	case "done":
 		if j.Result == nil || !reRequestID.MatchString(j.Result.RequestID) {
-			return failed(portalFailure("The portal did not return a request ID; check the official portal before trying again."))
+			return jobs.Update{Status: jobs.Failed, Progress: contract.I18n{En: portalFailure("The portal did not return a request ID, so GOVAI cannot tell whether the request was filed. Check the official portal before trying again.")}, Summary: "The outcome is unknown: the portal returned no request ID."}
 		}
 		u := jobs.Update{Status: jobs.Done, Progress: contract.I18n{En: "Request submitted"}, Summary: doneSummary}
 		if surface, err := ResultSurface(j.Result.RequestID); err == nil {

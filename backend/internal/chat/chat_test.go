@@ -625,10 +625,10 @@ func TestAgentToolCallsCarryTheOwnerAndChatButExternalMCPClientsDoNot(t *testing
 	}
 
 	// An outside MCP client over HTTP carries no user, so the tool sees no owner.
-	http := httptest.NewServer(server.HTTP)
-	defer http.Close()
+	outside := httptest.NewServer(server.HTTP)
+	defer outside.Close()
 	client := mcp.NewClient(&mcp.Implementation{Name: "outside", Version: "1"}, nil)
-	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{Endpoint: http.URL}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{Endpoint: outside.URL}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

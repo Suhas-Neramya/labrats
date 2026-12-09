@@ -17,8 +17,8 @@ type Input struct {
 	NIC                string `json:"nic"`
 	Phone              string `json:"phone_number"`
 	RegisteredDistrict string `json:"registered_district"`
+	RegisteredDS       string `json:"registered_ds"`
 	EventDate          string `json:"event_date"`
-	RegisteredDS       string `json:"registered_ds,omitempty"`
 	PersonName         string `json:"person_name,omitempty"`
 	Gender             string `json:"gender,omitempty"`
 	MotherName         string `json:"mother_name,omitempty"`
@@ -55,11 +55,11 @@ func (in Input) Validate(now time.Time) error {
 		}
 		return nil
 	}
-	latin := func(name, v string, required bool) error {
+	latin := func(name, v string, required bool, max int) error {
 		if v == "" && !required {
 			return nil
 		}
-		if len(v) > 200 || !reName.MatchString(v) {
+		if len(v) > max || !reName.MatchString(v) {
 			return fmt.Errorf("%s must use English letters and spaces only", name)
 		}
 		return nil
@@ -70,11 +70,13 @@ func (in Input) Validate(now time.Time) error {
 	if !rePhone.MatchString(in.Phone) {
 		return fmt.Errorf("phone_number must be a 10 digit Sri Lankan mobile number starting with 0")
 	}
-	if err := latin("requester_name", in.RequesterName, true); err != nil {
+	if err := latin("requester_name", in.RequesterName, true, 100); err != nil {
 		return err
 	}
-	if err := required("registered_district", in.RegisteredDistrict); err != nil {
-		return err
+	for _, p := range [][2]string{{"registered_district", in.RegisteredDistrict}, {"registered_ds", in.RegisteredDS}} {
+		if err := required(p[0], p[1]); err != nil {
+			return err
+		}
 	}
 	if _, err := time.Parse("2006-01-02", in.EventDate); err != nil {
 		return fmt.Errorf("event_date must be YYYY-MM-DD")
@@ -84,20 +86,20 @@ func (in Input) Validate(now time.Time) error {
 	}
 	switch in.CertificateType {
 	case "Birth", "Death":
-		if err := latin("person_name", in.PersonName, true); err != nil {
+		if err := latin("person_name", in.PersonName, true, 200); err != nil {
 			return err
 		}
 		if in.Gender != "Male" && in.Gender != "Female" {
 			return fmt.Errorf("gender must be Male or Female")
 		}
-		if err := latin("mother_name", in.MotherName, false); err != nil {
+		if err := latin("mother_name", in.MotherName, false, 200); err != nil {
 			return err
 		}
 	case "Marriage":
-		if err := latin("male_name", in.MaleName, true); err != nil {
+		if err := latin("male_name", in.MaleName, true, 200); err != nil {
 			return err
 		}
-		if err := latin("female_name", in.FemaleName, true); err != nil {
+		if err := latin("female_name", in.FemaleName, true, 200); err != nil {
 			return err
 		}
 	default:
@@ -118,12 +120,4 @@ func (in Input) Validate(now time.Time) error {
 		return nil
 	}
 	return fmt.Errorf("delivery_type must be Collect or Speed Post")
-}
-
-// MaskedPhone shows only the last four digits.
-func MaskedPhone(p string) string {
-	if len(p) < 4 {
-		return "XXXX"
-	}
-	return strings.Repeat("X", len(p)-4) + p[len(p)-4:]
 }

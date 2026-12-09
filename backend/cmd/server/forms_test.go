@@ -208,7 +208,7 @@ func TestEBMDFormSubmitReachesTheConnectorWithTheSessionOwner(t *testing.T) {
 		}
 		return out.Handle
 	}
-	values := `{"values":{"requester_name":"Test Person","nic":"` + handle("nic", "199012345678") + `","phone_number":"` + handle("phone_number", "0771234567") + `","certificate_type":"Birth","registered_district":"Colombo","event_date":"1990-05-01","person_name":"Child Name","gender":"Female","delivery_type":"Collect","collection_district":"Colombo","collection_ds":"Colombo"}}`
+	values := `{"values":{"requester_name":"Test Person","nic":"` + handle("nic", "199012345678") + `","phone_number":"` + handle("phone_number", "0771234567") + `","certificate_type":"Birth","registered_district":"Colombo","registered_ds":"Colombo","event_date":"1990-05-01","person_name":"Child Name","gender":"Female","delivery_type":"Collect","collection_district":"Colombo","collection_ds":"Colombo"}}`
 	rec := call("/api/forms/ebmd_request_certificate/submit", values)
 	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "browser worker") {
 		t.Fatalf("submit: %d %s", rec.Code, rec.Body)

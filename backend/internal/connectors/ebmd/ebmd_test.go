@@ -2,6 +2,7 @@ package ebmd_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -104,7 +105,7 @@ func (r *rig) store(t *testing.T, owner, field, value string) (string, int) {
 func values() map[string]any {
 	return map[string]any{
 		"requester_name": "Test Person", "nic": "199012345678", "phone_number": "0771234567",
-		"certificate_type": "Birth", "registered_district": "Colombo", "event_date": "1990-05-01",
+		"certificate_type": "Birth", "registered_district": "Colombo", "registered_ds": "Colombo", "event_date": "1990-05-01",
 		"person_name": "Child Name", "gender": "Female",
 		"delivery_type": "Collect", "collection_district": "Colombo", "collection_ds": "Colombo",
 	}
@@ -328,6 +329,16 @@ func TestFailuresAndTheWorkerAnsweringOutOfShapeEndTheJobSafely(t *testing.T) {
 		t.Fatalf("failed job: %+v", got)
 	}
 
+	// After the confirm click the portal may have filed the request, so the agent is not told it was not.
+	*r.clock = r.clock.Add(2 * time.Minute)
+	r.worker.set(job("running", "Opening the official eBMD portal.", ""))
+	id = started(t, r.post("owner-8", values()))
+	r.worker.set(job("failed", "The portal did not confirm the submission. Check the official portal before trying again.", ""))
+	got, _ = r.manager.Get(t.Context(), id)
+	if got.Status != jobs.Failed || strings.Contains(got.Summary, "without being submitted") || !strings.Contains(got.Summary, "may or may not have been filed") {
+		t.Fatalf("failure after confirm: %q", got.Summary)
+	}
+
 	id = started(t, func() *httptest.ResponseRecorder {
 		*r.clock = r.clock.Add(2 * time.Minute)
 		return r.post("owner-9", values())
@@ -382,3 +393,30 @@ func TestDiscoveryFindsTheServiceAndPlansTheHumanSteps(t *testing.T) {
 }
 
 func mustJSON(v any) []byte { b, _ := json.Marshal(v); return b }
+
+func TestAFailedStartDoesNotUseUpThePINQuota(t *testing.T) {
+	r := newRig(t)
+	r.worker.Close()
+	for i := 0; i < 6; i++ {
+		*r.clock = r.clock.Add(2 * time.Minute)
+		if rec := r.post("owner-1", values()); rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("attempt %d: %d %s", i, rec.Code, rec.Body)
+		}
+	}
+}
+
+func TestSendPINIsCappedInTotalSoARotatingOwnerCannotFloodThePortal(t *testing.T) {
+	r := newRig(t)
+	sent := 0
+	for i := 0; i < 40; i++ {
+		*r.clock = r.clock.Add(time.Second) // each owner is new and each phone is new
+		v := values()
+		v["phone_number"] = fmt.Sprintf("077123%04d", i)
+		if rec := r.post(fmt.Sprintf("owner-%d", i), v); rec.Code == 200 {
+			sent++
+		}
+	}
+	if len(r.worker.log()) != 30 || sent != 30 {
+		t.Fatalf("PINs requested: %d (sent %d), want 30", len(r.worker.log()), sent)
+	}
+}
