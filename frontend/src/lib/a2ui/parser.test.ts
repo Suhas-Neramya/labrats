@@ -10,7 +10,7 @@ import { foldUpdates } from './updates.ts';
 // Copies of backend/internal/a2ui/testdata: the golden output of the Go builder
 // (Go rewrites both copies with UPDATE_FIXTURES=1) and the A2UI v1.0 spec example.
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8')) as any[];
-const profiles: Record<string, string> = { exam_choose_exam: 'exam', exam_choose_year: 'exam', exam_ready: 'exam', doenets_services: 'doenets', exam_result: 'result' };
+const profiles: Record<string, string> = { exam_choose_exam: 'exam', exam_choose_year: 'exam', exam_ready: 'exam', doenets_services: 'doenets', exam_result: 'result', exam_result_composed: 'result' };
 const surface = (data: any[]) => data[0].createSurface;
 const comp = (data: any[], id: string) => surface(data).components.find((c: any) => c.id === id);
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -230,4 +230,60 @@ test('updates fold onto a proxied snapshot, as Svelte $state holds it in the bro
   assert.throws(() => structuredClone(deep(fixture('exam_choose_exam'))), 'structuredClone refuses proxies');
   assert.equal(foldUpdates(deep(fixture('exam_choose_exam')), deep(toOl()))?.kind, 'updated');
   assert.equal(foldUpdates(proxied, toOl())?.kind, 'updated');
+});
+
+// Agent-composed result layouts: the tree binds values by path; the data model holds them.
+test('a composed result layout parses, carries its data and runs on web_core', () => {
+  const parsed = parseA2UI(fixture('exam_result_composed'))!;
+  assert.equal(parsed.profile, 'result');
+  assert.equal(parsed.data?.subjects.length, 2);
+  assert.ok([...parsed.components.values()].every(c => ['Column', 'Row', 'Text', 'Card', 'List', 'Divider'].includes(c.component)));
+  const tree = JSON.stringify([...parsed.components.values()]);
+  for (const value of ['Nimali', 'Physics', 'Z-score']) assert.ok(!tree.includes(value), `component tree holds ${value}`);
+});
+
+test('composed result layouts that break the policy are dropped whole', () => {
+  const edits: [string, (data: any[]) => void][] = [
+    ['unknown path', data => { comp(data, 'exam').text = { '@path': '/index' }; }],
+    ['item path outside the list', data => { comp(data, 'exam').text = { '@path': 'grade' }; }],
+    ['binding to the list', data => { comp(data, 'exam').text = { '@path': '/result/subjects' }; }],
+    ['template over another path', data => { comp(data, 'subjects').children.path = '/result/name'; }],
+    ['nested extra key', data => { comp(data, 'exam').action = {}; }],
+    ['button', data => { surface(data).components.push({ id: 'go', component: 'Button', child: 'title', variant: 'primary', action: { event: { name: 'submitExamLookup', context: {} } } }); }],
+    ['image', data => { comp(data, 'rule').component = 'Image'; }],
+    ['bad enum', data => { comp(data, 'body').align = 'weird'; }],
+    ['call as text', data => { comp(data, 'exam').text = { '@call': 'formatString', args: { value: '${/index}' } }; }],
+    ['extra model key', data => { surface(data).dataModel.index = '1234567'; }],
+    ['subject missing grade', data => { delete surface(data).dataModel.result.subjects[0].grade; }],
+    ['too many subjects', data => { surface(data).dataModel.result.subjects = Array.from({ length: 51 }, () => ({ subject: 'a', grade: 'b' })); }],
+    ['orphan', data => { surface(data).components.push({ id: 'orphan', component: 'Text', text: 'x', variant: 'body' }); }],
+  ];
+  for (const [name, edit] of edits) {
+    const data = clone(fixture('exam_result_composed'));
+    edit(data);
+    assert.equal(parseA2UI(data), null, name);
+  }
+});
+
+test('bindings are refused on a surface that has no data model, and outside the result profile', () => {
+  const data = clone(fixture('exam_result_composed'));
+  surface(data).dataModel = {};
+  assert.equal(parseA2UI(data), null);
+  const form = clone(fixture('exam_ready'));
+  comp(form, 'title') && (comp(form, 'title').text = { '@path': '/result/name' });
+  assert.equal(parseA2UI(form), null);
+  const card = clone(fixture('exam_ready'));
+  surface(card).components.push({ id: 'rule', component: 'Divider' });
+  assert.equal(parseA2UI(card), null);
+});
+
+test('a composed result surface stays static: data model and component updates are refused', () => {
+  const data = fixture('exam_result_composed');
+  const id = surface(data).surfaceId;
+  const update = (type: string, payload: object) => [{ version: '1.0', [type]: { surfaceId: id, ...payload } }];
+  assert.equal(foldUpdates(data, update('updateDataModel', { path: '/result/name', value: 'x' })), null);
+  assert.equal(foldUpdates(data, update('updateDataModel', { value: clone(surface(data).dataModel) })), null);
+  assert.equal(foldUpdates(data, update('updateComponents', { components: [{ id: 'exam', component: 'Text', text: 'x', variant: 'body' }] })), null);
+  assert.equal(foldUpdates(data, update('updateComponents', { components: [{ id: 'x', component: 'Image', url: 'https://x.test/a.png' }] })), null);
+  assert.equal(foldUpdates(data, update('deleteSurface', {}))?.kind, 'deleted');
 });
