@@ -112,10 +112,11 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err := json.Unmarshal(raw, &found); err != nil || len(found.Services) == 0 || found.Services[0].ID != "exams" || !found.Services[0].Connected {
 		t.Fatalf("exam results need should find the connected exams service first: %s", raw)
 	}
-	discovery, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "discover_government_services", Arguments: map[string]any{"need": "new NIC", "category": "identity"}})
+	// Passports stay guidance-only in the PoC, so this holds as connectors are added.
+	discovery, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "discover_government_services", Arguments: map[string]any{"need": "passport appointment", "category": "travel"}})
 	raw, _ = json.Marshal(discovery.StructuredContent)
-	if err != nil || discovery.IsError || json.Unmarshal(raw, &found) != nil || len(found.Services) == 0 || found.Services[0].ID != "drp-nic-info" || found.Services[0].Connected || found.Services[0].OfficialURL == "" {
-		t.Fatalf("NIC need should return guidance with an official link: %s %v", raw, err)
+	if err != nil || discovery.IsError || json.Unmarshal(raw, &found) != nil || len(found.Services) == 0 || found.Services[0].ID != "passport-appointments" || found.Services[0].Connected || found.Services[0].OfficialURL == "" {
+		t.Fatalf("passport need should return guidance with an official link: %s %v", raw, err)
 	}
 	plan, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "plan_service_task", Arguments: map[string]any{"serviceId": "exams", "task": "check my results"}})
 	if err != nil || plan.IsError || !strings.Contains(fmt.Sprint(plan.StructuredContent), "Complete the official portal's human verification.") {
