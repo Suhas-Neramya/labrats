@@ -6,6 +6,7 @@ import (
 	"gov-ai/backend/internal/connectors/dmc"
 	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/connectors/drp"
+	"gov-ai/backend/internal/connectors/gn"
 	"gov-ai/backend/internal/connectors/ebmd"
 	"gov-ai/backend/internal/connectors/govlk"
 	"gov-ai/backend/internal/connectors/ird"
@@ -35,6 +36,7 @@ func All(d Deps) []contract.Connector {
 		doenets.NewConnector(d.Lookups, d.DoENETS, d.Jobs),
 		govlk.NewConnector(nil),
 		drp.NewConnector(nil),
+		gn.NewConnector(nil),
 		ird.NewConnector(nil),
 		moe.NewConnector(nil),
 		dmc.NewConnector(nil),

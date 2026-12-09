@@ -1,0 +1,147 @@
+	
+<head>
+
+<title>Search Info</title>
+
+<link rel="stylesheet" type="text/css" href="public/css/bootstrap.min.css"/>
+	<script src="public/js/jquery-3.4.1.js"></script>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-select/1.13.1/css/bootstrap-select.css" />
+	<!--script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script-->
+	<script src="public/js/bootstrap.bundle.min.js"></script>
+	<script src="public/js/bootstrap-select.min.js"></script>
+	<script src="public/js/bootstrap.min.js"></script>
+	<script src="public/js/datatables.min.js"></script>
+
+
+	
+<link rel="stylesheet" href="public/css/template.css" type="text/css" />
+<link rel="stylesheet" href="public/css/font-awesome.css" type="text/css" />
+<link rel="stylesheet" href="public/css/style.css" type="text/css" />
+<link rel="stylesheet" href="public/css/mod/template.css" type="text/css" />
+
+  <style>
+		 input[type=date]::-webkit-inner-spin-button {
+			-webkit-appearance: none;
+			display: none;
+		},
+			
+			@media only screen and (max-width: 1024px) {
+				#pi-smart-menu{
+					display: block !important;
+					z-index: 1000 !important;
+					visibility: visible !important;
+				
+			}
+		}
+		
+		@media only screen and (max-width: 1024px) {
+						#pi-footer-bottom{
+							margin-top: 40vh;
+							height: 15vh;
+						
+					}
+				}
+		
+		h5{
+			font-weight: 400;
+		}
+  </style>
+  
+</head>
+<div class="col-sm-6">
+	
+		<div class="form-group msg"></div>
+			
+		  <div class="form-group">
+			  <label for="sel1">District *</label>
+			  <select class="form-control action" id="district"  name="district" required>
+				<option>Select a District</option>
+				<option value=57>Ampara</option><option value=61>Anuradhapura</option><option value=63>Badulla</option><option value=56>Batticaloa</option><option value=42>Colombo</option><option value=48>Galle</option><option value=43>Gampaha</option><option value=50>Hambantota</option><option value=51>Jaffna</option><option value=44>Kalutara</option><option value=45>Kandy</option><option value=66>Kegalle</option><option value=55>Kilinochchi</option><option value=59>Kurunegala</option><option value=52>Mannar</option><option value=46>Matale</option><option value=49>Matara</option><option value=64>Moneragala</option><option value=54>Mullaitivu</option><option value=47>Nuwara Eliya</option><option value=62>Polonnaruwa</option><option value=60>Puttalam</option><option value=65>Ratnapura</option><option value=58>Trincomalee</option><option value=53>Vavuniya</option>			  </select>
+			</div>
+			
+			
+			<div class="form-group">
+			  <label for="sel2">Divisional Secretariat *</label>
+			  <select class="form-control division" id="ds" name="ds" required >
+				<option>Select a Division</option>
+			
+			  </select>
+			</div>
+	
+			
+			<hr/> 
+		<button type="submit" name="submit" class="btn btn-warning" style="background: #FB8E3B" id="showbtn1"></button>
+
+</div>
+
+<script>
+
+
+$(document).ready(function() {
+	
+	
+	$('#showbtn1').hide();
+		
+	$('.action').change(function(){
+		  if($(this).val() != '')
+		  {
+		   var action = $(this).attr("id");
+		   var query = $(this).val();
+		   var result = '';
+		  if(action == "district")
+		   {
+			result = 'ds';
+		   } 
+		   else if(action == "ds")
+		   {
+			result = 'gn_div';
+		   }
+		  
+		   $.ajax({
+			url:"../gndata/gn_admin/views/fetch.php",
+			method:"POST",
+			data:{action:action, query:query},
+			success:function(data){
+			 $('#'+result).html(data);
+			}
+		   })
+		}
+	});
+	
+	
+
+  	$('#ds').change(function(){
+		
+		//$('#showbtn').show();
+		
+	
+		var ds=$('#ds').val();
+		var district=$('#district').val();
+		
+	   //alert(ds);
+	   
+	   $.ajax({
+		url:"views/gnlink.php",
+		method:"POST",
+		data:{ds:ds, district:district},
+		success:function(result){
+			$('#showbtn1').show();
+			$('#showbtn1').html(result);
+			
+			//$("#loadcontent").html(result);
+		
+		//alert(result);
+		 
+			}
+		})
+	
+	
+	
+	});
+
+   
+});
+
+		
+	
+</script>
