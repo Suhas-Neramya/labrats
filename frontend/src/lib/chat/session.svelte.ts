@@ -124,7 +124,11 @@ export class ChatSession {
         return;
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
-      if (Array.isArray(result.a2ui)) await this.services.accept(result.a2ui);
+      if (Array.isArray(result.a2ui) && await this.services.accept(result.a2ui) === 'rejected') {
+        // The reply announces a form the policy layer dropped: say so instead of pointing at fields that are not there.
+        console.warn('a2ui: surface dropped by the policy layer', { surfaceId: surfaceIdOf(result.a2ui), messages: result.a2ui.length });
+        this.messages = [...this.messages.slice(0, -1), { role: 'assistant', content: 'I could not display that form safely. Please try again, or use the official website.' }];
+      }
       if (epoch !== this.#epoch) return;
       this.save();
       if (result.jobId) await this.#openLookup(result.jobId, epoch, this.messages.length);

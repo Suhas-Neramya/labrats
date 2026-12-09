@@ -1,0 +1,109 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "f1",
+            "f2",
+            "f3",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Ird list notices",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "List the latest news and notices from the official Inland Revenue Department site, newest first, each with its heading, date as shown and official link. Optional query filters by words, such as VAT or income tax.",
+          "variant": "body"
+        },
+        {
+          "component": "TextField",
+          "id": "f1",
+          "label": "Language",
+          "value": {
+            "@path": "/language"
+          },
+          "variant": "shortText"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "regex",
+                "args": {
+                  "pattern": "^(?:$|(?:^-?\\d{1,15}$))$",
+                  "value": {
+                    "@path": "/limit"
+                  }
+                }
+              },
+              "message": "Limit must be a whole number."
+            }
+          ],
+          "component": "TextField",
+          "id": "f2",
+          "label": "Limit",
+          "value": {
+            "@path": "/limit"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f3",
+          "label": "Query",
+          "value": {
+            "@path": "/query"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "language": {
+                  "@path": "/language"
+                },
+                "limit": {
+                  "@path": "/limit"
+                },
+                "query": {
+                  "@path": "/query"
+                }
+              },
+              "name": "submit:ird_list_notices"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "language": "",
+        "limit": "",
+        "query": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

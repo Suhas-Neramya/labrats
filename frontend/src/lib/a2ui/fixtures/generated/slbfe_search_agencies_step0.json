@@ -1,0 +1,137 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "f1",
+            "f2",
+            "f3",
+            "f4",
+            "f5",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Slbfe search agencies",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "Search the official SLBFE register of licensed foreign employment agencies by exactly one of: licence number, part of the agency name, part of the address, or district. Returns each match's licence number, contact details, expiry date and status. Only status valid means the licence is current. A search with no match does not prove an agency is unlicensed.",
+          "variant": "body"
+        },
+        {
+          "component": "TextField",
+          "id": "f1",
+          "label": "Address",
+          "value": {
+            "@path": "/address"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f2",
+          "label": "District",
+          "value": {
+            "@path": "/district"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f3",
+          "label": "Licence number",
+          "value": {
+            "@path": "/licence_number"
+          },
+          "variant": "shortText"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "regex",
+                "args": {
+                  "pattern": "^(?:$|(?:^-?\\d{1,15}$))$",
+                  "value": {
+                    "@path": "/limit"
+                  }
+                }
+              },
+              "message": "Limit must be a whole number."
+            }
+          ],
+          "component": "TextField",
+          "id": "f4",
+          "label": "Limit",
+          "value": {
+            "@path": "/limit"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f5",
+          "label": "Name",
+          "value": {
+            "@path": "/name"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "address": {
+                  "@path": "/address"
+                },
+                "district": {
+                  "@path": "/district"
+                },
+                "licence_number": {
+                  "@path": "/licence_number"
+                },
+                "limit": {
+                  "@path": "/limit"
+                },
+                "name": {
+                  "@path": "/name"
+                }
+              },
+              "name": "submit:slbfe_search_agencies"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "address": "",
+        "district": "",
+        "licence_number": "",
+        "limit": "",
+        "name": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

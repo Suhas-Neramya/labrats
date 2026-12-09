@@ -409,3 +409,15 @@ func TestFormStepActionServesLaterStepsAndFormUpdateSkipsSensitiveFields(t *test
 type stubTools struct{ tool contract.Tool }
 
 func (s stubTools) Tool(name string) (contract.Tool, bool) { return s.tool, name == s.tool.Name }
+
+func TestGetServiceFormShowsOnlyTheFirstStepOfAMultiStepForm(t *testing.T) {
+	tool := contract.Tool{Name: "demo_steps", InputSchema: schemaFrom(t, `{"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a"]},{"title":"Two","fields":["b"]}]}`)}
+	result, err := GetServiceForm(tools{tool.Name: tool}, tool.Name, nil, "en")
+	out := OutcomeOf(result.Data)
+	if err != nil || len(out.A2UI) != 1 || Validate(out.A2UI) != nil {
+		t.Fatalf("the UI takes one surface per reply; later steps come from the steps route: surfaces=%d err=%v", len(out.A2UI), err)
+	}
+	if !strings.Contains(string(out.A2UI[0]), FormSurfaceID(tool.Name, 0)) {
+		t.Fatal("the first step is shown")
+	}
+}

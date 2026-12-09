@@ -1,0 +1,139 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "f1",
+            "f2",
+            "f3",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Your details",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/requester_name"
+                  }
+                }
+              },
+              "message": "Your name is required."
+            },
+            {
+              "condition": {
+                "@call": "regex",
+                "args": {
+                  "pattern": "^[A-Za-z]([A-Za-z ]*[A-Za-z])?$",
+                  "value": {
+                    "@path": "/requester_name"
+                  }
+                }
+              },
+              "message": "Enter a valid your name."
+            }
+          ],
+          "component": "TextField",
+          "id": "f1",
+          "label": "Your name",
+          "value": {
+            "@path": "/requester_name"
+          },
+          "variant": "shortText"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/nic"
+                  }
+                }
+              },
+              "message": "Your NIC is required."
+            }
+          ],
+          "component": "TextField",
+          "id": "f2",
+          "label": "Your NIC",
+          "value": {
+            "@path": "/nic"
+          },
+          "variant": "obscured"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/phone_number"
+                  }
+                }
+              },
+              "message": "Your mobile number is required."
+            }
+          ],
+          "component": "TextField",
+          "id": "f3",
+          "label": "Your mobile number",
+          "value": {
+            "@path": "/phone_number"
+          },
+          "variant": "obscured"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "nic": {
+                  "@path": "/nic"
+                },
+                "phone_number": {
+                  "@path": "/phone_number"
+                },
+                "requester_name": {
+                  "@path": "/requester_name"
+                }
+              },
+              "name": "next:ebmd_request_certificate"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Continue",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "nic": "",
+        "phone_number": "",
+        "requester_name": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]
