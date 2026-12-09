@@ -104,7 +104,6 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       const language = picked(model.language, item => languages.has(item));
       if (!hasKeys(model, ['section', 'query', 'language']) || section?.length !== 1 || language?.length !== 1 || !boundedText(model.query, 200)) return null;
     } else if (sensitive) {
-      // The value is never in the surface: only the handle the frontend uses to fetch it for its owner.
       if (!hasKeys(model, ['handle', 'value']) || typeof model.handle !== 'string' || !placeholderPattern.test(model.handle) || model.value !== '') return null;
     } else if (Object.keys(model).length) return null;
 

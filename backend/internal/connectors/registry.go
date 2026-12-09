@@ -99,15 +99,12 @@ func MustNew(connectors ...contract.Connector) *Registry {
 // Tools returns every connector tool, in registration order.
 func (r *Registry) Tools() []contract.Tool { return slices.Clone(r.tools) }
 
-// SetMasker turns on unmasking. Call it once at startup, before serving.
+// SetMasker turns on unmasking; call it once before serving.
 func (r *Registry) SetMasker(m masking.Masker) { r.masker = m }
 
 var handleRE = regexp.MustCompile(`⟦pii:[a-z_]+:[0-9a-f]{32}⟧`)
 
-// Call runs a connector tool. With a masker set, placeholders in the arguments are
-// replaced by their values before the handler runs (Contract 3), and any of those
-// values the handler echoes in its result or error go back as the placeholder, so
-// they never reach the model. An unresolvable placeholder stops the call.
+// Call runs a connector tool. Placeholders in args are unmasked before the handler runs, and values it echoes are swapped back so the model never sees them.
 func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (contract.Result, error) {
 	t, ok := r.byName[name]
 	if !ok || t.Handler == nil {
@@ -133,7 +130,6 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 	return result, err
 }
 
-// scrub puts placeholders back in place of the values they stand for.
 func scrub(result contract.Result, err error, pairs map[string]string) (contract.Result, error) {
 	if len(pairs) == 0 {
 		return result, err

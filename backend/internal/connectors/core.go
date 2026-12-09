@@ -49,10 +49,6 @@ func (r *Registry) CoreTools() []contract.Tool {
 	}
 }
 
-// showSensitiveValue checks the handle and returns a surface that holds only the
-// handle. The frontend fetches the value for its owner from the backend, so the
-// value is neither in this result nor in the model's context. Callers that
-// return a2ui to the user use the trusted path; the note is all the model needs.
 func (r *Registry) showSensitiveValue(ctx context.Context, handle, label string) (any, error) {
 	if r.masker == nil {
 		return nil, errors.New("showing saved sensitive values is not available")

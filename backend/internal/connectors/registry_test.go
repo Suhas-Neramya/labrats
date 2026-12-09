@@ -239,7 +239,10 @@ func TestShowSensitiveValueReturnsASurfaceWithoutTheValue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	encoded, _ := json.Marshal(res.Data)
+	encoded, err := json.Marshal(res.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if strings.Contains(string(encoded), "912345678") || !strings.Contains(string(encoded), handle) || !strings.Contains(string(encoded), `"createSurface"`) {
 		t.Fatalf("result: %s", encoded)
 	}

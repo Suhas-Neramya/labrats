@@ -1,7 +1,4 @@
 <script lang="ts">
-  // Shows one masked value to its owner. It fetches the value from the backend
-  // with the surface's handle and keeps it in this component only: never in the
-  // chat history, the surface or any model request.
   import { revealSensitiveValue } from '../../lib/api';
   import { translate, type AppLanguage } from '../../lib/i18n';
   let { handle, label, language = 'en' }: { handle: string; label: string; language?: AppLanguage } = $props();

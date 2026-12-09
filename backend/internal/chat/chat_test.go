@@ -442,8 +442,6 @@ func unmaskingClient(t *testing.T, m model.LLM, got *[]string) *Client {
 
 var nicPlaceholder = regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`)
 
-// placeholderCopier plays a model that copies the placeholder it was shown into a
-// tool call, as the prompt tells it to, then answers once the tool has replied.
 type placeholderCopier struct {
 	scriptedModel
 	tool string

@@ -236,7 +236,9 @@ func TestSensitiveValueSurfaceHoldsTheHandleNotTheValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	var m map[string]any
-	_ = json.Unmarshal(messages[0], &m)
+	if err := json.Unmarshal(messages[0], &m); err != nil {
+		t.Fatal(err)
+	}
 	model := m["createSurface"].(map[string]any)["dataModel"].(map[string]any)
 	if model["value"] != "" || !strings.Contains(string(messages[0]), `"text":{"@path":"/value"}`) {
 		t.Fatalf("surface: %s", messages[0])
