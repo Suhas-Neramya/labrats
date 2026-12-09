@@ -223,3 +223,11 @@ test('a whole-model updateDataModel replaces the model and picker values are re-
   assert.equal(ok?.kind, 'updated');
   assert.equal(foldUpdates(fixture('exam_ready'), [msg('updateDataModel', { value: { exam: ['ol'] } })]), null);
 });
+
+test('updates fold onto a proxied snapshot, as Svelte $state holds it in the browser', () => {
+  const proxied = new Proxy(fixture('exam_choose_exam'), {});
+  const deep = (value: any): any => value && typeof value === 'object' ? new Proxy(Array.isArray(value) ? value.map(deep) : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, deep(v)])), {}) : value;
+  assert.throws(() => structuredClone(deep(fixture('exam_choose_exam'))), 'structuredClone refuses proxies');
+  assert.equal(foldUpdates(deep(fixture('exam_choose_exam')), deep(toOl()))?.kind, 'updated');
+  assert.equal(foldUpdates(proxied, toOl())?.kind, 'updated');
+});
