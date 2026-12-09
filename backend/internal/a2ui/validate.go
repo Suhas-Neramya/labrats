@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 )
 
 const (
@@ -21,8 +22,11 @@ var (
 // componentKeys lists the keys each allowed component may carry. Anything not
 // listed is rejected, so a new component or property needs a deliberate change.
 var componentKeys = map[string][]string{
-	"Column":       {"id", "component", "children"},
-	"Row":          {"id", "component", "children"},
+	"Column":       {"id", "component", "children", "align"},
+	"Row":          {"id", "component", "children", "justify"},
+	"Card":         {"id", "component", "child"},
+	"List":         {"id", "component", "children", "direction"},
+	"Divider":      {"id", "component", "axis"},
 	"Text":         {"id", "component", "text", "variant"},
 	"ChoicePicker": {"id", "component", "label", "variant", "options", "value", "@checks"},
 	"TextField":    {"id", "component", "label", "variant", "value", "@checks"},
@@ -112,10 +116,31 @@ func checkComponent(component map[string]any, byID map[string]map[string]any) er
 func validateComponent(id, kind string, c map[string]any) error {
 	switch kind {
 	case "Text":
+		if m, _ := c["text"].(map[string]any); isBinding(m) && m["@path"] == "/value" {
+			if c["variant"] != "body" {
+				return fmt.Errorf("a2ui: bound text %q must be body text", id)
+			}
+			break
+		}
 		text, ok := c["text"].(string)
 		variant, _ := c["variant"].(string)
+		if !ok && isTextBinding(c["text"]) {
+			ok = true
+		}
 		if !ok || len(text) > maxTextBytes || (variant != "" && variant != "body" && variant != "caption") {
 			return fmt.Errorf("a2ui: text %q must be body or caption text of at most %d bytes", id, maxTextBytes)
+		}
+	case "Column", "Row", "List":
+		for _, key := range []string{"align", "justify", "direction"} {
+			if value, present := c[key]; present {
+				if s, _ := value.(string); !contains(layoutEnums[key], s) {
+					return fmt.Errorf("a2ui: component %q has an invalid %s", id, key)
+				}
+			}
+		}
+	case "Divider":
+		if axis, present := c["axis"]; present && !contains(layoutEnums["axis"], fmt.Sprint(axis)) {
+			return fmt.Errorf("a2ui: divider %q has an invalid axis", id)
 		}
 	case "ChoicePicker":
 		options, ok := c["options"].([]any)
@@ -129,8 +154,19 @@ func validateComponent(id, kind string, c map[string]any) error {
 			}
 		}
 	case "TextField":
-		if (c["variant"] != nil && c["variant"] != "shortText") || !isBinding(c["value"]) || !nonEmptyString(c["label"]) {
+		if (c["variant"] != nil && c["variant"] != "shortText" && c["variant"] != TextFieldProtected) || !isBinding(c["value"]) || !nonEmptyString(c["label"]) {
 			return fmt.Errorf("a2ui: text field %q is malformed", id)
+		}
+		if c["variant"] == TextFieldProtected {
+			// A protected field's binding holds a handle, so only the required check makes sense on it.
+			checks, _ := c["@checks"].([]any)
+			for _, entry := range checks {
+				check, _ := entry.(map[string]any)
+				condition, _ := check["condition"].(map[string]any)
+				if condition["@call"] != "required" {
+					return fmt.Errorf("a2ui: protected field %q may only carry the required check", id)
+				}
+			}
 		}
 	case "Button":
 		action, _ := c["action"].(map[string]any)
@@ -179,7 +215,16 @@ func validateTree(byID map[string]map[string]any) error {
 		trail[id], visited[id] = true, true
 		var refs []string
 		switch component["component"] {
-		case "Column", "Row":
+		case "Column", "Row", "List":
+			if template, ok := component["children"].(map[string]any); ok && component["component"] == "List" {
+				itemID, _ := template["componentId"].(string)
+				path, _ := template["path"].(string)
+				if len(template) != 2 || path != listPath || itemID == "" {
+					return fmt.Errorf("a2ui: %q has a malformed list template", id)
+				}
+				refs = append(refs, itemID)
+				break
+			}
 			list, ok := component["children"].([]any)
 			if !ok || len(list) > maxComponents {
 				return fmt.Errorf("a2ui: %q needs a children list", id)
@@ -191,6 +236,9 @@ func validateTree(byID map[string]map[string]any) error {
 				}
 				refs = append(refs, name)
 			}
+		case "Card":
+			child, _ := component["child"].(string)
+			refs = append(refs, child)
 		case "Button":
 			label, _ := component["child"].(string)
 			refs = append(refs, label)
@@ -218,6 +266,13 @@ func isBinding(value any) bool {
 	return ok && len(m) == 1 && len(path) > 1 && path[0] == '/'
 }
 
+// isTextBinding accepts a Text binding to a result path (absolute) or a list item field (relative).
+func isTextBinding(value any) bool {
+	m, ok := value.(map[string]any)
+	path, _ := m["@path"].(string)
+	return ok && len(m) == 1 && (resultPaths[path] || itemPaths[path])
+}
+
 func nonEmptyString(value any) bool { s, ok := value.(string); return ok && s != "" }
 
 func contains(list []string, item string) bool {
@@ -243,6 +298,9 @@ func createsSurface(raw json.RawMessage) bool {
 // updatablePaths are the only data model paths the server may write. The
 // index number is the user's own and is never written by the server.
 var updatablePaths = map[string]bool{"/exam": true, "/year": true}
+
+// formFieldPath is a flat field of a generated form (see forms.go).
+var formFieldPath = regexp.MustCompile(`^/[A-Za-z][A-Za-z0-9_]{0,40}$`)
 
 // validateUpdates checks a batch of update messages for one existing surface.
 func validateUpdates(messages []json.RawMessage) error {
@@ -289,7 +347,7 @@ func validateUpdates(messages []json.RawMessage) error {
 		case "updateDataModel":
 			err = checkKeys(kind, fields, "surfaceId", "path", "value")
 			if err == nil {
-				err = validateUpdateDataModel(fields)
+				err = validateUpdateDataModel(id, fields)
 			}
 		case "deleteSurface":
 			err = checkKeys(kind, fields, "surfaceId")
@@ -334,7 +392,7 @@ func validateUpdateComponents(raw json.RawMessage) error {
 	return nil
 }
 
-func validateUpdateDataModel(fields map[string]json.RawMessage) error {
+func validateUpdateDataModel(surfaceID string, fields map[string]json.RawMessage) error {
 	var path string
 	if raw, ok := fields["path"]; ok && json.Unmarshal(raw, &path) != nil {
 		return errors.New("a2ui: updateDataModel path must be a string")
@@ -343,6 +401,10 @@ func validateUpdateDataModel(fields map[string]json.RawMessage) error {
 	if json.Unmarshal(fields["value"], &value) != nil {
 		return errors.New("a2ui: updateDataModel value is malformed")
 	}
+	generated := strings.HasPrefix(surfaceID, "form_")
+	if path == "" && generated {
+		return errors.New("a2ui: a generated form is updated one field at a time")
+	}
 	if path == "" {
 		model, ok := value.(map[string]any)
 		if !ok || len(model) != 3 || model["index"] != "" || model["exam"] == nil || model["year"] == nil {
@@ -350,7 +412,7 @@ func validateUpdateDataModel(fields map[string]json.RawMessage) error {
 		}
 		return nil
 	}
-	if !updatablePaths[path] {
+	if !updatablePaths[path] && !(generated && formFieldPath.MatchString(path)) {
 		return errors.New("a2ui: updateDataModel path is not allowed")
 	}
 	short := func(v any) bool { s, ok := v.(string); return ok && len(s) <= 500 }

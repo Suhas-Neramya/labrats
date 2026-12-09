@@ -8,6 +8,7 @@ import (
 	"gov-ai/backend/internal/examoptions"
 	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/services"
 )
 
@@ -110,14 +111,28 @@ func (c *Connector) Tools() []contract.Tool {
 			}
 			return services.ExamGuide(in.Exam, options)
 		}),
-		contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal as a job. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI. Returns the job id and status; read it later with get_job_status.", func(ctx context.Context, in lookups.Request) (any, error) {
-			job, err := c.jobs.Start(ctx, "", "exams", in)
-			if err != nil {
-				return nil, err
-			}
-			return job.Agent(), nil
-		}),
+		c.startLookupTool(),
 	}
+}
+
+// startLookupTool is the lookup start tool with the checks its form shows. Year
+// stays a shape check because the job matches it to the official labels live.
+func (c *Connector) startLookupTool() contract.Tool {
+	tool := contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal as a job. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI. Returns the job id and status; read it later with get_job_status.", func(ctx context.Context, in lookups.Request) (any, error) {
+		// A call from the built-in agent carries the user's owner; an outside /mcp client carries none.
+		scope, _ := masking.ScopeFrom(ctx)
+		job, err := c.jobs.Start(ctx, scope.OwnerID, "exams", in)
+		if err != nil {
+			return nil, err
+		}
+		return job.Agent(), nil
+	})
+	props := tool.InputSchema.Properties
+	props["exam"].Title, props["exam"].Enum = "Examination", []any{"al", "ol", "scholarship"}
+	props["year"].Title, props["year"].Pattern = "Year", `^\d{4}(\(\d{4}\))?$`
+	props["indexNumber"].Title, props["indexNumber"].Pattern = "Index number", `^\d{7,8}$`
+	props["indexNumber"].Extra = map[string]any{"x-govai-protected": "sensitive"}
+	return tool
 }
 
 // ServiceForm returns the trusted forms: the exam lookup form for "exams" and
