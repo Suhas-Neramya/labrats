@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { HISTORY_KEY, loadHistory, mergeChats, restoreHistory, saveHistory, savableSurface } from './history.ts';
+import { HISTORY_KEY, chatTitle, loadHistory, mergeChats, restoreHistory, saveHistory, savableSurface } from './history.ts';
 import { parseA2UI } from '../a2ui/parser.ts';
 import type { History } from './history.ts';
 
@@ -173,4 +173,47 @@ test('only exam and doenets surfaces are saved; a generated tool form is transie
   assert.equal(parseA2UI(generated)?.profile, 'form');
   assert.equal(savableSurface(generated), undefined);
   assert.equal(savableSurface([]), undefined);
+});
+
+const chatWith = (content: string) => ({ id: 'c', updatedAt: 1, messages: [{ role: 'user' as const, content }, { role: 'assistant' as const, content: 'ok' }], lookup: null });
+
+test('chat titles never show raw sensitive values', () => {
+  const cases: [string, string, string][] = [
+    ['check results for NIC 199012345678 please', 'check results for NIC [NIC] please', '199012345678'],
+    ['old NIC 901234567V', 'old NIC [NIC]', '901234567'],
+    ['call me on 0771234567', 'call me on [PHONE]', '0771234567'],
+    ['my index number is 1234567', 'my index number is [EXAM INDEX]', '1234567'],
+    ['passport N1234567', 'passport [PASSPORT]', 'N1234567'],
+    ['account number 123456789012', 'account number [BANK ACCOUNT]', '123456789012'],
+    ['tin 123456789', 'tin [TIN]', '123456789'],
+  ];
+  for (const [input, title, raw] of cases) {
+    const got = chatTitle(chatWith(input));
+    assert.equal(got, title);
+    assert.ok(!got.includes(raw));
+  }
+});
+
+test('chat titles render saved placeholders as neutral labels', () => {
+  assert.equal(chatTitle(chatWith('NIC ⟦pii:nic:0123456789abcdef0123456789abcdef⟧ and ⟦pii:phone:fedcba9876543210fedcba9876543210⟧')), 'NIC [NIC] and [PHONE]');
+  assert.equal(chatTitle(chatWith('⟦pii:future_kind:0123456789abcdef0123456789abcdef⟧')), '[PRIVATE]');
+});
+
+test('chat titles mask before truncating, so a value cut at the limit cannot leak a prefix', () => {
+  const title = chatTitle(chatWith(`${'a'.repeat(150)} 199012345678`));
+  assert.ok(!/\d{4}/.test(title));
+});
+
+test('chat titles keep ordinary text and the empty fallback', () => {
+  assert.equal(chatTitle(chatWith('O/L results 2025(2026)')), 'O/L results 2025(2026)');
+  assert.equal(chatTitle({ ...chatWith(''), messages: [] }), 'Examination lookup');
+});
+
+test('chat titles mask spaced digits, plates and long input, and keep exam terms', () => {
+  assert.equal(chatTitle(chatWith('index 12 34 567 and tin 123-456-789')), 'index [EXAM INDEX] and tin [TIN]');
+  assert.equal(chatTitle(chatWith('plate CAB-1234 and 12 sri 3456')), 'plate [VEHICLE] and [VEHICLE]');
+  assert.equal(chatTitle(chatWith('GCE-2025 and AL-2025 and re-2025')), 'GCE-2025 and AL-2025 and re-2025');
+  assert.equal(chatTitle(chatWith('+94 77 123 4567')), '[PHONE]');
+  assert.equal(chatTitle(chatWith('தமிழ் சுட்டெண் 1234567')), 'தமிழ் சுட்டெண் [EXAM INDEX]');
+  assert.equal(chatTitle(chatWith('index' + ' '.repeat(200000) + 'x')).length <= 160, true);
 });

@@ -1,6 +1,7 @@
 import type { Lookup, Message } from '../api/types.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { parseA2UI } from '../a2ui/parser.ts';
+import { maskForTitle } from './titleMask.ts';
 
 export const HISTORY_KEY = 'gov-ai.chats.v1';
 export type SavedChat = { id: string; messages: Message[]; lookup: Lookup | null; a2ui?: A2UIMessage[]; documentIds?: string[]; updatedAt: number };
@@ -96,7 +97,8 @@ export function saveHistory(storage: Pick<Storage, 'setItem'>, history: History)
 }
 
 export function chatTitle(chat: SavedChat) {
-  return chat.messages[0]?.content.slice(0, 160) || 'Examination lookup';
+  // Masked before it is cut, so a value split by the limit cannot leave a readable prefix.
+  return maskForTitle(chat.messages[0]?.content ?? '').slice(0, 160) || 'Examination lookup';
 }
 
 export function mergeChats(local: SavedChat[], remote: SavedChat[]): SavedChat[] {
