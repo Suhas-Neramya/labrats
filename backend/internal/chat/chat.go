@@ -186,6 +186,9 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	}
 	if c.masker != nil {
 		var err error
+		if docs, err = c.maskDocuments(ctx, docs); err != nil {
+			return Response{}, errors.New("could not protect your documents; nothing was sent, please try again")
+		}
 		if messages, err = c.maskUserMessages(ctx, messages); err != nil {
 			return Response{}, errors.New("could not protect your message; nothing was sent, please try again")
 		}
@@ -270,6 +273,23 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 		return Response{}, errors.New("model returned no text")
 	}
 	return Response{Message: response.String(), LookupID: lookupID, A2UI: a2ui}, nil
+}
+
+// maskDocuments masks again so documents stored before upload masking existed never reach the model raw.
+func (c *Client) maskDocuments(ctx context.Context, docs []DocumentContext) ([]DocumentContext, error) {
+	scope, ok := masking.ScopeFrom(ctx)
+	if !ok {
+		return nil, errors.New("masking scope missing")
+	}
+	out := make([]DocumentContext, len(docs))
+	for i, d := range docs {
+		masked, err := c.masker.Mask(ctx, scope, d.Text)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = DocumentContext{ID: d.ID, Name: d.Name, Text: masked}
+	}
+	return out, nil
 }
 
 func (c *Client) maskUserMessages(ctx context.Context, messages []Message) ([]Message, error) {
