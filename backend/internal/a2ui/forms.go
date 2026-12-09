@@ -302,6 +302,9 @@ func buildStep(s *Surface, tool contract.Tool, group []field, title string, last
 			checks = append(checks, Required(path, label+" is required."))
 		}
 		if f.protection() != "" {
+			if f.protection() == "sensitive" {
+				id = SensitiveIDPrefix + strconv.Itoa(i+1)
+			}
 			// The binding holds a handle, so pattern and length checks would test the handle; the server checks the real value when it is posted.
 			s.Add(ProtectedField(id, label, path, checks...))
 			s.Model[f.name] = ""

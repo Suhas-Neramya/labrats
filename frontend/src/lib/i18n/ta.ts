@@ -56,6 +56,8 @@ export default {
   "Examination lookup form": "பரீட்சை முடிவு தேடல் படிவம்",
   "Government services form": "அரச சேவைப் படிவம்",
   "This value could not be shown. It may belong to another session.": "இந்த மதிப்பைக் காட்ட முடியவில்லை. இது வேறொரு அமர்வுக்குரியதாக இருக்கலாம்.",
+  "Secure field": "பாதுகாப்பான புலம்",
+  "Secure field: sent privately, the AI never sees it": "பாதுகாப்பான புலம்: தனிப்பட்ட முறையில் அனுப்பப்படும், AI பார்க்காது",
   "Stored securely. It is not shown to the AI.": "பாதுகாப்பாகச் சேமிக்கப்பட்டது. AI-க்குக் காட்டப்படாது.",
   "This value could not be stored. Try again.": "இந்த மதிப்பைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
   "Working…": "செயல்படுகிறது…",

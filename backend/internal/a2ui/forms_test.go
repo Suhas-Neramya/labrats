@@ -68,7 +68,7 @@ func TestFormFromToolBuildsDoenetsLookupFromSchema(t *testing.T) {
 	if strings.Contains(string(steps[0].Surface[0]), "12345678") {
 		t.Fatal("sensitive prefill reached the surface")
 	}
-	exam, year, index := v.component("f1"), v.component("f2"), v.component("f3")
+	exam, year, index := v.component("f1"), v.component("f2"), v.component("sf3")
 	if exam["component"] != "ChoicePicker" || year["component"] != "TextField" || index["component"] != "TextField" || index["variant"] != "obscured" {
 		t.Fatalf("schema types map to components: %v %v %v", exam, year, index)
 	}

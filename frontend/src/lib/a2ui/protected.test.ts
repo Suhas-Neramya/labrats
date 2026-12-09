@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { APIError } from '../api/client.ts';
 import { parseA2UI } from './parser.ts';
-import { commitProtected, createProtectedWriter, isProtectedGone, postProtected, protectedPaths } from './protected.ts';
+import { isSensitiveField, commitProtected, createProtectedWriter, isProtectedGone, postProtected, protectedPaths } from './protected.ts';
 
 test('ProtectedField never writes its value into the data model, only the handle', async () => {
   const writes: [string, string][] = [];
@@ -82,4 +82,12 @@ test('a 410 from the form route means the stored values are gone; other errors a
 test('the protected fields of a form are found by their obscured variant', () => {
   const data = JSON.parse(readFileSync(new URL('./fixtures/form_doenets_lookup.json', import.meta.url), 'utf8'));
   assert.deepEqual(protectedPaths(parseA2UI(data)!), ['/indexNumber']);
+});
+
+test('only an obscured field with the sensitive id prefix is shown as visible text', () => {
+  assert.equal(isSensitiveField({ id: 'sf3', variant: 'obscured' }), true);
+  assert.equal(isSensitiveField({ id: 'f2', variant: 'obscured' }), false);
+  assert.equal(isSensitiveField({ id: 'sf1', variant: 'shortText' }), false);
+  const form = parseA2UI(JSON.parse(readFileSync(new URL('./fixtures/form_doenets_lookup.json', import.meta.url), 'utf8')))!;
+  assert.equal(isSensitiveField(form.components.get('sf3')!), true);
 });
