@@ -6,7 +6,7 @@ Owner: Rukshan
 
 **Blocked by:** 03
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] DoENETS browser-mode tests pass on the worker
 - [ ] A second site script can be added without changing the worker core (shown with a stub site)
