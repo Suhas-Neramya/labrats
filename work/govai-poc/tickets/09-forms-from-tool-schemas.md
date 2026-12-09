@@ -6,7 +6,7 @@ Owner: Suhas
 
 **Blocked by:** 02, 04
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] The DoENETS lookup form is generated from its schema, not hand-built
 - [ ] Submitting the form runs the tool with no model call (HTTP-seam test)
