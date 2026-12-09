@@ -3,15 +3,12 @@ package lookups
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -25,95 +22,16 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Message }
 
-type nativeEntry struct {
-	request Request
-	lookup  Lookup
-	expires time.Time
-}
+func (e *Error) HTTPStatus() int { return e.Status }
+
+// nativeService calls the official result API directly. It keeps no lookup
+// state: the job store holds the request, encrypted.
 type nativeService struct {
-	mu      sync.Mutex
-	entries map[string]*nativeEntry
 	baseURL string
-	now     func() time.Time
 }
 
 func NewNativeClient() *Client {
-	return &Client{native: &nativeService{entries: make(map[string]*nativeEntry), baseURL: officialBaseURL, now: time.Now}, HTTP: &http.Client{Timeout: 20 * time.Second}}
-}
-
-func (s *nativeService) prune() {
-	for id, entry := range s.entries {
-		if !s.now().Before(entry.expires) {
-			delete(s.entries, id)
-		}
-	}
-}
-
-func (s *nativeService) start(request Request) (Lookup, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.prune()
-	// shortcut: process-local sessions, use shared storage when running multiple Go replicas.
-	if len(s.entries) >= 1000 {
-		return Lookup{}, &Error{429, "Lookup capacity reached. Try again shortly."}
-	}
-	var random [32]byte
-	if _, err := rand.Read(random[:]); err != nil {
-		return Lookup{}, fmt.Errorf("could not create lookup")
-	}
-	id := base64.RawURLEncoding.EncodeToString(random[:])
-	lookup := Lookup{ID: id, Status: "awaiting_verification", Message: "Complete verification below to retrieve your results.", Verification: &Captcha{Type: "hcaptcha", SiteKey: captchaSiteKey}}
-	s.entries[id] = &nativeEntry{request: request, lookup: lookup, expires: s.now().Add(10 * time.Minute)}
-	return lookup, nil
-}
-
-func (s *nativeService) get(id string) (Lookup, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.prune()
-	entry := s.entries[id]
-	if entry == nil {
-		return Lookup{}, &Error{404, "Lookup expired or was closed. Start a new lookup."}
-	}
-	return entry.lookup, nil
-}
-
-func (s *nativeService) submit(ctx context.Context, client *http.Client, id, token string) (Lookup, error) {
-	s.mu.Lock()
-	s.prune()
-	entry := s.entries[id]
-	if entry == nil {
-		s.mu.Unlock()
-		return Lookup{}, &Error{404, "Lookup expired or was closed. Start a new lookup."}
-	}
-	if entry.lookup.Status != "awaiting_verification" {
-		s.mu.Unlock()
-		return Lookup{}, &Error{409, "This lookup is already submitting or finished."}
-	}
-	entry.lookup.Status = "loading"
-	request := entry.request
-	s.mu.Unlock()
-
-	result, message, retry := s.fetch(ctx, client, request, token)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	// Deleting or expiring a lookup while the request is running must not resurrect it.
-	if s.entries[id] != entry || !s.now().Before(entry.expires) {
-		delete(s.entries, id)
-		return Lookup{}, &Error{404, "Lookup expired or was closed."}
-	}
-	entry.lookup.Message = message
-	if result != nil {
-		entry.lookup.Status = "complete"
-		entry.lookup.Result = result
-		entry.lookup.Verification = nil
-	} else if retry {
-		entry.lookup.Status = "awaiting_verification"
-	} else {
-		entry.lookup.Status = "failed"
-		entry.lookup.Verification = nil
-	}
-	return entry.lookup, nil
+	return &Client{native: &nativeService{baseURL: officialBaseURL}, HTTP: &http.Client{Timeout: 20 * time.Second}}
 }
 
 func (s *nativeService) fetch(ctx context.Context, client *http.Client, input Request, token string) (*Result, string, bool) {

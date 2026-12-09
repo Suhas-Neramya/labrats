@@ -1,7 +1,9 @@
 package lookups
 
 import (
+	"context"
 	"encoding/json"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/testfixtures"
 	"net/http"
 	"net/http/httptest"
@@ -13,23 +15,67 @@ import (
 const fixtureToken = "fixture-human-token-123456789"
 const fixtureResult = `{"year":"2025","indexNo":"1234567","name":"Fixture Candidate","subjectResults":[{"subjectName":"Physics","subjectResult":"A"},{"subjectName":"Common General Test","subjectResult":"057"}],"zScore":"1.75","nic":"ignored-private-field"}`
 
-func fixtureClient(t *testing.T, handler http.HandlerFunc) *Client {
+// harness runs the native flow as a job, the way the server does.
+type harness struct {
+	*jobs.Manager
+	now time.Time
+}
+
+type view struct {
+	ID, Status, Message string
+	Surface             string
+	Waiting             bool
+}
+
+func legacy(j jobs.Job) view {
+	status := map[jobs.Status]string{jobs.Running: "loading", jobs.NeedsInput: "awaiting_verification", jobs.Done: "complete", jobs.Failed: "failed", jobs.Expired: "failed"}[j.Status]
+	v := view{ID: j.ID, Status: status, Waiting: j.Pending != nil}
+	if n := len(j.Progress); n > 0 {
+		v.Message = j.Progress[n-1].En
+	}
+	if j.Surface != nil {
+		raw, _ := json.Marshal(j.Surface)
+		v.Surface = string(raw)
+	}
+	return v
+}
+
+func (h *harness) CompleteCaptcha(ctx context.Context, id, token string) (view, error) {
+	j, err := h.Answer(ctx, id, jobs.Answer{Type: "token", Token: token})
+	return legacy(j), err
+}
+
+func (h *harness) Get(ctx context.Context, id string) (view, error) {
+	j, err := h.Manager.Get(ctx, id)
+	return legacy(j), err
+}
+
+func (h *harness) Delete(ctx context.Context, id string) error { return h.Cancel(ctx, id) }
+
+func newHarness(client *Client) *harness {
+	h := &harness{Manager: jobs.NewManager(jobs.NewMemoryStore()), now: time.Now()}
+	h.SetClock(func() time.Time { return h.now })
+	h.Register("exams", client.Flow())
+	return h
+}
+
+func fixtureClient(t *testing.T, handler http.HandlerFunc) *harness {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	client := NewNativeClient()
 	client.Options = testfixtures.ExamOptionsClient()
 	client.native.baseURL = server.URL + "/"
-	return client
+	return newHarness(client)
 }
 
-func startNative(t *testing.T, client *Client) Lookup {
+func startNative(t *testing.T, h *harness) view {
 	t.Helper()
-	lookup, err := client.Start(t.Context(), Request{Exam: "al", Year: "2025", IndexNumber: "1234567"})
-	if err != nil || lookup.Status != "awaiting_verification" || lookup.Verification == nil || lookup.Verification.Type != "hcaptcha" {
-		t.Fatalf("lookup=%+v err=%v", lookup, err)
+	j, err := h.Start(t.Context(), "owner", "exams", Request{Exam: "al", Year: "2025", IndexNumber: "1234567"})
+	if err != nil || j.Status != jobs.NeedsInput || j.Pending == nil || j.Pending.Widget == nil || j.Pending.Widget.Type != "hcaptcha" {
+		t.Fatalf("job=%+v err=%v", j, err)
 	}
-	return lookup
+	return legacy(j)
 }
 
 func TestNativeResultAndDuplicateSubmission(t *testing.T) {
@@ -47,11 +93,11 @@ func TestNativeResultAndDuplicateSubmission(t *testing.T) {
 		t.Fatal("queried upstream before human verification")
 	}
 	result, err := client.CompleteCaptcha(t.Context(), lookup.ID, fixtureToken)
-	if err != nil || result.Status != "complete" || result.Result == nil {
+	if err != nil || result.Status != "complete" || result.Surface == "" {
 		t.Fatalf("result=%+v err=%v", result, err)
 	}
-	if result.Result.Subjects[1].Grade != "057" || result.Result.CandidateName != "Fixture Candidate" {
-		t.Fatalf("result changed: %+v", result.Result)
+	if !strings.Contains(result.Surface, "057") || !strings.Contains(result.Surface, "Fixture Candidate") {
+		t.Fatalf("result changed: %+v", result.Surface)
 	}
 	if _, err := client.CompleteCaptcha(t.Context(), lookup.ID, fixtureToken); err == nil {
 		t.Fatal("duplicate submission accepted")
@@ -78,7 +124,7 @@ func TestNativeChallengeRetryAndMismatchedResults(t *testing.T) {
 			client := fixtureClient(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(body)) })
 			lookup := startNative(t, client)
 			result, err := client.CompleteCaptcha(t.Context(), lookup.ID, fixtureToken)
-			if err != nil || result.Status != tc.status || result.Result != nil {
+			if err != nil || result.Status != tc.status || result.Surface != "" {
 				t.Fatalf("result=%+v err=%v", result, err)
 			}
 			if tc.status == "awaiting_verification" {
@@ -93,10 +139,9 @@ func TestNativeChallengeRetryAndMismatchedResults(t *testing.T) {
 }
 
 func TestNativeExpiryDeletionAndInvalidToken(t *testing.T) {
-	client := NewNativeClient()
-	client.Options = testfixtures.ExamOptionsClient()
-	now := time.Now()
-	client.native.now = func() time.Time { return now }
+	native := NewNativeClient()
+	native.Options = testfixtures.ExamOptionsClient()
+	client := newHarness(native)
 	lookup := startNative(t, client)
 	if _, err := client.CompleteCaptcha(t.Context(), lookup.ID, "short"); err == nil {
 		t.Fatal("accepted invalid token")
@@ -108,9 +153,12 @@ func TestNativeExpiryDeletionAndInvalidToken(t *testing.T) {
 		t.Fatal("deleted lookup accessible")
 	}
 	lookup = startNative(t, client)
-	now = now.Add(11 * time.Minute)
-	if _, err := client.Get(t.Context(), lookup.ID); err == nil {
-		t.Fatal("expired lookup accessible")
+	client.now = client.now.Add(11 * time.Minute)
+	if expired, err := client.Get(t.Context(), lookup.ID); err != nil || expired.Status != "failed" || expired.Waiting {
+		t.Fatalf("expired lookup still open: %+v %v", expired, err)
+	}
+	if _, err := client.CompleteCaptcha(t.Context(), lookup.ID, fixtureToken); err == nil {
+		t.Fatal("expired lookup accepted an answer")
 	}
 }
 
@@ -126,7 +174,7 @@ func TestInvalidIndexResponseIsNotReportedAsCAPTCHAOrServiceFailure(t *testing.T
 			})
 			lookup := startNative(t, client)
 			result, err := client.CompleteCaptcha(t.Context(), lookup.ID, fixtureToken)
-			if err != nil || result.Status != "failed" || result.Result != nil || result.Verification != nil || !strings.HasPrefix(result.Message, "Invalid index number.") {
+			if err != nil || result.Status != "failed" || result.Surface != "" || result.Waiting || !strings.HasPrefix(result.Message, "Invalid index number.") {
 				t.Fatalf("result=%+v err=%v", result, err)
 			}
 			if _, err := client.CompleteCaptcha(t.Context(), lookup.ID, "fresh-human-token-123456789"); err == nil {
