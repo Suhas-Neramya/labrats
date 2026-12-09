@@ -134,7 +134,7 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 			}
 		}
 	}
-	if _, ok := masking.ScopeFrom(ctx); !ok && owner != "" {
+	if scope, _ := masking.ScopeFrom(ctx); scope.OwnerID == "" && owner != "" {
 		ctx = masking.WithScope(ctx, masking.Scope{OwnerID: owner, ChatID: chat})
 	}
 	result, err := t.Handler(ctx, real)
