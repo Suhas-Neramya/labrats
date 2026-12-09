@@ -1,0 +1,95 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "f1",
+            "f2",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Moe list circulars",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "List Ministry of Education circulars, newest first, each with its number, issue date and official PDF links by language. Optionally search by words in the title. Titles are published in Sinhala, English or Tamil.",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "regex",
+                "args": {
+                  "pattern": "^(?:$|(?:^-?\\d{1,15}$))$",
+                  "value": {
+                    "@path": "/limit"
+                  }
+                }
+              },
+              "message": "Limit must be a whole number."
+            }
+          ],
+          "component": "TextField",
+          "id": "f1",
+          "label": "Limit",
+          "value": {
+            "@path": "/limit"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f2",
+          "label": "Query",
+          "value": {
+            "@path": "/query"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "limit": {
+                  "@path": "/limit"
+                },
+                "query": {
+                  "@path": "/query"
+                }
+              },
+              "name": "submit:moe_list_circulars"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "limit": "",
+        "query": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "f1",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Govlk list categories",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "List the service categories of the official gov.lk directory, with their ids. Use an id with govlk_list_services.",
+          "variant": "body"
+        },
+        {
+          "component": "TextField",
+          "id": "f1",
+          "label": "Language",
+          "value": {
+            "@path": "/language"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "language": {
+                  "@path": "/language"
+                }
+              },
+              "name": "submit:govlk_list_categories"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "language": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

@@ -1,17 +1,17 @@
 package a2ui
 
 import (
-	"encoding/json"
 	"errors"
 
 	"gov-ai/backend/internal/connectors/contract"
 )
 
 // GetServiceForm builds the form of one tool from its input schema: given a tool
-// name and the masked values the agent already has, it returns every step as an
-// A2UI surface for the UI only. The agent gets a status line, never the
-// surfaces' values. The core get_service_form tool calls it when asked for a
-// tool.
+// name and the masked values the agent already has, it returns the first step as
+// an A2UI surface for the UI only; FormStepAction serves the later steps, and the
+// UI parser takes one createSurface per reply. The agent gets a status line,
+// never the surface's values. The core get_service_form tool calls it when asked
+// for a tool.
 func GetServiceForm(tools ToolLookup, name string, prefill map[string]any, lang string) (contract.Result, error) {
 	tool, ok := tools.Tool(name)
 	if !ok {
@@ -21,9 +21,8 @@ func GetServiceForm(tools ToolLookup, name string, prefill map[string]any, lang 
 	if err != nil {
 		return contract.Result{}, err
 	}
-	var surface []json.RawMessage
-	for _, step := range steps {
-		surface = append(surface, step.Surface...)
+	if len(steps) == 0 {
+		return contract.Result{}, errors.New("a2ui: the tool has no form steps")
 	}
-	return contract.Result{Data: Outcome{Summary: "Form shown to the user for " + tool.Name + ".", A2UI: surface}}, nil
+	return contract.Result{Data: Outcome{Summary: "Form shown to the user for " + tool.Name + ".", A2UI: steps[0].Surface}}, nil
 }

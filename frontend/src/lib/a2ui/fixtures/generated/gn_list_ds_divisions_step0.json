@@ -1,0 +1,80 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "f1",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Gn list ds divisions",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "List the Divisional Secretariat (DS) divisions of one district from the official Grama Niladhari finder. Read-only.",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/district"
+                  }
+                }
+              },
+              "message": "District is required."
+            }
+          ],
+          "component": "TextField",
+          "id": "f1",
+          "label": "District",
+          "value": {
+            "@path": "/district"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "district": {
+                  "@path": "/district"
+                }
+              },
+              "name": "submit:gn_list_ds_divisions"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "district": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]
