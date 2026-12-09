@@ -37,3 +37,10 @@ export function submitForm(tool: string, values: Record<string, string>, signal?
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values }), signal,
   });
 }
+
+/** The surface of a later step; the server builds it from the tool's schema and receives no answers. */
+export async function fetchFormStep(tool: string, step: number, signal?: AbortSignal): Promise<A2UIMessage[]> {
+  if (!/^[a-z][a-z0-9_]{0,63}$/.test(tool) || !Number.isInteger(step) || step < 0 || step > 20) throw new Error('Unknown service form.');
+  const response = await api<{ a2ui: A2UIMessage[] }>(`/api/forms/${tool}/steps/${step}`, { method: 'POST', signal });
+  return response.a2ui;
+}

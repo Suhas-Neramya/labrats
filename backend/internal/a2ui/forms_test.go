@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -346,3 +347,36 @@ func TestFormSurfaceIDIsStableAndUpdatesInPlace(t *testing.T) {
 		t.Fatal("an unknown step must fail")
 	}
 }
+
+func TestFormStepActionServesLaterStepsAndFormUpdateSkipsSensitiveFields(t *testing.T) {
+	schema := schemaFrom(t, `{"type":"object","properties":{
+		"name":{"type":"string"},"nic":{"type":"string","x-govai-protected":"sensitive"},"district":{"type":"string","enum":["Colombo","Kandy"]}},
+		"x-govai-steps":[{"title":"About you","fields":["name","nic"]},{"title":"Where","fields":["district"]}]}`)
+	tool := Tool{Name: "demo_apply", InputSchema: schema}
+	handler := FormStepAction(stubTools{tool})
+	call := func(path string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", path, nil)
+		r.SetPathValue("tool", "demo_apply")
+		r.SetPathValue("step", path[strings.LastIndex(path, "/")+1:])
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	if w := call("/api/forms/demo_apply/steps/1"); w.Code != 200 || !strings.Contains(w.Body.String(), FormSurfaceID("demo_apply", 1)) {
+		t.Fatalf("step 1: %d %s", w.Code, w.Body)
+	}
+	if w := call("/api/forms/demo_apply/steps/2"); w.Code != 404 {
+		t.Fatalf("a step past the end: %d", w.Code)
+	}
+	messages, err := FormUpdate(tool, 0, map[string]any{"name": "Nimal"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if joined := fmt.Sprintf("%s", messages[1:]); !strings.Contains(joined, "/name") || strings.Contains(joined, "/nic") {
+		t.Fatalf("a sensitive field must not be written by an update: %s", joined)
+	}
+}
+
+type stubTools struct{ tool Tool }
+
+func (s stubTools) Tool(name string) (Tool, bool) { return s.tool, name == s.tool.Name }

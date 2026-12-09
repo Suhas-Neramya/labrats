@@ -141,6 +141,13 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		return true
 	}
 	formAction := a2ui.FormAction(formTools)
+	formStep := a2ui.FormStepAction(formTools)
+	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
+		if !writeGuard(w, r) {
+			return
+		}
+		formStep.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("POST /api/forms/{tool}/submit", func(w http.ResponseWriter, r *http.Request) {
 		if !writeGuard(w, r) {
 			return

@@ -1,7 +1,7 @@
 import { isUpdateBatch, parseA2UI } from '../a2ui/parser.ts';
 import { foldUpdates } from '../a2ui/updates.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
-import { advanceForm, submitForm } from '../a2ui/forms.ts';
+import { advanceForm, fetchFormStep, submitForm } from '../a2ui/forms.ts';
 import type { FormEvent, FormProgress } from '../a2ui/forms.ts';
 import { readDoenetsContent } from '../api/doenets.ts';
 import { requestExamLookupForm } from '../api/exams.ts';
@@ -77,10 +77,19 @@ export class Services {
 
   /** A generated form's button: keep the step's values, and on the last step post them straight to the API (no model). */
   async submitGeneratedForm(event: FormEvent, values: Record<string, string>) {
-    if (this.#host.busy()) return;
+    if (this.#host.busy() || this.busy) return;
     const step = advanceForm(this.#progress, values, event);
     this.#progress = step.progress;
-    if (!step.submit) return;
+    if (!step.submit) {
+      await this.#run('The next step of the form could not be loaded.', async (signal, isCurrent) => {
+        const messages = await fetchFormStep(event.tool, step.progress.step, signal);
+        if (!isCurrent()) return;
+        const kept = this.#progress;
+        if (await this.accept(messages) !== 'created') throw new Error('The next step of the form could not be displayed safely.');
+        this.#progress = kept;
+      });
+      return;
+    }
     await this.#run('The form could not be submitted.', async (signal, isCurrent) => {
       const response = await submitForm(event.tool, step.submit!, signal);
       if (!isCurrent()) return;

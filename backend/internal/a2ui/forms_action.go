@@ -72,6 +72,7 @@ func FormNote(toolName, summary string) string {
 func runTool(ctx context.Context, tool Tool, input map[string]any) (result Result, err error) {
 	defer func() {
 		if recover() != nil {
+			log.Printf("form tool handler panicked: tool=%s", tool.Name)
 			err = errors.New("tool handler panicked")
 		}
 	}()
@@ -136,4 +137,24 @@ func writeFormJSON(w http.ResponseWriter, code int, value any) {
 	if err := json.NewEncoder(w).Encode(value); err != nil {
 		log.Print("response write failed")
 	}
+}
+
+// FormStepAction serves POST /api/forms/{tool}/steps/{step}: the surface of one
+// later step of a multi-step form. The browser keeps the values between steps
+// and the answers it already gave never travel here.
+func FormStepAction(tools ToolLookup) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tool, ok := tools.Tool(r.PathValue("tool"))
+		n, err := strconv.Atoi(r.PathValue("step"))
+		if !ok || err != nil || n < 0 {
+			writeFormJSON(w, http.StatusNotFound, map[string]string{"error": "This service form is not available."})
+			return
+		}
+		steps, err := FormFromTool(tool, nil, "")
+		if err != nil || n >= len(steps) {
+			writeFormJSON(w, http.StatusNotFound, map[string]string{"error": "This service form is not available."})
+			return
+		}
+		writeFormJSON(w, http.StatusOK, map[string]any{"a2ui": steps[n].Surface})
+	})
 }

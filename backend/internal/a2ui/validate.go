@@ -243,10 +243,10 @@ func createsSurface(raw json.RawMessage) bool {
 
 // updatablePaths are the only data model paths the server may write. The
 // index number is the user's own and is never written by the server.
+var updatablePaths = map[string]bool{"/exam": true, "/year": true}
+
 // formFieldPath is a flat field of a generated form (see forms.go).
 var formFieldPath = regexp.MustCompile(`^/[A-Za-z][A-Za-z0-9_]{0,40}$`)
-
-var updatablePaths = map[string]bool{"/exam": true, "/year": true}
 
 // validateUpdates checks a batch of update messages for one existing surface.
 func validateUpdates(messages []json.RawMessage) error {

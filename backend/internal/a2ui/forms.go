@@ -242,6 +242,9 @@ func FormUpdate(tool Tool, step int, prefill map[string]any) ([]json.RawMessage,
 	}
 	out := []json.RawMessage{components}
 	for _, f := range groups[step] {
+		if _, sensitive := f.schema.Extra[ProtectedKeyword]; sensitive {
+			continue // the user's own typing is never overwritten by the server
+		}
 		message, err := UpdateDataModel(s.ID, "/"+f.name, s.Model[f.name])
 		if err != nil {
 			return nil, err

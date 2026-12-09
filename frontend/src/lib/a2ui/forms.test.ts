@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseA2UI } from './parser.ts';
 import { createRuntime } from './runtime.ts';
-import { advanceForm, formValues, parseFormEvent, submitForm } from './forms.ts';
+import { advanceForm, fetchFormStep, formValues, parseFormEvent, submitForm } from './forms.ts';
 
 // Copy of the Go builder's output for the DoENETS lookup schema (backend/internal/a2ui/testdata).
 const fixture = () => JSON.parse(readFileSync(new URL('./fixtures/form_doenets_lookup.json', import.meta.url), 'utf8')) as any[];
@@ -109,4 +109,20 @@ test('a generated form changes in place with updateDataModel and updateComponent
   // a value outside the picker's options is refused and the surface stays as it was
   assert.equal(foldUpdates(data, [{ version: '1.0', updateDataModel: { surfaceId: id, path: '/exam', value: ['zzz'] } }]), null);
   assert.equal(foldUpdates(data, [{ version: '1.0', updateDataModel: { surfaceId: id, path: '/other', value: ['al'] } }]), null);
+});
+
+test('fetchFormStep asks the fixed step route and refuses unusable names and steps', async () => {
+  const originalFetch = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = async (input) => {
+    if (input === '/api/health') return new Response(JSON.stringify({ status: 'ok' }));
+    urls.push(String(input));
+    return new Response(JSON.stringify({ a2ui: fixture() }));
+  };
+  try {
+    assert.equal((await fetchFormStep('demo_apply', 1)).length, 1);
+    assert.deepEqual(urls, ['/api/forms/demo_apply/steps/1']);
+    await assert.rejects(fetchFormStep('../x', 1), /Unknown service form/);
+    await assert.rejects(fetchFormStep('demo_apply', -1), /Unknown service form/);
+  } finally { globalThis.fetch = originalFetch; }
 });
