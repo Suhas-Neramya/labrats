@@ -47,13 +47,13 @@ The screen contains the conversation, message composer, and new-chat action. Loo
 
 Exam/year choices are fetched from the official `examDetails` endpoint. A2UI selects an exam first, then offers its exact year labels. A requested year that is not offered is left unselected with an explanatory notice; no year is silently substituted. Composite labels are preserved. Metadata errors stop preparation rather than supplying guessed choices, and lookup start rechecks offered values.
 
-For a protected lookup, request the examination form from the service panel or agent. The form submits exam, year, and index directly to Go without putting the index into chat. The MCP `start_exam_lookup` tool remains available for explicit tool clients; values entered in ordinary chat are visible to the selected AI provider. The server returns the lookup card immediately after a successful tool call, without asking the model to generate a follow-up response. The lookup response includes the official public hCaptcha sitekey. A native widget renders directly in the chat, and the user completes it there. Its response token is sent only to `POST /api/lookups/{id}/captcha`. Go submits the index and token to the fixed official results endpoint, validates the returned candidate and year, and returns a result card. No hCaptcha account secret is needed on our server because the official endpoint performs verification.
+For a protected lookup, request the examination form from the service panel or agent. The form submits exam, year, and index directly to Go without putting the index into chat. The MCP `doenets_start_exam_lookup` tool remains available for explicit tool clients; values entered in ordinary chat are visible to the selected AI provider. The server returns the lookup card immediately after a successful tool call, without asking the model to generate a follow-up response. Each lookup runs as a job. Its pending human step carries the official public hCaptcha sitekey. A native widget renders directly in the chat, and the user completes it there. Its response token is sent only to `POST /api/jobs/{id}/step`. Go submits the index and token to the fixed official results endpoint, validates the returned candidate and year, and returns a result card. No hCaptcha account secret is needed on our server because the official endpoint performs verification.
 
 The UI's HTTP routes reuse exam choices for one minute and public listings for five. The chat agent, MCP tools and lookup start always read the live service. See [docs/performance.md](docs/performance.md).
 
 Tokens never go into AI messages, saved chat history, or application logs. Expired/rejected verification resets the native widget and allows a fresh challenge on the same lookup. HTTP 429 and 5xx responses are shown as service failures, with their status, instead of being assumed to be CAPTCHA errors. Other HTTP refusals stop the lookup with a clear message. Widget network/expiry errors offer a local retry without sending another results request. Expired lookup sessions stop verification and request a new lookup. Duplicate submissions are rejected while a request is running or after completion. Results are displayed only when the returned year and index match the request. The official endpoint serves published results and may not provide the historical year requested; a mismatch is reported rather than showing a different year's grades.
 
-Native sessions use unguessable IDs, expire after ten minutes, and are held in Go memory, with a limit of 1,000 sessions. The current store is designed for one Go process; multiple replicas need shared state or appropriate session routing.
+Jobs use unguessable IDs and are stored in the database, so they survive a backend restart. An unanswered step expires after ten minutes. The job's private input (the index number) and its result are stored encrypted with the vault key; the private input is deleted when the job finishes, and finished jobs are deleted after a day. Captcha answers are never stored. The agent reads only a job's status and a safe summary, with `get_job_status`.
 
 The public sitekey and endpoint behavior were confirmed by a user-completed local compatibility test. Automated tests use fixtures; they do not solve real CAPTCHA challenges. The integrated native flow has been checked through widget loading, not a second genuine candidate submission. Production domains, IP arrangements, sitekey changes, and official service changes still require validation.
 
@@ -67,14 +67,18 @@ Available tools:
 
 | Tool | Behavior |
 | --- | --- |
-| `get_exam_options` | Current official exam names and exact offered year labels |
-| `list_exam_services` | Exam categories currently offered by the official metadata |
-| `get_exam_service` | Instructions for an exam |
-| `start_exam_lookup` | Start the configured native/browser workflow with `exam`, `year`, and `indexNumber` |
-| `get_exam_lookup` | Read lookup state using the returned capability `id` |
-| `discover_government_services` | Discover services and adapter availability |
-| `plan_service_task` | Get a deterministic plan and required inputs |
-| `get_service_form` | Request the validated examination A2UI surface |
+| `discover_government_services` | Find services by need (free text), category and language; connected services first, guidance-only services with their official link |
+| `plan_service_task` | Steps, inputs, human steps and official link from the service's metadata |
+| `get_service_form` | Request the validated A2UI surface of a connected service |
+| `show_sensitive_value` | Not available yet; always reports that the value cannot be shown |
+| `doenets_get_exam_options` | Current official exam names and exact offered year labels |
+| `doenets_list_exam_services` | Exam categories currently offered by the official metadata |
+| `doenets_get_exam_service` | Instructions for an exam |
+| `doenets_start_exam_lookup` | Start the configured native/browser workflow with `exam`, `year`, and `indexNumber` |
+| `doenets_get_exam_lookup` | Read lookup state using the returned capability `id` |
+| `doenets_list_sections`, `doenets_read_content` | Public Department content |
+
+The first four are core tools. Every other tool belongs to a connector and is named `<agency>_<action>`; see [backend/internal/connectors/README.md](backend/internal/connectors/README.md) to add one.
 
 ADK consumes this same MCP server using the official Go SDK's in-memory transport. Its tool definitions and handlers are not duplicated as separate function tools. The browser registers no agent tools: the agent reaches government sites only through this server.
 
@@ -85,9 +89,9 @@ Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/health` | Configured provider mode; not a provider connectivity check |
-| `POST /api/chat` | Alternating `messages` and optional selected `documentIds`; returns `message`, `mode`, optional `lookupId` and `a2ui` |
-| `GET /api/services` | Service discovery and adapter availability |
-| `GET /api/services/{id}/plan` | Task planning |
+| `POST /api/chat` | Alternating `messages` and optional selected `documentIds`; returns `message`, `mode`, optional `jobId` and `a2ui` |
+| `GET /api/services?need=&category=&language=` | Service discovery: connected and guidance-only services |
+| `GET /api/services/{id}/plan?task=&language=` | Task planning |
 | `POST /api/services/{id}/form` | Examination A2UI form |
 | `GET/PUT/DELETE /api/chats[/id]` | Owner-scoped history |
 | `GET/POST /api/documents`, `GET/DELETE /api/documents/{id}` | Private documents and extraction |
@@ -96,14 +100,13 @@ Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) 
 | `GET /api/exam-options` | Official exam/year choices, source and fetch time |
 | `GET /api/services/exams` | Currently offered exam categories |
 | `GET /api/services/exams/{exam}` | Instructions |
-| `POST /api/lookups` | Start with `{exam,year,indexNumber}` |
-| `GET /api/lookups/{id}` | Lookup state/result |
-| `POST /api/lookups/{id}/captcha` | Native mode: `{token}` from human-completed hCaptcha; never an MCP tool |
-| `GET /api/lookups/{id}/verification` | Browser mode: challenge PNG as base64, dimensions, and viewport ID |
-| `POST /api/lookups/{id}/input` | Human `{type:"click",x,y,viewportId}`, `{type:"key",key}`, or `{type:"text",text}` input |
-| `DELETE /api/lookups/{id}` | Release the lookup and optional browser session |
+| `POST /api/jobs` | Start a job: `{serviceId:"exams",input:{exam,year,indexNumber}}` |
+| `GET /api/jobs/{id}` | Job status, pending human step, progress and (owner only) result surface |
+| `POST /api/jobs/{id}/step` | Answer the pending step: `{type:"token",token}` for hCaptcha, or `{type:"click",x,y,viewportId}`, `{type:"key",key}`, `{type:"text",text}` for the browser challenge; never an MCP tool |
+| `GET /api/jobs/{id}/step/image` | Browser mode: challenge PNG as base64, dimensions, and viewport ID |
+| `DELETE /api/jobs/{id}` | Close the job and release any browser session |
 
-Chat accepts up to 21 alternating messages ending with a user message, 8,000 bytes per message, and a 64 KiB request body. The frontend sends the latest ten exchanges and current question. Conversations and their latest lookup/result card are saved in owner-scoped SQLite storage with a browser localStorage backup. Use the Chats menu to reopen or delete a conversation. New chat preserves the previous conversation. Verification images are kept in memory only; reopening an active lookup fetches a fresh image. Pending lookups still expire after ten minutes or a backend/worker restart; saving a chat does not extend their lifetime. Browser storage can contain candidate identifiers and results, so use chat deletion on shared devices. Storage failures are shown in the UI without silently replacing unreadable history.
+Chat accepts up to 21 alternating messages ending with a user message, 8,000 bytes per message, and a 64 KiB request body. The frontend sends the latest ten exchanges and current question. Conversations and their latest lookup/result card are saved in owner-scoped SQLite storage with a browser localStorage backup. Use the Chats menu to reopen or delete a conversation. New chat preserves the previous conversation. Verification images are kept in memory only; reopening an active lookup fetches a fresh image. Pending lookups expire after ten minutes and survive a backend restart (a browser-worker restart still ends them); saving a chat does not extend their lifetime. Browser storage can contain candidate identifiers and results, so use chat deletion on shared devices. Storage failures are shown in the UI without silently replacing unreadable history.
 
 ## Checks and build
 

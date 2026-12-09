@@ -14,6 +14,7 @@ import (
 	"google.golang.org/adk/v2/model"
 	"google.golang.org/genai"
 	"gov-ai/backend/internal/chat"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/testfixtures"
@@ -67,7 +68,7 @@ func composedHarness(t *testing.T, llm *scriptedLLM) func(method, path, body str
 		t.Fatal(err)
 	}
 	t.Cleanup(client.Close)
-	handler := testRoutes(t, client, worker, server)
+	handler, _ := testRoutes(t, client, worker, t.TempDir())
 	return func(method, path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Host = "gov-ai.local"
@@ -79,12 +80,12 @@ func composedHarness(t *testing.T, llm *scriptedLLM) func(method, path, body str
 
 func finish(t *testing.T, do func(method, path, body string) *httptest.ResponseRecorder) string {
 	t.Helper()
-	started := do("POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`)
-	var lookup lookups.Lookup
-	if err := json.Unmarshal(started.Body.Bytes(), &lookup); err != nil || started.Code != 200 {
+	started := do("POST", "/api/jobs", `{"serviceId":"exams","input":{"exam":"al","year":"2025","indexNumber":"1234567"}}`)
+	var job jobs.Job
+	if err := json.Unmarshal(started.Body.Bytes(), &job); err != nil || started.Code != 200 {
 		t.Fatalf("start: %s", started.Body)
 	}
-	done := do("POST", "/api/lookups/"+lookup.ID+"/captcha", `{"token":"fixture-human-token-123456789"}`)
+	done := do("POST", "/api/jobs/"+job.ID+"/step", `{"type":"token","token":"fixture-human-token-123456789"}`)
 	if done.Code != 200 {
 		t.Fatalf("captcha: %s", done.Body)
 	}

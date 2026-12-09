@@ -122,6 +122,10 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	if err = migrateJobs(db); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if err = os.Chmod(dbPath, 0600); err != nil {
 		db.Close()
 		return nil, err

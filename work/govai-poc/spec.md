@@ -108,13 +108,15 @@ type Connector interface {
 
 type Service struct {
     ID, AgencyID   string
-    Title          I18n             // en/si/ta
+    Title, Summary I18n             // en/si/ta
+    Category       string           // one of the fixed discovery categories
     Kind           ServiceKind      // info | lookup | application | booking | status
     Connected      bool             // false = guidance + official link only
     Inputs         []InputSpec      // what the user must provide
     HumanSteps     []HumanStepKind  // captcha_image | captcha_click | otp | confirm | payment_handoff | upload
     Steps          []I18n           // plan shown by plan_service_task
     OfficialURL    string
+    Keywords       []string         // words people use; discovery matches them
 }
 
 type Tool struct {
@@ -122,7 +124,16 @@ type Tool struct {
     InputSchema       *jsonschema.Schema  // drives the generated form (Contract 4)
     Handler           func(ctx context.Context, in map[string]any) (Result, error)
 }
+
+type Result struct{ Data any }  // what the agent sees; never private results
+
+// Optional: a connector with trusted forms; get_service_form calls it.
+type FormProvider interface {
+    ServiceForm(ctx context.Context, serviceID string, in map[string]any) (Result, error)
+}
 ```
+
+As built in T02: the types live in `backend/internal/connectors/contract`, and `contract.NewTool` infers a tool's schema from a Go input struct. A connector's service replaces the guidance-only inventory entry with the same ID, so connectors use the IDs in `backend/internal/connectors/inventory.go`.
 
 - The registry holds every connector. GOVAIMCP registers their tools at startup, plus four core tools:
   - `discover_government_services` (filter by need, category, language)
@@ -163,6 +174,8 @@ type HumanStep struct {
 - Captcha answers and OTPs live in memory only until they're forwarded. They are never stored or logged.
 - Jobs are stored in Postgres, not in process memory, so they survive restarts and work across replicas. Today's in-memory maps go away.
 - Every submit to a portal needs a `confirm` step first, unless the connector is read-only.
+
+As built in T03: the types and `jobs.Manager` live in `backend/internal/jobs`. A connector registers a `jobs.Flow` per service (Start, Answer, Refresh, Image, Cancel); the flow keeps its private inputs in an opaque state blob that storage encrypts. `HumanStep` also has `Widget` for challenges the UI renders itself (hCaptcha). The agent-facing tool is the core tool `get_job_status`. The jobs API is `POST /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/step`, `GET /api/jobs/{id}/step/image` and `DELETE /api/jobs/{id}`.
 
 ### Contract 3: Masking
 

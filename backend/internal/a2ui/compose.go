@@ -268,3 +268,18 @@ func repeatsValue(text, value string) bool {
 func isWordRune(r rune, edge bool) bool {
 	return !edge && (unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r))
 }
+
+// MarshalJSON writes the layout as {"components": [...]}, the form ParseLayout reads.
+func (l *Layout) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]any{"components": l.components})
+}
+
+// UnmarshalJSON validates what it reads, so a stored layout is never trusted blindly.
+func (l *Layout) UnmarshalJSON(raw []byte) error {
+	parsed, err := ParseLayout(raw)
+	if err != nil {
+		return err
+	}
+	*l = *parsed
+	return nil
+}
