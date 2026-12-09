@@ -21,10 +21,10 @@ var (
 // componentKeys lists the keys each allowed component may carry. Anything not
 // listed is rejected, so a new component or property needs a deliberate change.
 var componentKeys = map[string][]string{
-	"Column":       {"id", "component", "children", "align", "justify"},
-	"Row":          {"id", "component", "children", "align", "justify"},
+	"Column":       {"id", "component", "children", "align"},
+	"Row":          {"id", "component", "children", "justify"},
 	"Card":         {"id", "component", "child"},
-	"List":         {"id", "component", "children", "direction", "align"},
+	"List":         {"id", "component", "children", "direction"},
 	"Divider":      {"id", "component", "axis"},
 	"Text":         {"id", "component", "text", "variant"},
 	"ChoicePicker": {"id", "component", "label", "variant", "options", "value", "@checks"},
@@ -124,9 +124,9 @@ func validateComponent(id, kind string, c map[string]any) error {
 			return fmt.Errorf("a2ui: text %q must be body or caption text of at most %d bytes", id, maxTextBytes)
 		}
 	case "Column", "Row", "List":
-		for key, enum := range layoutEnums {
-			if value, present := c[key]; present && key != "variant" && key != "axis" {
-				if s, _ := value.(string); !contains(enum, s) {
+		for _, key := range []string{"align", "justify", "direction"} {
+			if value, present := c[key]; present {
+				if s, _ := value.(string); !contains(layoutEnums[key], s) {
 					return fmt.Errorf("a2ui: component %q has an invalid %s", id, key)
 				}
 			}
@@ -201,7 +201,7 @@ func validateTree(byID map[string]map[string]any) error {
 			if template, ok := component["children"].(map[string]any); ok && component["component"] == "List" {
 				itemID, _ := template["componentId"].(string)
 				path, _ := template["path"].(string)
-				if len(template) != 2 || path != "/result/subjects" || itemID == "" {
+				if len(template) != 2 || path != listPath || itemID == "" {
 					return fmt.Errorf("a2ui: %q has a malformed list template", id)
 				}
 				refs = append(refs, itemID)

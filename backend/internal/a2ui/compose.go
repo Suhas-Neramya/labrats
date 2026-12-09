@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Agent-composed result layouts.
@@ -50,9 +53,9 @@ func ResultSchema() map[string]any {
 			"Column":  "children: [ids]; optional align, justify",
 			"Row":     "children: [ids]; optional align, justify",
 			"Card":    "child: id",
-			"List":    "children: [ids] or {componentId, path: \"/result/subjects\"}; optional direction, align",
+			"List":    "children: [ids] or {componentId, path: \"/result/subjects\"}; optional direction (vertical|horizontal)",
 			"Divider": "optional axis",
-			"Text":    "text: short label (max 60 chars) or {\"@path\": ...}; variant body|caption; a label starting with \"### \" is a heading",
+			"Text":    "text: short label (max 60 characters) or {\"@path\": ...}; variant body|caption; a label starting with \"### \" is a heading",
 		},
 		"rules": "Flat component list, root is a Column with id \"root\". At most 60 components, depth 8. Private values only through bindings; never write a value, name or grade as literal text.",
 	}
@@ -60,16 +63,16 @@ func ResultSchema() map[string]any {
 
 var (
 	layoutKeys = map[string][]string{
-		"Column":  {"id", "component", "children", "align", "justify"},
-		"Row":     {"id", "component", "children", "align", "justify"},
+		"Column":  {"id", "component", "children", "align"},
+		"Row":     {"id", "component", "children", "justify"},
 		"Card":    {"id", "component", "child"},
-		"List":    {"id", "component", "children", "direction", "align"},
+		"List":    {"id", "component", "children", "direction"},
 		"Divider": {"id", "component", "axis"},
 		"Text":    {"id", "component", "text", "variant"},
 	}
 	layoutEnums = map[string][]string{
-		"align":     {"start", "center", "end", "stretch"},
-		"justify":   {"start", "center", "end", "spaceBetween", "spaceAround", "spaceEvenly", "stretch"},
+		"align":     {"start", "center", "end"},
+		"justify":   {"start", "spaceBetween"},
 		"direction": {"vertical", "horizontal"},
 		"axis":      {"horizontal", "vertical"},
 		"variant":   {"body", "caption"},
@@ -77,7 +80,7 @@ var (
 )
 
 // Layout is a validated agent-composed result layout, ready to bind.
-type Layout struct{ Components []Component }
+type Layout struct{ components []Component }
 
 // ParseLayout validates an agent-supplied tree: {"components": [...]}.
 // Any failure returns an error and no layout.
@@ -168,14 +171,15 @@ func ParseLayout(raw []byte) (*Layout, error) {
 	if len(visited) != len(byID) {
 		return nil, errors.New("layout has components unreachable from root")
 	}
-	return &Layout{Components: in.Components}, nil
+	return &Layout{components: in.Components}, nil
 }
 
 func checkText(id string, text any, inItem bool) error {
 	switch v := text.(type) {
 	case string:
-		if v == "" || len(v) > maxLayoutLiteral || digitRun.MatchString(v) {
-			return fmt.Errorf("text %q: literal text must be a label of 1-%d bytes without long digit runs; bind values instead", id, maxLayoutLiteral)
+		lower := strings.ToLower(v)
+		if v == "" || utf8.RuneCountInString(v) > maxLayoutLiteral || digitRun.MatchString(v) || strings.Contains(lower, "://") || strings.Contains(lower, "www.") || strings.Contains(v, "@") {
+			return fmt.Errorf("text %q: literal text must be a label of 1-%d characters without long digit runs or links; bind values instead", id, maxLayoutLiteral)
 		}
 	case map[string]any:
 		path, _ := v["@path"].(string)
@@ -196,11 +200,6 @@ func (l *Layout) Bind(data ResultData) ([]json.RawMessage, error) {
 	if l == nil {
 		return nil, errors.New("no layout")
 	}
-	if encoded, err := json.Marshal(map[string]any{"components": l.Components}); err != nil {
-		return nil, err
-	} else if _, err := ParseLayout(encoded); err != nil {
-		return nil, err
-	}
 	if data.Exam == "" || data.Year == "" || len(data.Subjects) > maxResultSubjects {
 		return nil, errors.New("exam result is missing examination or year or has too many subjects")
 	}
@@ -210,10 +209,10 @@ func (l *Layout) Bind(data ResultData) ([]json.RawMessage, error) {
 		subjects = append(subjects, map[string]any{"subject": s.Subject, "grade": s.Grade})
 		private = append(private, s.Subject)
 	}
-	for _, c := range l.Components {
+	for _, c := range l.components {
 		if text, ok := c["text"].(string); ok {
 			for _, value := range private {
-				if len(value) >= 3 && regexp.MustCompile(`(?i)\b`+regexp.QuoteMeta(value)+`\b`).MatchString(text) {
+				if repeatsValue(text, value) {
 					return nil, errors.New("layout text repeats a result value")
 				}
 			}
@@ -231,7 +230,7 @@ func (l *Layout) Bind(data ResultData) ([]json.RawMessage, error) {
 	s.Model = map[string]any{"result": map[string]any{
 		"exam": data.Exam, "year": data.Year, "name": data.CandidateName, "details": data.Details, "subjects": subjects,
 	}}
-	for _, c := range l.Components {
+	for _, c := range l.components {
 		copied := Component{}
 		for key, value := range c {
 			copied[key] = value
@@ -242,4 +241,30 @@ func (l *Layout) Bind(data ResultData) ([]json.RawMessage, error) {
 		s.Components = append(s.Components, copied)
 	}
 	return s.Messages()
+}
+
+// repeatsValue reports whether text contains value as a whole word, ignoring
+// case. It is Unicode aware so Sinhala and Tamil values are caught too.
+func repeatsValue(text, value string) bool {
+	if len(value) < 3 {
+		return false
+	}
+	text, value = strings.ToLower(text), strings.ToLower(value)
+	for from := 0; ; {
+		i := strings.Index(text[from:], value)
+		if i < 0 {
+			return false
+		}
+		start, end := from+i, from+i+len(value)
+		before, _ := utf8.DecodeLastRuneInString(text[:start])
+		after, _ := utf8.DecodeRuneInString(text[end:])
+		if !isWordRune(before, start == 0) && !isWordRune(after, end == len(text)) {
+			return true
+		}
+		from = start + 1
+	}
+}
+
+func isWordRune(r rune, edge bool) bool {
+	return !edge && (unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r))
 }

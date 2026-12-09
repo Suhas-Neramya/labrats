@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"iter"
 	"net/http"
@@ -78,7 +77,6 @@ func composedHarness(t *testing.T, llm *scriptedLLM) func(method, path, body str
 	}
 }
 
-// finish starts a lookup through the protected API and completes the human step.
 func finish(t *testing.T, do func(method, path, body string) *httptest.ResponseRecorder) string {
 	t.Helper()
 	started := do("POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`)
@@ -109,7 +107,6 @@ func TestAgentComposedLayoutIsBoundServerSideAndModelNeverSeesValues(t *testing.
 			t.Fatalf("composed result misses %s: %s", want, result)
 		}
 	}
-	// A later lookup without a composed layout gets the standard card, and the first card is untouched.
 	second := finish(t, do)
 	if strings.Contains(second, "/result/") || !strings.Contains(second, `"text":"Physics"`) {
 		t.Fatalf("second lookup was not the standard layout: %s", second)
@@ -157,7 +154,7 @@ func mustJSON(t *testing.T, text string) any {
 	t.Helper()
 	var value any
 	if err := json.Unmarshal([]byte(text), &value); err != nil {
-		t.Fatal(err, fmt.Sprint(text))
+		t.Fatal(err)
 	}
 	return value
 }

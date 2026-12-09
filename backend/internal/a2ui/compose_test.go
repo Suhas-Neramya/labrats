@@ -2,6 +2,7 @@ package a2ui
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -47,7 +48,6 @@ func TestParseLayoutBindsResultOnTheServer(t *testing.T) {
 	if result["name"] != "Nimali Perera" || len(result["subjects"].([]any)) != 2 {
 		t.Fatalf("data model %v", result)
 	}
-	// The composed tree itself carries no value.
 	tree, _ := json.Marshal(out.CreateSurface.Components)
 	for _, secret := range []string{"Nimali", "Physics", "Z-score", "2025"} {
 		if strings.Contains(string(tree), secret) {
@@ -59,7 +59,7 @@ func TestParseLayoutBindsResultOnTheServer(t *testing.T) {
 func TestParseLayoutRejectsUnsafeTrees(t *testing.T) {
 	var deepComps []string
 	for i := 1; i < 10; i++ {
-		deepComps = append(deepComps, `{"id":"n`+string(rune('0'+i))+`","component":"Column","children":["n`+string(rune('0'+i+1))+`"]}`)
+		deepComps = append(deepComps, fmt.Sprintf(`{"id":"n%d","component":"Column","children":["n%d"]}`, i, i+1))
 	}
 	cases := map[string]string{
 		"unknown component": `{"components":[{"id":"root","component":"Column","children":["b"]},{"id":"b","component":"Button","child":"root"}]}`,
@@ -70,6 +70,7 @@ func TestParseLayoutRejectsUnsafeTrees(t *testing.T) {
 		"relative outside":  `{"components":[{"id":"root","component":"Column","children":["b"]},{"id":"b","component":"Text","text":{"@path":"grade"}}]}`,
 		"list as text":      `{"components":[{"id":"root","component":"Column","children":["b"]},{"id":"b","component":"Text","text":{"@path":"/result/subjects"}}]}`,
 		"bad template path": `{"components":[{"id":"root","component":"Column","children":["l"]},{"id":"l","component":"List","children":{"componentId":"t","path":"/index"}},{"id":"t","component":"Text","text":"x"}]}`,
+		"link":              `{"components":[{"id":"root","component":"Column","children":["b"]},{"id":"b","component":"Text","text":"Pay at www.gov-pay.example"}]}`,
 		"call as text":      `{"components":[{"id":"root","component":"Column","children":["b"]},{"id":"b","component":"Text","text":{"@call":"formatString","args":{"value":"${/index}"}}}]}`,
 		"extra key":         `{"components":[{"id":"root","component":"Column","children":["b"]},{"id":"b","component":"Text","text":"x","action":{}}]}`,
 		"bad enum":          `{"components":[{"id":"root","component":"Column","children":[],"align":"weird"}]}`,
@@ -89,7 +90,7 @@ func TestParseLayoutRejectsUnsafeTrees(t *testing.T) {
 func TestParseLayoutCapsComponentCount(t *testing.T) {
 	var ids, comps []string
 	for i := 0; i < maxLayoutComponents; i++ {
-		id := "t" + strings.Repeat("a", i%5) + string(rune('a'+i/5)) + string(rune('a'+i%5))
+		id := fmt.Sprintf("t%d", i)
 		ids = append(ids, `"`+id+`"`)
 		comps = append(comps, `{"id":"`+id+`","component":"Text","text":"x"}`)
 	}
@@ -113,5 +114,28 @@ func TestResultSchemaHasNoValues(t *testing.T) {
 	encoded, _ := json.Marshal(ResultSchema())
 	if !strings.Contains(string(encoded), "/result/subjects") || strings.Contains(string(encoded), "Nimali") {
 		t.Fatal(string(encoded))
+	}
+}
+
+func TestRepeatsValueIsWholeWordAndUnicodeAware(t *testing.T) {
+	for text, want := range map[string]bool{"Chart": false, "Particulars": false, "Hello Art": true, "art!": true, "ගණිතය ප්‍රතිඵල": true, "Annual": false} {
+		value := "Art"
+		if strings.Contains(text, "ගණිතය") {
+			value = "ගණිතය"
+		}
+		if value == "Art" && text == "Annual" {
+			value = "Ann"
+		}
+		if got := repeatsValue(text, value); got != want {
+			t.Errorf("repeatsValue(%q, %q) = %v", text, value, got)
+		}
+	}
+}
+
+func TestParseLayoutCountsCharactersNotBytes(t *testing.T) {
+	label := strings.Repeat("ප", maxLayoutLiteral)
+	input := `{"components":[{"id":"root","component":"Column","children":["b"]},{"id":"b","component":"Text","text":"` + label + `"}]}`
+	if _, err := ParseLayout([]byte(input)); err != nil {
+		t.Fatal(err)
 	}
 }

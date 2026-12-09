@@ -246,7 +246,6 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 			return Response{}, err
 		}
 		if ev != nil && ev.Content != nil {
-			// A layout composed in the same step as the form or lookup still counts.
 			for _, p := range ev.Content.Parts {
 				if p.FunctionResponse != nil && p.FunctionResponse.Name == "compose_surface" {
 					if next := composedLayout(p.FunctionResponse.Response); next != nil {
@@ -348,8 +347,6 @@ func (c *Client) ExtractDocument(ctx context.Context, data []byte, mime string) 
 	return text, nil
 }
 
-// composedLayout reads the layout the compose_surface tool accepted and
-// validates it again. Anything else yields nil, which means the standard layout.
 func composedLayout(value any) *a2ui.Layout {
 	response, _ := value.(map[string]any)
 	if wrapped, ok := response["output"].(map[string]any); ok {

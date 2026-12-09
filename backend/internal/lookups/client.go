@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -41,14 +42,11 @@ type Lookup struct {
 	Verification *Captcha          `json:"verification,omitempty"`
 }
 
-// WithResultSurface decorates an HTTP lookup response using only a verified
+// WithComposedSurface decorates an HTTP lookup response using only a verified
 // complete result. Worker supplied surfaces are discarded; oversized display
-// data remains available through Result without an A2UI surface.
-func (l Lookup) WithResultSurface() Lookup { return l.WithComposedSurface(nil) }
-
-// WithComposedSurface is WithResultSurface for a lookup whose agent composed a
-// layout. The layout is bound to the verified result here, on the server. If
-// binding fails, the standard layout is used.
+// data remains available through Result without an A2UI surface. A non-nil
+// layout is bound to the result here, on the server; if binding fails the
+// standard layout is used.
 func (l Lookup) WithComposedSurface(layout *a2ui.Layout) Lookup {
 	l.A2UI = nil
 	if l.Status != "complete" || l.Result == nil {
@@ -63,10 +61,12 @@ func (l Lookup) WithComposedSurface(layout *a2ui.Layout) Lookup {
 		data.Subjects = append(data.Subjects, a2ui.ResultSubject{Subject: subject.Subject, Grade: subject.Grade})
 	}
 	if layout != nil {
-		if messages, err := layout.Bind(data); err == nil {
+		messages, err := layout.Bind(data)
+		if err == nil {
 			l.A2UI = messages
 			return l
 		}
+		log.Printf("composed result layout refused (%v); using the standard layout", err)
 	}
 	l.A2UI, _ = a2ui.ExamResult(data)
 	return l

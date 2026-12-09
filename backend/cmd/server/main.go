@@ -95,9 +95,12 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		ownershipMu.Lock()
 		defer ownershipMu.Unlock()
 		sweep()
+		if layout == nil {
+			delete(pending, storage.OwnerID(r.Context()))
+			return
+		}
 		pending[storage.OwnerID(r.Context())] = pendingLayout{layout, time.Now().Add(10 * time.Minute)}
 	}
-	// surface decorates a lookup with its result card, using the layout composed for it, if any.
 	surface := func(id string, out lookups.Lookup) lookups.Lookup {
 		ownershipMu.Lock()
 		layout := ownership[id].layout
@@ -390,6 +393,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		// A layout waits only when this turn opened a form or started a lookup; otherwise it is dropped.
 		if answer.Layout != nil && (len(answer.A2UI) > 0 || answer.LookupID != "") {
 			holdLayout(r, answer.Layout)
+		} else {
+			holdLayout(r, nil)
 		}
 		if answer.LookupID != "" {
 			rememberLookup(r, answer.LookupID)
