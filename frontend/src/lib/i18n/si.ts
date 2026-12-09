@@ -52,6 +52,8 @@ export default {
   "Examination lookup form": "විභාග ප්‍රතිඵල සෙවුම් පෝරමය",
   "Government services form": "රජයේ සේවා පෝරමය",
   "Working…": "සකසමින්…",
+  "These examination results could not be displayed safely.": "මෙම විභාග ප්‍රතිඵල ආරක්ෂිතව පෙන්විය නොහැකි විය.",
+  "This interactive form could not be displayed safely. Ask Gov AI to show it again.": "මෙම අන්තර්ක්‍රියාකාරී පෝරමය ආරක්ෂිතව පෙන්විය නොහැකි විය. එය නැවත පෙන්වන ලෙස Gov AI ගෙන් ඉල්ලන්න.",
   "Continue": "ඉදිරියට යන්න",
   "Department of Examinations": "විභාග දෙපාර්තමේන්තුව",
   "Inland Revenue Department": "දේශීය ආදායම් දෙපාර්තමේන්තුව",

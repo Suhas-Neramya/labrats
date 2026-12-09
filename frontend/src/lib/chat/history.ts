@@ -57,6 +57,8 @@ export function restoreHistory(storage: Pick<Storage, 'getItem' | 'setItem'>): H
     if (!value || typeof value !== 'object') continue;
     const candidate = { ...(value as Record<string, unknown>) };
     if (candidate.a2ui !== undefined && !['exam', 'doenets'].includes(parseA2UI(candidate.a2ui)?.profile ?? '')) delete candidate.a2ui;
+    const lookup = candidate.lookup as { a2ui?: unknown } | null | undefined;
+    if (lookup && typeof lookup === 'object' && lookup.a2ui !== undefined && parseA2UI(lookup.a2ui)?.profile !== 'result') candidate.lookup = { ...lookup, a2ui: undefined };
     try {
       const restored = loadHistory({ getItem: () => JSON.stringify({ activeId, chats: [candidate] }) });
       const chat = restored?.chats[0];

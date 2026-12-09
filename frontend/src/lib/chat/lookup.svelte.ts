@@ -16,6 +16,8 @@ export class LookupController {
   current = $state<Lookup | null>(null);
   verification = $state<VerificationImage | null>(null);
   busy = $state(false);
+  /** Number of chat messages that precede the card. */
+  anchor = $state(0);
   #host: Host;
   #epoch = 0;
   #pollEpoch = 0;
@@ -42,9 +44,11 @@ export class LookupController {
     if (id && remove) void deleteLookup(id).catch(() => {});
   }
 
-  show(item: Lookup) {
+  show(item: Lookup, anchor?: number) {
     if (this.current?.id && this.current.id !== item.id) this.clear();
-    this.current = item;
+    const { anchor: saved, ...current } = item;
+    this.current = current;
+    this.anchor = anchor ?? (Number.isInteger(saved) ? saved! : this.anchor);
     this.verification = null;
     const epoch = ++this.#epoch;
     this.#host.changed();
@@ -52,15 +56,14 @@ export class LookupController {
     if (item.status === 'loading' || item.status === 'awaiting_verification') void this.#poll(item.id, epoch);
   }
 
-  /** Starts a lookup; `isCurrent` guards against the chat changing meanwhile. */
-  async start(data: { exam: string; year: string; indexNumber: string }, isCurrent: () => boolean, onStarted: () => void) {
+  /** Starts a lookup below the first `anchor` messages; `isCurrent` guards against the chat changing meanwhile. */
+  async start(data: { exam: string; year: string; indexNumber: string }, isCurrent: () => boolean, anchor: number) {
     if (this.busy || this.pending) return;
     this.#host.error(''); this.busy = true;
     try {
       const item = await startLookup(data.exam as 'al' | 'ol' | 'scholarship', data.year, data.indexNumber);
       if (!isCurrent()) { void deleteLookup(item.id).catch(() => {}); return; }
-      onStarted();
-      this.show(item);
+      this.show(item, anchor);
     } catch (err) {
       if (isCurrent()) this.#host.error(message(err, 'Unable to start the official lookup.'));
     } finally { if (isCurrent()) this.busy = false; }

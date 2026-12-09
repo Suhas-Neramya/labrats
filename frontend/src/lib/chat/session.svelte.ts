@@ -25,6 +25,8 @@ const formContext: Record<'exam' | 'doenets', Message[]> = {
 /** The open conversation; coordinates lookups, services, documents and history. */
 export class ChatSession {
   messages = $state<Message[]>([]);
+  /** The form whose submission started the open lookup; it stays out of the way until that lookup fails. */
+  submittedForm = $state<A2UIMessage[] | null>(null);
   input = $state('');
   busy = $state(false);
   error = $state('');
@@ -100,7 +102,7 @@ export class ChatSession {
     const { conversations, documents, lookup, services } = this;
     const messages = this.messages.at(-1)?.role === 'user' ? this.messages.slice(0, -1) : this.messages;
     if (messages.length || lookup.current || services.form.length || documents.selected.length) {
-      conversations.save({ id: conversations.activeId, messages, lookup: lookup.current, a2ui: services.form.length ? services.form : undefined, documentIds: documents.selected, updatedAt: Date.now() });
+      conversations.save({ id: conversations.activeId, messages, lookup: lookup.current && { ...lookup.current, anchor: lookup.anchor }, a2ui: services.form.length ? services.form : undefined, documentIds: documents.selected, updatedAt: Date.now() });
     }
     conversations.persist();
   }
@@ -130,7 +132,7 @@ export class ChatSession {
         this.services.form = profile === 'exam' || profile === 'doenets' ? result.a2ui : [];
       }
       this.save();
-      if (result.lookupId) await this.#openLookup(result.lookupId, epoch);
+      if (result.lookupId) await this.#openLookup(result.lookupId, epoch, this.messages.length);
     } catch (err) {
       if (epoch !== this.#epoch) return;
       this.messages = previous; this.input = content;
@@ -138,10 +140,13 @@ export class ChatSession {
     } finally { if (epoch === this.#epoch) { this.busy = false; void this.scrollToLatest(); } }
   }
 
-  submitExamLookup(data: { exam: string; year: string; indexNumber: string }) {
+  async submitExamLookup(data: { exam: string; year: string; indexNumber: string }) {
     if (this.busy) return;
     const epoch = this.#epoch;
-    return this.lookup.start(data, () => epoch === this.#epoch, () => { this.services.form = []; });
+    const form = this.services.form;
+    const before = this.lookup.current?.id;
+    await this.lookup.start(data, () => epoch === this.#epoch, this.messages.length);
+    if (epoch === this.#epoch && this.lookup.current && this.lookup.current.id !== before) this.submittedForm = form;
   }
 
   dismissLookup() { this.lookup.clear(); this.save(); }
@@ -180,6 +185,7 @@ export class ChatSession {
     this.lookup.clear(false);
     this.lookup.busy = false;
     this.services.reset();
+    this.submittedForm = null;
     this.conversations.activeId = id;
     this.documents.selected = [];
     this.messages = []; this.input = ''; this.error = ''; this.busy = false;
@@ -191,15 +197,16 @@ export class ChatSession {
     this.services.form = chat.a2ui ?? [];
     this.documents.selected = chat.documentIds ?? [];
     if (chat.lookup) this.lookup.show(chat.lookup);
+    this.submittedForm = chat.lookup ? this.services.form : null;
   }
 
-  async #openLookup(id: string, epoch: number) {
+  async #openLookup(id: string, epoch: number, anchor: number) {
     try {
       const item = await getLookup(id);
-      if (epoch === this.#epoch) this.lookup.show(item);
+      if (epoch === this.#epoch) this.lookup.show(item, anchor);
       else void deleteLookup(id).catch(() => {});
     } catch (err) {
-      if (epoch === this.#epoch) this.lookup.show({ id, status: 'failed', message: err instanceof Error ? err.message : 'Unable to load this lookup. Start a new lookup and try again.' });
+      if (epoch === this.#epoch) this.lookup.show({ id, status: 'failed', message: err instanceof Error ? err.message : 'Unable to load this lookup. Start a new lookup and try again.' }, anchor);
     }
   }
 }

@@ -53,6 +53,16 @@ test('saved v0.9.1 surfaces are dropped on restore while their chat text is kept
   assert.equal(recovered?.chats[0].messages.length, 2);
 });
 
+test('a saved v0.9.1 result surface is dropped on restore and the chat and its parsed result are kept', () => {
+  const lookup = { id: 'l'.repeat(24), status: 'complete', message: 'done', result: { exam: 'al', year: '2025', subjects: [{ subject: 'Maths', grade: 'A' }] },
+    a2ui: [{ version: 'v0.9.1', createSurface: { surfaceId: 'exam_result_0123456789abcdef01234567', catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' } }] };
+  const values = new Map([[HISTORY_KEY, JSON.stringify({ activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello' }], lookup }] })]]);
+  const recovered = restoreHistory({ getItem: key => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); } });
+  assert.equal(recovered?.chats.length, 1);
+  assert.equal(recovered?.chats[0].lookup?.a2ui, undefined);
+  assert.equal(recovered?.chats[0].lookup?.result?.subjects[0].grade, 'A');
+});
+
 test('rejects corrupt cache, duplicate chats, and incomplete conversation pairs', () => {
   for (const raw of ['{', '{}', JSON.stringify({ activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages: [{ role: 'user', content: 'pending' }], lookup: null }] }), JSON.stringify({ activeId: 'a', chats: Array(2).fill({ id: 'a', updatedAt: 1, messages: [], lookup: null }) })]) {
     assert.throws(() => loadHistory({ getItem: () => raw }));

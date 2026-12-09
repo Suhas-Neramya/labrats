@@ -52,6 +52,8 @@ export default {
   "Examination lookup form": "பரீட்சை முடிவு தேடல் படிவம்",
   "Government services form": "அரச சேவைப் படிவம்",
   "Working…": "செயல்படுகிறது…",
+  "These examination results could not be displayed safely.": "இந்தத் தேர்வு முடிவுகளைப் பாதுகாப்பாகக் காட்ட முடியவில்லை.",
+  "This interactive form could not be displayed safely. Ask Gov AI to show it again.": "இந்த ஊடாடும் படிவத்தைப் பாதுகாப்பாகக் காட்ட முடியவில்லை. அதை மீண்டும் காட்டுமாறு Gov AI இடம் கேளுங்கள்.",
   "Continue": "தொடரவும்",
   "Department of Examinations": "பரீட்சைத் திணைக்களம்",
   "Inland Revenue Department": "உள்நாட்டு இறைவரித் திணைக்களம்",

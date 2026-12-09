@@ -3,6 +3,7 @@
   import SavedResult from '../molecules/SavedResult.svelte';
   import VerificationChallenge from '../molecules/VerificationChallenge.svelte';
   import A2UI from './A2UI.svelte';
+  import { parseA2UI } from '../../lib/a2ui/parser.ts';
   import type { LookupController } from '../../lib/chat/lookup.svelte';
   import type { Lookup } from '../../lib/api';
   import { preferences, t } from '../../lib/preferences/preferences.svelte';
@@ -23,7 +24,7 @@
     <div class="lookup-heading"><span class="assistant-icon" aria-hidden="true">▤</span><div><span class="eyebrow">{t('OFFICIAL RESULTS LOOKUP')}</span><h2>{t(heading)}</h2></div></div>
     <p class="lookup-message">{t(item.message)}</p>
     {#if item.status === 'complete'}
-      {#if item.a2ui}<A2UI messages={item.a2ui} language={preferences.language} />{:else if item.result}<SavedResult result={item.result} />{/if}
+      {#if item.a2ui && parseA2UI(item.a2ui)}<A2UI messages={item.a2ui} language={preferences.language} />{:else if item.result}<SavedResult result={item.result} />{/if}
     {:else if item.status === 'failed'}
       <button class="secondary-button" onclick={ondismiss}>{t('Dismiss')}</button>
     {/if}

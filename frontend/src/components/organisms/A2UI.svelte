@@ -26,6 +26,7 @@
   // the @a2ui/web_core runtime behind it loads on demand (it is a large chunk).
   const surface = $derived<A2UISurface | null>(parseA2UI(messages));
   let runtime = $state<A2UIRuntime | null>(null);
+  let failed = $state(false);
   let model = $state<Record<string, string[] | string>>({});
   const t = (key: string) => translate(key, language);
   let validation = $state('');
@@ -35,17 +36,19 @@
     const input = messages;
     let cancelled = false;
     runtime = null;
+    failed = false;
     model = {};
     validation = '';
     submitting = false;
     if (!parseA2UI(input)) return;
     import('../../lib/a2ui/runtime.ts').then(({ createRuntime }) => {
       const next = cancelled ? null : createRuntime(input);
-      if (cancelled || !next) { next?.dispose(); return; }
+      if (cancelled) { next?.dispose(); return; }
+      if (!next) { failed = true; return; }
       if (next.surface.profile === 'doenets') next.set('/language', [language]);
       runtime = next;
       model = { ...next.surface.model, ...(next.surface.profile === 'doenets' ? { language: [language] } : {}) };
-    }).catch(() => {});
+    }).catch(() => { if (!cancelled) failed = true; });
     return () => { cancelled = true; runtime?.dispose(); };
   });
 
@@ -114,8 +117,8 @@
       </form>
     </section>
   {/if}
-{:else if surface}
+{:else if surface && !failed}
   <p class="a2ui-text" role="status" aria-busy="true">{t('Working…')}</p>
 {:else}
-  <p class="a2ui-error" role="status">{resultLike ? 'These examination results could not be displayed safely.' : 'This interactive form could not be displayed safely. Ask Gov AI to show it again.'}</p>
+  <p class="a2ui-error" role="status">{t(resultLike ? 'These examination results could not be displayed safely.' : 'This interactive form could not be displayed safely. Ask Gov AI to show it again.')}</p>
 {/if}
