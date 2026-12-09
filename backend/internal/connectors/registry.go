@@ -117,16 +117,28 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 	if err != nil {
 		return contract.Result{}, errors.New("a protected value in the request could not be used")
 	}
-	result, err := t.Handler(ctx, real)
+	// The in-memory MCP transport drops the caller's context, so a handler learns its owner from the
+	// placeholders: the owner who masked a value is the user who gave it.
+	pairs := map[string]string{}
+	var owner, chat string
 	if encoded, marshalErr := json.Marshal(args); marshalErr == nil {
-		pairs := map[string]string{}
 		for _, h := range handleRE.FindAllString(string(encoded), -1) {
-			if v, e := r.masker.Unmask(ctx, h); e == nil && v.Text != "" {
-				pairs[v.Text] = h
+			if v, e := r.masker.Unmask(ctx, h); e == nil {
+				if v.Text != "" {
+					pairs[v.Text] = h
+				}
+				if owner != "" && owner != v.OwnerID {
+					return contract.Result{}, errors.New("a protected value in the request could not be used")
+				}
+				owner, chat = v.OwnerID, v.ChatID
 			}
 		}
-		result, err = scrub(result, err, pairs)
 	}
+	if scope, _ := masking.ScopeFrom(ctx); scope.OwnerID == "" && owner != "" {
+		ctx = masking.WithScope(ctx, masking.Scope{OwnerID: owner, ChatID: chat})
+	}
+	result, err := t.Handler(ctx, real)
+	result, err = scrub(result, err, pairs)
 	return result, err
 }
 

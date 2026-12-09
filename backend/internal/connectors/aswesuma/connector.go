@@ -13,15 +13,18 @@ import (
 )
 
 const (
-	agencyID    = "aswesuma"
-	homeURL     = "https://www.wbb.gov.lk/"
-	statusURL   = "https://iwms.wbb.gov.lk/household/search"
-	nicPattern  = `^(?:[0-9]{9}[VvXx]|[0-9]{12})$`
-	refPattern  = `^(?:HH-)?[0-9]{1,2}-[0-9]{1,2}-[0-9]{2}-[0-9]{2}-[0-9]{3}-[0-9]{5}$`
-	toolStatus  = "aswesuma_check_status"
-	toolInfo    = "aswesuma_get_guidance"
-	statusFound = "An Aswesuma record was found. Its details are private and are not available to you."
-	statusNone  = "No Aswesuma record was found for that number."
+	agencyID   = "aswesuma"
+	homeURL    = "https://www.wbb.gov.lk/"
+	statusURL  = "https://iwms.wbb.gov.lk/household/search"
+	nicPattern = `^(?:[0-9]{9}[VvXx]|[0-9]{12})$`
+	refPattern = `^(?:HH-)?[0-9]{1,2}-[0-9]{1,2}-[0-9]{2}-[0-9]{2}-[0-9]{3}-[0-9]{5}$`
+	// The agent passes the NIC as a placeholder; the registry unmasks it before the handler,
+	// which validates the real value against nicPattern. A raw NIC never passes the schema.
+	nicHandlePattern = `^⟦pii:nic:[0-9a-f]{32}⟧$`
+	toolStatus       = "aswesuma_check_status"
+	toolInfo         = "aswesuma_get_guidance"
+	statusFound      = "An Aswesuma record was found. Its details are private and are not available to you."
+	statusNone       = "No Aswesuma record was found for that number."
 )
 
 var (
@@ -35,8 +38,7 @@ var (
 // public lists show third parties' data. This tool only runs when the user
 // starts it from their own request and checks one number per call. It never
 // returns names, addresses or bank details, and never lists households.
-// It is not in connectors.All: Registry.Call does not unmask arguments yet, so
-// the NIC would arrive as a placeholder, and nothing supplies the owner.
+// The registry unmasks its arguments and supplies the owner from them.
 type Adapter struct {
 	client  *Client
 	limiter *limiter
@@ -96,13 +98,14 @@ func (c *Adapter) Tools() []contract.Tool {
 
 func statusSchema() *jsonschema.Schema {
 	return &jsonschema.Schema{
-		Type:     "object",
-		Required: []string{"lookup_by"},
+		Type:                 "object",
+		AdditionalProperties: &jsonschema.Schema{Not: &jsonschema.Schema{}},
+		Required:             []string{"lookup_by"},
 		Properties: map[string]*jsonschema.Schema{
 			"lookup_by": {Type: "string", Enum: []any{"household_reference", "nic"}},
 			"household_reference": {Type: "string", Pattern: refPattern,
 				Extra: map[string]any{"x-govai-protected": "sensitive"}},
-			"nic": {Type: "string", Pattern: nicPattern,
+			"nic": {Type: "string", Pattern: nicHandlePattern,
 				Extra: map[string]any{"x-govai-protected": "sensitive"}},
 		},
 	}
