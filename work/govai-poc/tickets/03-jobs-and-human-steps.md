@@ -6,11 +6,11 @@ Owner: Ashen
 
 **Blocked by:** 02
 
-**Status:** todo
+**Status:** done
 
-- [ ] The DoENETS exam lookup runs as a job end to end, with its captcha answered in the UI
-- [ ] Captcha answers and OTPs are never written to storage or returned to the agent (HTTP-seam test)
-- [ ] A job survives a backend restart
-- [ ] An agent tool reads the job status
+- [x] The DoENETS exam lookup runs as a job end to end, with its captcha answered in the UI
+- [x] Captcha answers and OTPs are never written to storage or returned to the agent (HTTP-seam test)
+- [x] A job survives a backend restart
+- [x] An agent tool reads the job status
 
 Spec: [spec.md](../spec.md)

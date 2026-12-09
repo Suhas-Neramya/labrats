@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/masking"
 )
 
@@ -24,6 +25,7 @@ type Registry struct {
 	tools      []contract.Tool
 	byName     map[string]contract.Tool
 	masker     masking.Masker
+	jobs       *jobs.Manager
 }
 
 // New checks and registers connectors. Tool names must be "<agency>_<action>"

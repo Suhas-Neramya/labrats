@@ -175,6 +175,8 @@ type HumanStep struct {
 - Jobs are stored in Postgres, not in process memory, so they survive restarts and work across replicas. Today's in-memory maps go away.
 - Every submit to a portal needs a `confirm` step first, unless the connector is read-only.
 
+As built in T03: the types and `jobs.Manager` live in `backend/internal/jobs`. A connector registers a `jobs.Flow` per service (Start, Answer, Refresh, Image, Cancel); the flow keeps its private inputs in an opaque state blob that storage encrypts. `HumanStep` also has `Widget` for challenges the UI renders itself (hCaptcha). The agent-facing tool is the core tool `get_job_status`. The jobs API is `POST /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/step`, `GET /api/jobs/{id}/step/image` and `DELETE /api/jobs/{id}`.
+
 ### Contract 3: Masking
 
 ```go

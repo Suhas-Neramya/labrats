@@ -374,7 +374,7 @@ func findLookupID(value any) string {
 		}
 		if id, ok := v["id"].(string); ok && len(id) >= 16 {
 			switch v["status"] {
-			case "loading", "awaiting_verification", "complete", "failed":
+			case "running", "needs_input", "done", "failed":
 				return id
 			}
 		}
