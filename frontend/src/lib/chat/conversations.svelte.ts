@@ -1,24 +1,20 @@
 import { api } from '../api/client.ts';
-import { mergeChats, saveHistory } from './history.ts';
+import { mergeChats, saveActiveChatId } from './history.ts';
 import type { SavedChat } from './history.ts';
 
-/** Saved conversations: a browser backup plus ordered writes to the server copy. */
+/** Saved conversations: the server holds them; the browser keeps only the id of the open chat. */
 export class Conversations {
   list = $state<SavedChat[]>([]);
   activeId = $state<string>(crypto.randomUUID());
-  cacheError = $state('');
   serverError = $state('');
-  /** False until storage was read, so unreadable history is never overwritten. */
-  storageReady = false;
   #writes = new Map<string, Promise<void>>();
   #deleted = new Set<string>();
 
   find(id: string) { return this.list.find(chat => chat.id === id); }
 
+  /** Remembers which chat is open. No message text is stored in the browser. */
   persist() {
-    if (!this.storageReady) return;
-    try { saveHistory(localStorage, { activeId: this.activeId, chats: this.list }); this.cacheError = ''; }
-    catch { this.cacheError = 'Chats are available in this tab, but browser storage is full or unavailable. Recent changes could not be saved.'; }
+    try { saveActiveChatId(localStorage, this.activeId); } catch {}
   }
 
   save(chat: SavedChat) {
@@ -45,7 +41,7 @@ export class Conversations {
       this.list = merged;
       onMerged();
       this.persist();
-    } catch { this.serverError = 'Server chat history is unavailable; this device backup is still in use.'; }
+    } catch { this.serverError = 'Server chat sync is unavailable; chats are not saved on this device.'; }
   }
 
   async #upload(chat: SavedChat) {
@@ -56,7 +52,7 @@ export class Conversations {
       try {
         await api<void>(`/api/chats/${encodeURIComponent(chat.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(chat) });
         this.serverError = '';
-      } catch { this.serverError = 'Server chat sync is unavailable; the browser backup remains available.'; }
+      } catch { this.serverError = 'Server chat sync is unavailable; chats are not saved on this device.'; }
     });
     this.#writes.set(chat.id, write);
     await write;

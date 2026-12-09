@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { archiveLookup, cardsAfter, cardsAtEnd, formVisible, lookupSlot, restoreLookups, saveLookups } from './placement.ts';
 import type { Lookup } from '../api/types.ts';
-import { HISTORY_KEY, loadHistory, saveHistory } from './history.ts';
 
 test('a lookup card stays under the message that started it as the chat grows', () => {
   const anchor = 2;
@@ -25,15 +24,6 @@ test('the submitted form is hidden while its lookup runs or finishes and returns
 
 test('a form that has not been submitted always shows, even beside a running lookup', () => {
   for (const status of [undefined, 'loading', 'awaiting_verification', 'complete', 'failed'] as const) assert.equal(formVisible(false, status), true);
-});
-
-test('history keeps a lookup anchor across save and load', () => {
-  let raw: string | null = null;
-  const storage = { getItem: () => raw, setItem: (_key: string, value: string) => { raw = value; } };
-  const lookup = { id: 'x'.repeat(24), status: 'failed' as const, message: 'Invalid index number.', anchor: 2 };
-  saveHistory(storage, { activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages: [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }], lookup, a2ui: undefined }] });
-  assert.ok(raw);
-  assert.equal(loadHistory({ getItem: key => key === HISTORY_KEY ? raw : null })?.chats[0].lookup?.anchor, 2);
 });
 
 const card = (id: string, status: Lookup['status'], anchor: number, message = id): Lookup => ({ id, status, message, anchor });
@@ -80,12 +70,7 @@ test('reloading a saved chat brings back every card with its anchor', () => {
   assert.deepEqual(restoreLookups(null), []);
 });
 
-test('history round-trips two lookups in one chat', () => {
-  let raw: string | null = null;
-  const storage = { getItem: () => raw, setItem: (_key: string, value: string) => { raw = value; } };
+test('two lookups in one chat keep their anchors through save and restore', () => {
   const lookup = saveLookups([card('a'.repeat(24), 'failed', 2, 'Invalid index number.')], card('b'.repeat(24), 'failed', 4, 'Invalid index number.'));
-  const messages = [0, 1, 2, 3, 4, 5].map(i => ({ role: i % 2 ? 'assistant' as const : 'user' as const, content: String(i) }));
-  saveHistory(storage, { activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages, lookup }] });
-  const loaded = loadHistory({ getItem: key => key === HISTORY_KEY ? raw : null });
-  assert.deepEqual(restoreLookups(loaded!.chats[0].lookup).map(item => item.anchor), [2, 4]);
+  assert.deepEqual(restoreLookups(lookup).map(item => item.anchor), [2, 4]);
 });
