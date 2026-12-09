@@ -1,5 +1,3 @@
-// Browser check for the chat composer. Needs `npm run build` first and a Playwright browser
-// (run it in the Playwright image; see `make check`). The API is mocked; no network is used.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -18,8 +16,8 @@ before(async () => {
 });
 
 after(async () => {
-  await browser?.close();
-  await new Promise((resolve) => server?.httpServer.close(resolve));
+  await browser.close();
+  await new Promise((resolve) => server.httpServer.close(resolve));
 });
 
 async function opensChooser(action) {
