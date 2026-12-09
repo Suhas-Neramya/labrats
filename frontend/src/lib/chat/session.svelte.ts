@@ -13,6 +13,7 @@ import { Documents } from './documents.svelte.ts';
 import { restoreHistory } from './history.ts';
 import type { SavedChat } from './history.ts';
 import { LookupController } from './lookup.svelte.ts';
+import { saveLookups } from './placement.ts';
 import { Services } from './services.svelte.ts';
 
 type ChatReply = { message: string; mode: string; lookupId?: string; a2ui?: A2UIMessage[] };
@@ -60,7 +61,7 @@ export class ChatSession {
     contentShown: () => { void this.scrollToLatest(); },
   });
 
-  get started() { return this.messages.length > 0 || !!this.lookup.current || this.services.content.length > 0; }
+  get started() { return this.messages.length > 0 || !!this.lookup.current || this.lookup.earlier.length > 0 || this.services.content.length > 0; }
 
   /** Restores saved state and registers WebMCP tools until the returned cleanup runs. */
   start() {
@@ -101,8 +102,8 @@ export class ChatSession {
     if (!this.#initialized) return;
     const { conversations, documents, lookup, services } = this;
     const messages = this.messages.at(-1)?.role === 'user' ? this.messages.slice(0, -1) : this.messages;
-    if (messages.length || lookup.current || services.form.length || documents.selected.length) {
-      conversations.save({ id: conversations.activeId, messages, lookup: lookup.current && { ...lookup.current, anchor: lookup.anchor }, a2ui: services.form.length ? services.form : undefined, documentIds: documents.selected, updatedAt: Date.now() });
+    if (messages.length || lookup.current || lookup.earlier.length || services.form.length || documents.selected.length) {
+      conversations.save({ id: conversations.activeId, messages, lookup: saveLookups(lookup.earlier, lookup.current && { ...lookup.current, anchor: lookup.anchor }), a2ui: services.form.length ? services.form : undefined, documentIds: documents.selected, updatedAt: Date.now() });
     }
     conversations.persist();
   }
@@ -151,6 +152,8 @@ export class ChatSession {
 
   dismissLookup() { this.lookup.clear(); this.save(); }
 
+  dismissEarlierLookup(id: string) { this.lookup.removeEarlier(id); this.save(); }
+
   newChat() {
     this.save();
     this.#switchTo(crypto.randomUUID());
@@ -182,7 +185,7 @@ export class ChatSession {
   #switchTo(id: string) {
     this.#epoch++;
     this.#request?.abort();
-    this.lookup.clear(false);
+    this.lookup.reset();
     this.lookup.busy = false;
     this.services.reset();
     this.submittedForm = null;

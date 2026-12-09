@@ -1,6 +1,7 @@
 import { APIError } from '../api/client.ts';
 import { completeCaptcha, deleteLookup, getLookup, getVerification, sendLookupInput, startLookup } from '../api/lookups.ts';
 import type { Lookup, LookupInput, VerificationImage } from '../api/types.ts';
+import { archiveLookup } from './placement.ts';
 
 type Host = {
   changed: () => void;
@@ -14,6 +15,8 @@ const message = (err: unknown, fallback: string) => err instanceof Error ? err.m
 /** One official lookup: polling, human verification and its result. */
 export class LookupController {
   current = $state<Lookup | null>(null);
+  /** Finished lookups that stay in the chat under their own messages. */
+  earlier = $state<Lookup[]>([]);
   verification = $state<VerificationImage | null>(null);
   busy = $state(false);
   /** Number of chat messages that precede the card. */
@@ -44,9 +47,21 @@ export class LookupController {
     if (id && remove) void deleteLookup(id).catch(() => {});
   }
 
+  /** Forgets every card; used when the open conversation changes. */
+  reset() { this.clear(false); this.earlier = []; }
+
+  removeEarlier(id: string) {
+    this.earlier = this.earlier.filter(item => item.id !== id);
+    void deleteLookup(id).catch(() => {});
+  }
+
   show(item: Lookup, anchor?: number) {
-    if (this.current?.id && this.current.id !== item.id) this.clear();
-    const { anchor: saved, ...current } = item;
+    if (this.current?.id && this.current.id !== item.id) {
+      this.earlier = archiveLookup(this.earlier, { ...this.current, anchor: this.anchor });
+      this.clear();
+    }
+    const { anchor: saved, earlier, ...current } = item;
+    if (earlier) this.earlier = earlier;
     this.current = current;
     this.anchor = anchor ?? (Number.isInteger(saved) ? saved! : this.anchor);
     this.verification = null;

@@ -5,17 +5,19 @@
   import A2UI from './A2UI.svelte';
   import DoenetsCard from './DoenetsCard.svelte';
   import LookupCard from './LookupCard.svelte';
-  import { formVisible, lookupSlot } from '../../lib/chat/placement.ts';
+  import { cardsAfter, cardsAtEnd, formVisible } from '../../lib/chat/placement.ts';
+  import type { Lookup } from '../../lib/api/types.ts';
   import type { ChatSession } from '../../lib/chat/session.svelte';
   import { preferences, t } from '../../lib/preferences/preferences.svelte';
 
   let { session }: { session: ChatSession } = $props();
   const services = $derived(session.services);
-  const slot = $derived(lookupSlot(session.lookup.anchor, session.messages.length));
+  const cards = $derived([...session.lookup.earlier, ...(session.lookup.current ? [{ ...session.lookup.current, anchor: session.lookup.anchor }] : [])]);
+  const count = $derived(session.messages.length);
 </script>
 
-{#snippet lookupCard()}
-  <LookupCard lookup={session.lookup} item={session.lookup.current!} ondismiss={() => session.dismissLookup()} />
+{#snippet lookupCard(item: Lookup)}
+  <LookupCard lookup={session.lookup} {item} ondismiss={() => item.id === session.lookup.current?.id ? session.dismissLookup() : session.dismissEarlierLookup(item.id)} />
 {/snippet}
 
 <div class="chat-scroll" bind:this={session.feed}>
@@ -24,10 +26,10 @@
     <Welcome disabled={session.busy} onselect={(text) => void session.send(text)} />
   {:else}
     <div role="log" aria-label={t('Conversation')} aria-live="polite" aria-relevant="additions" class="messages">
-      {#each session.messages as message, index}<ChatMessage {message} />{#if session.lookup.current && slot === index + 1 && slot < session.messages.length}{@render lookupCard()}{/if}{/each}
+      {#each session.messages as message, index}<ChatMessage {message} />{#each cardsAfter(cards, index, count) as item (item.id)}{@render lookupCard(item)}{/each}{/each}
     </div>
   {/if}
-  {#if session.lookup.current && slot >= session.messages.length}{@render lookupCard()}{/if}
+  {#each cardsAtEnd(cards, count) as item (item.id)}{@render lookupCard(item)}{/each}
   {#each services.content as content (content.section)}<DoenetsCard {content} />{/each}
   {#if services.error}<p class="error" role="alert">{t(services.error)}</p>{/if}
   {#if services.notice}<p class="service-notice" role="status">{t(services.notice)}</p>{/if}

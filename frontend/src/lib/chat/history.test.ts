@@ -63,6 +63,18 @@ test('a saved v0.9.1 result surface is dropped on restore and the chat and its p
   assert.equal(recovered?.chats[0].lookup?.result?.subjects[0].grade, 'A');
 });
 
+test('a bad earlier lookup rejects the chat, and a v0.9.1 surface on one is dropped on restore', () => {
+  const lookup = (extra: object) => ({ id: 'l'.repeat(24), status: 'failed', message: 'x', earlier: [{ id: 'e'.repeat(24), status: 'complete', message: 'done', ...extra }] });
+  const chat = (value: object) => ({ id: 'a', updatedAt: 1, messages: [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello' }], lookup: value });
+  assert.throws(() => loadHistory({ getItem: () => JSON.stringify({ activeId: 'a', chats: [chat(lookup({ status: 'nope' }))] }) }));
+  const v09 = [{ version: 'v0.9.1', createSurface: { surfaceId: 'exam_result_0123456789abcdef01234567', catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' } }];
+  const values = new Map([[HISTORY_KEY, JSON.stringify({ activeId: 'a', chats: [chat(lookup({ a2ui: v09, result: { exam: 'al', year: '2025', subjects: [{ subject: 'Maths', grade: 'A' }] } }))] })]]);
+  const recovered = restoreHistory({ getItem: key => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); } });
+  const earlier = (recovered?.chats[0].lookup as unknown as { earlier: { a2ui?: unknown; result?: { subjects: { grade: string }[] } }[] }).earlier[0];
+  assert.equal(earlier.a2ui, undefined);
+  assert.equal(earlier.result?.subjects[0].grade, 'A');
+});
+
 test('rejects corrupt cache, duplicate chats, and incomplete conversation pairs', () => {
   for (const raw of ['{', '{}', JSON.stringify({ activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages: [{ role: 'user', content: 'pending' }], lookup: null }] }), JSON.stringify({ activeId: 'a', chats: Array(2).fill({ id: 'a', updatedAt: 1, messages: [], lookup: null }) })]) {
     assert.throws(() => loadHistory({ getItem: () => raw }));
