@@ -43,7 +43,7 @@ func TestSecretAndSensitiveFieldsBuildProtectedFieldsWithEmptyHandles(t *testing
 		t.Fatal("prefill of a protected field reached the surface")
 	}
 	v := view(t, steps[0].Surface)
-	for _, id := range []string{"f1", "f2"} {
+	for _, id := range []string{"sf1", "f2"} {
 		if c := v.component(id); c["component"] != "TextField" || c["variant"] != "obscured" {
 			t.Fatalf("%s: %v", id, c)
 		}

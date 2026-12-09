@@ -17,7 +17,7 @@ func withLayer2(base masking.Masker) masking.Masker {
 		log.Print("masking layer 2 is off: GOOGLE_API_KEY is not set, only layer 1 runs")
 		return base
 	}
-	model, err := masking.NewGeminiModel(context.Background(), key)
+	model, err := masking.NewGeminiModel(context.Background(), key, masking.Layer2ModelFromEnv(os.Getenv))
 	if err != nil {
 		log.Fatal("cannot initialize masking layer 2: ", err)
 	}
