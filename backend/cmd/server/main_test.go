@@ -2,13 +2,12 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -18,7 +17,10 @@ import (
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 	"gov-ai/backend/internal/testfixtures"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func TestAPI(t *testing.T) {
@@ -204,7 +206,8 @@ func TestNativeCaptchaJobFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	handler, manager := testRoutes(t, client, nativeWorker(t, fixtureResult), dir)
+	dbURL := storagetest.DatabaseURL(t)
+	handler, manager := testRoutesDB(t, client, nativeWorker(t, fixtureResult), dir, dbURL)
 	call := caller(handler)
 	started := call("POST", "/api/jobs", `{"serviceId":"exams","input":{"exam":"al","year":"2025","indexNumber":"1234567"}}`)
 	job := decodeJob(t, started)
@@ -250,13 +253,18 @@ func TestNativeCaptchaJobFlow(t *testing.T) {
 		t.Fatalf("agent view leaks private data: %s %v", encoded, err)
 	}
 	// Captcha answers are never stored, and private results only encrypted.
-	for _, name := range []string{"govai.sqlite", "govai.sqlite-wal"} {
-		data, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil {
-			continue
-		}
+	db, err := sql.Open("pgx", dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var body, ciphertext []byte
+	if err = db.QueryRow(`SELECT body, ciphertext FROM jobs WHERE id=$1`, job.ID).Scan(&body, &ciphertext); err != nil {
+		t.Fatal(err)
+	}
+	for _, data := range [][]byte{body, ciphertext} {
 		if bytes.Contains(data, []byte(fixtureToken)) || bytes.Contains(data, []byte("Fixture Candidate")) {
-			t.Fatalf("%s holds a captcha answer or a plaintext result", name)
+			t.Fatal("stored job holds a captcha answer or a plaintext result")
 		}
 	}
 }
@@ -267,7 +275,8 @@ func TestJobSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	store, err := storage.Open(dir)
+	dbURL := storagetest.DatabaseURL(t)
+	store, err := storage.Open(storage.Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +290,7 @@ func TestJobSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err = storage.Open(dir)
+	store, err = storage.Open(storage.Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +348,12 @@ func serve(client *chat.Client, worker *lookups.Client, store *storage.Store) ht
 // Existing route cases share a browser session; ownership tests use separate cookie jars.
 func testRoutes(t *testing.T, client *chat.Client, worker *lookups.Client, dir string) (http.Handler, *jobs.Manager) {
 	t.Helper()
-	store, err := storage.Open(dir)
+	return testRoutesDB(t, client, worker, dir, storagetest.DatabaseURL(t))
+}
+
+func testRoutesDB(t *testing.T, client *chat.Client, worker *lookups.Client, dir, dbURL string) (http.Handler, *jobs.Manager) {
+	t.Helper()
+	store, err := storage.Open(storage.Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +386,7 @@ func TestJobRequiresStartingBrowserSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,6 @@
 # Backend guide
 
-Go 1.26, standard `net/http`, SQLite (pure Go, no CGO), Google ADK, MCP Go SDK.
+Go 1.26, standard `net/http`, Postgres (pgx), Google ADK, MCP Go SDK.
 
 | Package | Owns |
 | --- | --- |
@@ -16,7 +16,7 @@ Go 1.26, standard `net/http`, SQLite (pure Go, no CGO), Google ADK, MCP Go SDK.
 | `internal/lookups` | DoENETS candidate lookup job flows: native hCaptcha or browser worker |
 | `internal/a2ui` | A2UI v1.0 builder and validator; the exam form, service browser and result surfaces |
 | `internal/documents` | Document upload and extraction routes |
-| `internal/storage` | Sessions, chats, documents, credential vault, jobs (`jobs.go`) |
+| `internal/storage` | Postgres tables (one file and one migration each, applied on startup; add new ones to `migrate.go`), document `BlobStore` (local files now, Cloud Storage later), credential vault |
 | `internal/cache` | Bounded TTL cache |
 
 ## Changing chat behaviour

@@ -200,7 +200,7 @@ func main() {
 	if dataDir == "" {
 		dataDir = ".govai-data"
 	}
-	store, err := storage.Open(dataDir)
+	store, err := storage.Open(storage.Config{DatabaseURL: os.Getenv("DATABASE_URL"), DataDir: dataDir})
 	if err != nil {
 		log.Fatal("cannot initialize private application storage: ", err)
 	}
