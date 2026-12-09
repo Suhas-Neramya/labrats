@@ -1,4 +1,4 @@
-.PHONY: dev backend frontend adapter watch deploy check build
+.PHONY: dev backend frontend adapter watch deploy check ci build
 dev:
 	docker compose -f docker-compose.dev.yml up --build --watch
 backend:
@@ -12,10 +12,19 @@ deploy:
 	docker compose up -d
 adapter:
 	cd browser-adapter && npm start
+GO_IMAGE ?= golang:1.26.10-alpine
+NODE_IMAGE ?= node:22.18.0-alpine
+PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.65.1-noble
+# Containers copy the source (minus node_modules, dist and .govai-data) so nothing is written to the host tree.
+COPY_SRC = mkdir /w && tar -C /src --exclude=node_modules --exclude=dist --exclude=.govai-data -cf - . | tar -C /w -xf - && cd /w
+
 check:
-	cd backend && go test ./... && go vet ./...
-	cd frontend && npm run check && npm test && npm run build
-	cd browser-adapter && npm test
+	docker run --rm -v "$(CURDIR)/backend:/src:ro" -v govai-go-mod:/go/pkg/mod -v govai-go-build:/root/.cache/go-build -w /src -e CGO_ENABLED=0 $(GO_IMAGE) sh -c 'go test ./... && go vet ./...'
+	docker run --rm -v "$(CURDIR)/frontend:/src:ro" -w /src $(NODE_IMAGE) sh -c '$(COPY_SRC) && npm ci && npm run check && npm test && npm run build'
+	docker run --rm --ipc=host -v "$(CURDIR)/browser-adapter:/src:ro" -w /src $(PLAYWRIGHT_IMAGE) sh -c '$(COPY_SRC) && npm ci && npm test'
+ci: check
+	docker build backend
+	docker build frontend
 build:
 	cd frontend && npm run build
 	cd backend && go build -o bin/server ./cmd/server
