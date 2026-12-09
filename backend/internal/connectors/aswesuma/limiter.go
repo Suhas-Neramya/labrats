@@ -5,6 +5,8 @@ import (
 	"errors"
 	"sync"
 	"time"
+
+	"gov-ai/backend/internal/masking"
 )
 
 var (
@@ -54,15 +56,13 @@ func (l *limiter) allow(owner string) bool {
 	return true
 }
 
-type ownerCtxKey struct{}
-
-// WithOwner tags ctx with the owner ID that lookups are limited by. The caller
-// must set it; without one the tool refuses.
+// WithOwner tags ctx with the owner ID that lookups are limited by. Without
+// one the tool refuses. The chat runner sets it for the agent's calls.
 func WithOwner(ctx context.Context, ownerID string) context.Context {
-	return context.WithValue(ctx, ownerCtxKey{}, ownerID)
+	return masking.WithScope(ctx, masking.Scope{OwnerID: ownerID})
 }
 
 func ownerFrom(ctx context.Context) string {
-	owner, _ := ctx.Value(ownerCtxKey{}).(string)
-	return owner
+	scope, _ := masking.ScopeFrom(ctx)
+	return scope.OwnerID
 }

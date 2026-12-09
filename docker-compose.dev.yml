@@ -15,6 +15,10 @@ services:
     environment:
       ADDR: 0.0.0.0:8080
       DATA_DIR: /data
+      DATABASE_URL: postgres://govai:govai@postgres:5432/govai?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     volumes:
@@ -40,6 +44,22 @@ services:
             - .govai-data/
             - bin/
             - "**/*_test.go"
+
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: govai
+      POSTGRES_PASSWORD: govai
+      POSTGRES_DB: govai
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "govai"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   frontend:
     build:
@@ -75,3 +95,4 @@ services:
 
 volumes:
   data:
+  pgdata:

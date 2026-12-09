@@ -11,7 +11,7 @@
 | Inland Revenue Department | Connected (`ird-guides`) | Latest news and notices, public tax guides, and the due dates and tax calendar the IRD publishes. RAMIS (TIN, returns, payments) stays guidance-only |
 | Disaster Management Centre | Connected (`dmc-warnings`) | Emergency warnings and news and situation updates from the DMC's public RSS feeds, filtered by district |
 | Sri Lanka Police | Listed only | Same |
-| Registrar General's Department | Listed only | Same |
+| Registrar General's Department | Built, not yet connected (`ebmd-certificate-copy`) | Certified copy of a birth, marriage or death certificate through the browser worker: the person fills a form (NIC and phone protected), types the PIN the portal texts, and confirms. Ends at submitted, awaiting officer approval; the Department texts a payment link and the official page is linked as guidance. Portal labels are a fixture mimic until it is checked once from a Sri Lankan network |
 
 The 16 Department of Examinations sections:
 

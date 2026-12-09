@@ -58,7 +58,7 @@ An agreed build plan for a GOVAI PoC in the planned architecture: Wave 1 governm
 
 - Merged: T01, T02, T03, T04, T05, T16, T17, T18.
 - Open PRs: #8 agent-composed layouts (no ticket), #16 T08, #18 T24, #19 T09, #20 T10, #21 T13, #22 T06, #23 T20 (draft), #24 T22 (draft), #25 T12 (draft), #26 T14 (draft), #27 T11 (draft), #28 T21 (draft), #29 T19, #30 T07 (draft).
-- Not started: T15, T23.
+- Not started: T15. T23 is built (PR #34, taken over by Suhas's bot); its live check is still open.
 
 ## Not yet specified
 

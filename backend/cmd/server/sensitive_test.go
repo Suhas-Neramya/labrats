@@ -10,10 +10,11 @@ import (
 
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 )
 
 func TestRevealRefusesOtherOwners(t *testing.T) {
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

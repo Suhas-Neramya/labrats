@@ -8,6 +8,7 @@ import (
 	"gov-ai/backend/internal/examoptions"
 	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/services"
 )
 
@@ -118,7 +119,9 @@ func (c *Connector) Tools() []contract.Tool {
 // stays a shape check because the job matches it to the official labels live.
 func (c *Connector) startLookupTool() contract.Tool {
 	tool := contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal as a job. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI. Returns the job id and status; read it later with get_job_status.", func(ctx context.Context, in lookups.Request) (any, error) {
-		job, err := c.jobs.Start(ctx, "", "exams", in)
+		// A call from the built-in agent carries the user's owner; an outside /mcp client carries none.
+		scope, _ := masking.ScopeFrom(ctx)
+		job, err := c.jobs.Start(ctx, scope.OwnerID, "exams", in)
 		if err != nil {
 			return nil, err
 		}

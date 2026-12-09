@@ -67,7 +67,7 @@ export class LookupController {
     this.verification = null;
     const epoch = ++this.#epoch;
     this.#host.changed();
-    if (item.status === 'awaiting_verification' && !item.verification) void this.#loadVerification(item.id, epoch);
+    if (item.status === 'awaiting_verification' && !item.verification && !item.step) void this.#loadVerification(item.id, epoch);
     if (item.status === 'loading' || item.status === 'awaiting_verification') void this.#poll(item.id, epoch);
   }
 
@@ -95,7 +95,7 @@ export class LookupController {
       if (!this.#is(id, epoch)) return;
       this.current = item;
       this.#host.changed();
-      if (item.status === 'awaiting_verification') await this.#loadVerification(id, epoch);
+      if (item.status === 'awaiting_verification' && !item.step) await this.#loadVerification(id, epoch);
       else this.verification = null;
       if (item.status === 'loading') void this.#poll(id, epoch);
     } catch (err) { if (this.#is(id, epoch)) this.#host.error(message(err, 'Unable to send input to the official page.')); }
@@ -153,7 +153,7 @@ export class LookupController {
           if (changed) this.#host.changed();
           if (item.status === 'complete' || item.status === 'failed') { this.verification = null; return; }
           if (item.status === 'awaiting_verification') {
-            if (item.verification?.type === 'hcaptcha') return;
+            if (item.verification?.type === 'hcaptcha' || item.step) return;
             await this.#loadVerification(id, epoch);
           }
         }

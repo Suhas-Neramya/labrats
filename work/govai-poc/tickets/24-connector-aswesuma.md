@@ -12,3 +12,4 @@ Owner: Suhas
 - [x] The NIC reaches the connector only through unmasking
 
 Spec: [spec.md](../spec.md)
+- [x] Registered in `connectors.All`; the registry unmasks the NIC and reference and supplies the owner from the placeholder (`Connected` stays false until real portal markup is recorded from a Sri Lankan network)

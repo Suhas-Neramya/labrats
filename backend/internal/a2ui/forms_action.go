@@ -53,7 +53,7 @@ func FormActionWith(tools ToolLookup, protected *Protected) http.Handler {
 			writeFormJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 			return
 		}
-		result, err := runTool(r.Context(), tool, input)
+		result, err := runTool(fromForm(r.Context()), tool, input)
 		var public *UserError
 		if errors.As(err, &public) {
 			writeFormJSON(w, public.Status, map[string]string{"error": public.Message})
