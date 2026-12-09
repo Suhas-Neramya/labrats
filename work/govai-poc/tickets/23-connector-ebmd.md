@@ -12,7 +12,7 @@ This is the PoC demo flow and exercises every contract.
 
 **Blocked by:** 03, 08, 09, 13
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] The flow works end to end against a recorded fixture of the eBMD site
 - [ ] Manually checked once against the live site from a Sri Lankan network
