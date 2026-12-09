@@ -44,16 +44,16 @@
 {#snippet render(id: string, scope: Scope = undefined)}
   {@const component = surface.components.get(id)!}
   {#if component.component === 'Column'}
-    <div class="a2ui-column" data-align={component.align} data-justify={component.justify}>{#each kids(component) as child}<div class="a2ui-item">{@render render(child, scope)}</div>{/each}</div>
+    <div class="a2ui-column" data-align={component.align}>{#each kids(component) as child}<div class="a2ui-item">{@render render(child, scope)}</div>{/each}</div>
   {:else if component.component === 'Row'}
-    <div class="a2ui-row" data-align={component.align} data-justify={component.justify}>{#each kids(component) as child}<div class="a2ui-result-cell">{@render render(child, scope)}</div>{/each}</div>
+    <div class="a2ui-row" data-justify={component.justify}>{#each kids(component) as child}<div class="a2ui-result-cell">{@render render(child, scope)}</div>{/each}</div>
   {:else if component.component === 'Card'}
     <div class="a2ui-panel">{@render render(component.child!, scope)}</div>
   {:else if component.component === 'Divider'}
     <hr class="a2ui-divider" data-axis={component.axis} />
   {:else if component.component === 'List'}
     {@const template = Array.isArray(component.children) ? null : component.children as A2UITemplate}
-    <ul class="a2ui-list" data-direction={component.direction} data-align={component.align}>
+    <ul class="a2ui-list" data-direction={component.direction}>
       {#if Array.isArray(component.children)}{#each component.children as child}<li>{@render render(child, scope)}</li>{/each}
       {:else if template}{#each items(component) as item}<li>{@render render(template.componentId, item)}</li>{/each}{/if}
     </ul>

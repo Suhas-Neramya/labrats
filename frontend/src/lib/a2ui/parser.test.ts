@@ -252,6 +252,7 @@ test('composed result layouts that break the policy are dropped whole', () => {
     ['button', data => { surface(data).components.push({ id: 'go', component: 'Button', child: 'title', variant: 'primary', action: { event: { name: 'submitExamLookup', context: {} } } }); }],
     ['image', data => { comp(data, 'rule').component = 'Image'; }],
     ['bad enum', data => { comp(data, 'body').align = 'weird'; }],
+    ['unstyled enum value', data => { comp(data, 'who').justify = 'spaceAround'; }],
     ['call as text', data => { comp(data, 'exam').text = { '@call': 'formatString', args: { value: '${/index}' } }; }],
     ['extra model key', data => { surface(data).dataModel.index = '1234567'; }],
     ['subject missing grade', data => { delete surface(data).dataModel.result.subjects[0].grade; }],

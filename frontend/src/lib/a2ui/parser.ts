@@ -42,10 +42,10 @@ const profiles = [
   ['result', /^exam_result_[a-f0-9]{24}$/],
 ] as const;
 const componentKeys: Record<string, string[]> = {
-  Column: ['id', 'component', 'children', 'align', 'justify'],
-  Row: ['id', 'component', 'children', 'align', 'justify'],
+  Column: ['id', 'component', 'children', 'align'],
+  Row: ['id', 'component', 'children', 'justify'],
   Card: ['id', 'component', 'child'],
-  List: ['id', 'component', 'children', 'direction', 'align'],
+  List: ['id', 'component', 'children', 'direction'],
   Divider: ['id', 'component', 'axis'],
   Text: ['id', 'component', 'text', 'variant'],
   ChoicePicker: ['id', 'component', 'label', 'variant', 'options', 'value', '@checks'],
@@ -55,8 +55,8 @@ const componentKeys: Record<string, string[]> = {
 
 const resultComponents = ['Column', 'Row', 'Text', 'Card', 'List', 'Divider'];
 const layoutEnums: Record<string, string[]> = {
-  align: ['start', 'center', 'end', 'stretch'],
-  justify: ['start', 'center', 'end', 'spaceBetween', 'spaceAround', 'spaceEvenly', 'stretch'],
+  align: ['start', 'center', 'end'],
+  justify: ['start', 'spaceBetween'],
   direction: ['vertical', 'horizontal'],
   axis: ['horizontal', 'vertical'],
 };
