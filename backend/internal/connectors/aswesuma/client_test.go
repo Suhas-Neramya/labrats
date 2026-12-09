@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 const (
@@ -211,5 +212,42 @@ func TestGuidanceStatesNoDeadline(t *testing.T) {
 	res, err := New(nil).Tools()[1].Handler(context.Background(), nil)
 	if err != nil || !strings.Contains(res.Summary, "1924") || strings.Contains(res.Summary, "2026") {
 		t.Fatalf("%+v %v", res, err)
+	}
+}
+
+func TestRateLimitIsPerOwnerAndOnlyCountsValidLookups(t *testing.T) {
+	p, a := newPortal(t, fixture(t, "household_search_form.html"), fixture(t, "search_not_found.html"), 200)
+	in := map[string]any{"lookup_by": "nic", "nic": testNIC}
+	alice, bob := WithOwner(context.Background(), "alice"), WithOwner(context.Background(), "bob")
+	tool := a.Tools()[0].Handler
+	for i := 0; i < 5; i++ {
+		if _, err := tool(alice, in); err != nil {
+			t.Fatalf("lookup %d: %v", i, err)
+		}
+	}
+	if _, err := tool(alice, in); err != ErrRateLimited {
+		t.Fatalf("want ErrRateLimited, got %v", err)
+	}
+	if _, err := tool(bob, in); err != nil {
+		t.Fatalf("bob should be unaffected: %v", err)
+	}
+	if _, err := tool(alice, map[string]any{"lookup_by": "nic", "nic": "bad"}); err == ErrRateLimited {
+		t.Fatal("invalid input must fail validation first")
+	}
+	if p.posts.Load() != 6 {
+		t.Fatalf("posts = %d", p.posts.Load())
+	}
+}
+
+func TestLimiterWindowExpires(t *testing.T) {
+	l := newLimiter(1, time.Minute)
+	now := time.Now()
+	l.now = func() time.Time { return now }
+	if !l.allow(context.Background()) || l.allow(context.Background()) {
+		t.Fatal("first allowed, second denied")
+	}
+	now = now.Add(61 * time.Second)
+	if !l.allow(context.Background()) {
+		t.Fatal("window should have expired")
 	}
 }

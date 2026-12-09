@@ -6,6 +6,7 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
 
@@ -35,13 +36,16 @@ var (
 // public lists show third parties' data. This tool only runs when the user
 // starts it from their own request and checks one number per call. It never
 // returns names, addresses or bank details, and never lists households.
-type Adapter struct{ client *Client }
+type Adapter struct {
+	client  *Client
+	limiter *limiter
+}
 
 func New(client *Client) *Adapter {
 	if client == nil {
 		client = NewClient(nil)
 	}
-	return &Adapter{client: client}
+	return &Adapter{client: client, limiter: newLimiter(5, time.Minute)}
 }
 
 func (*Adapter) Agency() Agency {
@@ -129,6 +133,9 @@ func (c *Adapter) checkStatus(ctx context.Context, in map[string]any) (Result, e
 		return Result{}, errors.New("lookup_by must be household_reference or nic, with a matching, correctly formatted value")
 	}
 
+	if !c.limiter.allow(ctx) {
+		return Result{}, ErrRateLimited
+	}
 	out, err := c.client.Search(ctx, kind, value)
 	if err != nil {
 		return Result{}, err
