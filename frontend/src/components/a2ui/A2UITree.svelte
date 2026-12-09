@@ -48,7 +48,7 @@
   {:else if component.component === 'Row'}
     <div class="a2ui-row" data-align={component.align} data-justify={component.justify}>{#each kids(component) as child}<div class="a2ui-result-cell">{@render render(child, scope)}</div>{/each}</div>
   {:else if component.component === 'Card'}
-    <div class="a2ui-card">{@render render(component.child!, scope)}</div>
+    <div class="a2ui-panel">{@render render(component.child!, scope)}</div>
   {:else if component.component === 'Divider'}
     <hr class="a2ui-divider" data-axis={component.axis} />
   {:else if component.component === 'List'}
