@@ -17,21 +17,17 @@ type geminiModel struct {
 }
 
 // NewGeminiModel makes the layer 2 Model over the Gemini API.
-func NewGeminiModel(ctx context.Context, apiKey, name string) (Model, error) {
+func NewGeminiModel(ctx context.Context, apiKey string) (Model, error) {
 	if apiKey == "" {
 		return nil, errors.New("masking layer 2 needs a Gemini API key")
-	}
-	if name == "" {
-		name = DefaultLayer2Model
 	}
 	c, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: apiKey, Backend: genai.BackendGeminiAPI})
 	if err != nil {
 		return nil, err
 	}
-	return &geminiModel{client: c, name: name}, nil
+	return &geminiModel{client: c, name: DefaultLayer2Model}, nil
 }
 
-// GenerateJSON sends one request holding only the instruction and the text.
 func (g *geminiModel) GenerateJSON(ctx context.Context, instruction, text string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()

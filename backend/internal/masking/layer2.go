@@ -13,7 +13,6 @@ import (
 	"unicode/utf8"
 )
 
-// Kinds that only layer 2 finds.
 const (
 	KindName    PIIKind = "name"
 	KindAddress PIIKind = "address"
@@ -67,16 +66,16 @@ func WithLayer2(base Masker, model Model) (Masker, error) {
 
 // Mask fails closed: any layer 1 or layer 2 error, or an answer it cannot read, returns an error.
 func (l *Layered) Mask(ctx context.Context, scope Scope, text string) (string, error) {
-	masked, err := l.Service.Mask(ctx, scope, text)
-	if err != nil {
-		return "", err
-	}
-	if strings.TrimSpace(masked) == "" {
-		return masked, nil
+	if strings.TrimSpace(text) == "" {
+		return l.Service.Mask(ctx, scope, text)
 	}
 	ck := l.cacheKey(scope, text)
 	if out, ok := l.cached(ck); ok {
 		return out, nil
+	}
+	masked, err := l.Service.Mask(ctx, scope, text)
+	if err != nil {
+		return "", err
 	}
 	out, err := l.layer2(ctx, scope, masked)
 	if err != nil {
@@ -130,15 +129,17 @@ func (l *Layered) layer2(ctx context.Context, scope Scope, masked string) (strin
 	}
 	// Longest first, so "Nimal Perera" is replaced before "Nimal".
 	sort.SliceStable(values, func(i, j int) bool { return len(values[i].text) > len(values[j].text) })
-	before := masked
+	if len(values) == 0 {
+		return "", errors.New("masking layer 2: sensitive text but no value found")
+	}
 	for _, v := range values {
+		if !strings.Contains(masked, v.text) {
+			return "", errors.New("masking layer 2: extracted value not found in text")
+		}
 		var err error
 		if masked, err = l.replace(ctx, scope, masked, v.kind, v.text); err != nil {
 			return "", err
 		}
-	}
-	if masked == before {
-		return "", errors.New("masking layer 2: sensitive text but no value could be masked")
 	}
 	return masked, nil
 }
@@ -154,7 +155,6 @@ func (l *Layered) ask(ctx context.Context, instruction, text string, into any) e
 	return nil
 }
 
-// replace swaps every occurrence of value that lies outside an existing placeholder.
 func (l *Layered) replace(ctx context.Context, scope Scope, text string, kind PIIKind, value string) (string, error) {
 	if !strings.Contains(text, value) {
 		return text, nil

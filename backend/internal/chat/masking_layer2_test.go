@@ -41,7 +41,11 @@ func TestLayer2NameAndAddressReachModelOnlyAsPlaceholders(t *testing.T) {
 	}
 	c.SetMasker(l2)
 	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
-	msgs := []Message{{Role: "user", Content: "I am Nimal Perera, 12 Temple Road, Kandy"}}
+	msgs := []Message{
+		{Role: "user", Content: "I am Nimal Perera, 12 Temple Road, Kandy"},
+		{Role: "assistant", Content: "Hello"},
+		{Role: "user", Content: "Also Nimal Perera, 12 Temple Road, Kandy"},
+	}
 	if _, err := c.ReplyWithDocumentsLanguage(ctx, msgs, nil, "en"); err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +62,7 @@ func TestLayer2NameAndAddressReachModelOnlyAsPlaceholders(t *testing.T) {
 		t.Fatal("classifier never ran")
 	}
 	for _, call := range cls.calls {
-		if call != msgs[0].Content {
+		if call != msgs[0].Content && call != msgs[2].Content {
 			t.Fatalf("classifier got more than the one message: %q", call)
 		}
 	}

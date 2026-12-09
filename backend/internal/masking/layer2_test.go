@@ -120,8 +120,9 @@ func TestLayer2NeverRewritesInsidePlaceholders(t *testing.T) {
 
 func TestLayer2SensitiveButNothingMaskedRefuses(t *testing.T) {
 	for name, extract := range map[string]string{
-		"empty list":        `{"values":[]}`,
-		"value not in text": `{"values":[{"kind":"name","text":"Somebody Else"}]}`,
+		"empty list":         `{"values":[]}`,
+		"value not in text":  `{"values":[{"kind":"name","text":"Somebody Else"}]}`,
+		"one of two missing": `{"values":[{"kind":"name","text":"Kamal"},{"kind":"name","text":"Somebody Else"}]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			m, _ := layered(t, &fakeModel{classify: `{"sensitive":true}`, extract: extract})
