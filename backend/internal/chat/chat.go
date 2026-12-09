@@ -15,6 +15,7 @@ import (
 	"google.golang.org/adk/v2/session"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/genai"
+	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
 )
 
@@ -35,7 +36,11 @@ type Client struct {
 	model    model.LLM
 	provider string
 	stop     func()
+	masker   masking.Masker
 }
+
+// With a masker set, a request must carry its owner and chat (masking.WithScope).
+func (c *Client) SetMasker(m masking.Masker) { c.masker = m }
 
 func New(ctx context.Context, key, modelName string) (*Client, error) {
 	if key == "" {
@@ -179,6 +184,12 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 			return Response{}, errors.New("document context exceeds 50000 bytes or has invalid metadata")
 		}
 	}
+	if c.masker != nil {
+		var err error
+		if messages, err = c.maskUserMessages(ctx, messages); err != nil {
+			return Response{}, errors.New("could not protect your message; nothing was sent, please try again")
+		}
+	}
 	if c.agent == nil {
 		if language == "si" {
 			return Response{Message: "Demo මාදිලිය · සැබෑ AI පිළිතුරු සඳහා තෝරාගත් සැපයුම්කරුගේ API යතුරක් එක් කරන්න."}, nil
@@ -259,6 +270,25 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 		return Response{}, errors.New("model returned no text")
 	}
 	return Response{Message: response.String(), LookupID: lookupID, A2UI: a2ui}, nil
+}
+
+func (c *Client) maskUserMessages(ctx context.Context, messages []Message) ([]Message, error) {
+	scope, ok := masking.ScopeFrom(ctx)
+	if !ok {
+		return nil, errors.New("masking scope missing")
+	}
+	out := make([]Message, len(messages))
+	for i, m := range messages {
+		out[i] = m
+		if m.Role == "user" {
+			masked, err := c.masker.Mask(ctx, scope, m.Content)
+			if err != nil {
+				return nil, err
+			}
+			out[i].Content = masked
+		}
+	}
+	return out, nil
 }
 
 func (c *Client) ExtractDocument(ctx context.Context, data []byte, mime string) (string, error) {
