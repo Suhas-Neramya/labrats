@@ -35,6 +35,10 @@ const (
 	tinWords   = `tin(?:\s*(?:number|no\.?))?|tax\s+identification(?:\s+(?:number|no\.?))?|බදු\s*(?:ගෙවන්නාගේ\s*)?හඳුනාගැනීමේ\s*අංකය|வரி\s*அடையாள\s*எண்`
 	bankWords  = `account\s*(?:number|no\.?|#)|a/c(?:\s*(?:number|no\.?))?|acc\.?\s*no\.?|ගිණුම(?:්|ේ)\s*අංකය|கணக்கு\s*(?:எண்|இலக்கம்)`
 	joiner     = `\s*(?:is|:|=|-|–|යි|ය)?\s*[:=-]?\s*`
+	// filler allows up to two short words between a context word and its number, such as the
+	// "eka" in "Index number eka 4342456" or the "අංකය" in "TIN අංකය 753069288". Go's \b is ASCII-only, so
+	// words are matched with \p{L}\p{M} instead.
+	filler = `(?:[\p{L}\p{M}]{1,10}\s*(?:[:=-]\s*)?){0,2}`
 )
 
 var (
@@ -43,8 +47,8 @@ var (
 	phone       = regexp.MustCompile(`(?:\+\s?94|\b0094|\b0)[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}\b`)
 	passport    = regexp.MustCompile(`\b[A-Za-z]\d{7}\b`)
 	vehicle     = regexp.MustCompile(`\b(?:[A-Z]{2}\s)?[A-Z]{2,3}-\d{4}\b|\b\d{1,3}\s?(?i:sri)\s?\d{4}\b`)
-	examIndex   = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + indexWords + `)` + joiner + `(\d+)`)
-	tinCtx      = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + tinWords + `)` + joiner + `(\d+)`)
+	examIndex   = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + indexWords + `)` + joiner + filler + `(\d+)`)
+	tinCtx      = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + tinWords + `)` + joiner + filler + `(\d+)`)
 	bankCtx     = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + bankWords + `)` + joiner + `(\d{3,}(?:[ -]\d{3,})*)`)
 	nonDigit    = regexp.MustCompile(`\D`)
 	sriLankaMob = regexp.MustCompile(`^7[0-8]\d{7}$`)
