@@ -15,6 +15,7 @@ SQL_INSTANCE=${SQL_INSTANCE:-govai-pg}
 SQL_DATABASE=${SQL_DATABASE:-govai}
 SQL_USER=${SQL_USER:-govai}
 BUCKET=${BUCKET:-$GCP_PROJECT-govai-documents}
+MODELS_BUCKET=${MODELS_BUCKET:-$GCP_PROJECT-govai-pii-models}
 RUN_SA_NAME=${RUN_SA_NAME:-govai-run}
 RUN_SA=$RUN_SA_NAME@$GCP_PROJECT.iam.gserviceaccount.com
 SECRET_DB_URL=${SECRET_DB_URL:-govai-database-url}

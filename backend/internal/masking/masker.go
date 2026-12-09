@@ -86,7 +86,11 @@ func (s *Service) Mask(ctx context.Context, scope Scope, text string) (string, e
 	if scope.OwnerID == "" || scope.ChatID == "" {
 		return "", errors.New("masking needs an owner and a chat")
 	}
-	matches := Detect(text)
+	return s.maskMatches(ctx, scope, text, Detect(text))
+}
+
+// maskMatches replaces each match (sorted, non-overlapping byte ranges of text) with a placeholder.
+func (s *Service) maskMatches(ctx context.Context, scope Scope, text string, matches []Match) (string, error) {
 	if len(matches) == 0 {
 		return text, nil
 	}

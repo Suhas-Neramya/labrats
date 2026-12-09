@@ -34,7 +34,7 @@ The real values of sensitive data stay inside our backend. The agent only ever s
 ```mermaid
 flowchart LR
     User["Citizen"] --> UI["Chat UI and A2UI forms"]
-    UI -->|"message"| Mask["Masking: Go rules, then Gemini Flash-Lite"]
+    UI -->|"message"| Mask["Masking: Go rules, then local gate and extractor models"]
     Mask -->|"placeholders"| PH[("Placeholder store")]
     Mask -->|"masked text"| Agent["Gemini agent (ADK)"]
     Agent -->|"tool call"| MCP["GOVAIMCP"]

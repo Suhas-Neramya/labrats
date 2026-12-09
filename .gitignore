@@ -15,3 +15,6 @@ backend/bin/
 
 # GCP deploy settings
 deploy/config.env
+
+# Local PII models built by `make pii-models`
+models/

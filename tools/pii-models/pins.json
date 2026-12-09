@@ -1,0 +1,21 @@
+{
+  "extractor": {
+    "repo": "Ramosh99/mixcode_pii_detector_v3",
+    "revision": "f52d6609c2339f51c71d6f85ca7b1ff18c38d07b",
+    "license": "MIT",
+    "safetensors_sha256": "c4a25820f911024d299f583eb32f6749c082b9e7bf9881d3da4c9986d152c7cf"
+  },
+  "gate_base": {
+    "repo": "FacebookAI/xlm-roberta-base",
+    "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+    "license": "MIT"
+  },
+  "gate_training": {
+    "data": "tools/pii-bench/data/train.jsonl",
+    "data_sha256": "bafccab529cba97b4c600fdfc5e28d24c01bfb5fd838bcd8b97fc40307a7bff6",
+    "seed": 1,
+    "epochs": 2,
+    "max_len": 64,
+    "threshold": 0.05
+  }
+}

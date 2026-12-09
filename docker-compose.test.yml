@@ -23,6 +23,8 @@ services:
     working_dir: /src
     volumes:
       - ./backend:/src
+      # The chat tests read the synthetic PII benchmark set, at ../../../tools/pii-bench/data from internal/chat.
+      - ./tools/pii-bench/data:/tools/pii-bench/data:ro
       # The fixtures test compares against the frontend's generated A2UI fixtures (../../../frontend from the package).
       - ./frontend/src/lib/a2ui/fixtures/generated:/frontend/src/lib/a2ui/fixtures/generated:ro
       - gomod:/go/pkg/mod

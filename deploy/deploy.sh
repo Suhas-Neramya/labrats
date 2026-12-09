@@ -8,7 +8,7 @@ BACKEND=govai-backend
 FRONTEND=govai-frontend
 WORKER=govai-browser-worker
 
-for svc in backend frontend browser-adapter; do
+for svc in backend pii-sidecar frontend browser-adapter; do
   run gcloud builds submit "$ROOT/$svc" --project "$GCP_PROJECT" --region "$REGION" --tag "$REGISTRY/$svc:$TAG"
 done
 
@@ -23,11 +23,21 @@ url_of() {
 }
 
 # The backend is public. It serves only /api (cookies, owner checks, same-origin rule); /mcp is off.
-run gcloud run deploy "$BACKEND" --project "$GCP_PROJECT" --region "$REGION" --image "$REGISTRY/backend:$TAG" \
-  --service-account "$RUN_SA" --allow-unauthenticated --port 8080 \
+# It runs with the local PII models as a second container in the same instance, reached on localhost, so
+# nothing outside the instance can call them. The weights come from a read-only Cloud Storage volume.
+# Flags after --container apply to that container. Fail closed: until the models load, the pii container's
+# startup probe keeps the instance out of rotation, and a model failure refuses the chat message.
+run gcloud run deploy "$BACKEND" --project "$GCP_PROJECT" --region "$REGION" \
+  --service-account "$RUN_SA" --allow-unauthenticated \
   --add-cloudsql-instances "$GCP_PROJECT:$REGION:$SQL_INSTANCE" \
-  --update-env-vars "ADDR=0.0.0.0:8080,GCS_BUCKET=$BUCKET,GEMINI_MODEL=$GEMINI_MODEL,LOOKUP_MODE=native,DISABLE_MCP_HTTP=1" \
-  --set-secrets "$SECRETS" --min-instances 0 --max-instances 4 --memory 512Mi --timeout 60
+  --add-volume "name=models,type=cloud-storage,bucket=$MODELS_BUCKET,readonly=true" \
+  --execution-environment gen2 --min-instances 0 --max-instances 4 --timeout 60 --cpu-boost \
+  --container backend --image "$REGISTRY/backend:$TAG" --port 8080 --memory 512Mi --cpu 1 --depends-on pii \
+  --update-env-vars "ADDR=0.0.0.0:8080,GCS_BUCKET=$BUCKET,GEMINI_MODEL=$GEMINI_MODEL,LOOKUP_MODE=native,DISABLE_MCP_HTTP=1,PII_SIDECAR_URL=http://127.0.0.1:8090" \
+  --set-secrets "$SECRETS" \
+  --container pii --image "$REGISTRY/pii-sidecar:$TAG" --memory 4Gi --cpu 2 \
+  --add-volume-mount "volume=models,mount-path=/models" \
+  --startup-probe "httpGet.path=/healthz,httpGet.port=8090,initialDelaySeconds=5,periodSeconds=5,failureThreshold=60,timeoutSeconds=3"
 
 BACKEND_URL=$(url_of "$BACKEND")
 BACKEND_HOST=${BACKEND_URL#https://}

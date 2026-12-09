@@ -16,10 +16,12 @@ for want in \
   "--add-cloudsql-instances demo-project:asia-south1:govai-pg" \
   "DATABASE_URL=govai-database-url:latest,VAULT_KEY=govai-vault-key:latest,GOOGLE_API_KEY=govai-gemini-key:latest" \
   "PUBLIC_ORIGIN=https://govai-frontend-example.asia-south1.run.app" "DISABLE_MCP_HTTP=1" \
-  "--no-allow-unauthenticated"; do
+  "--no-allow-unauthenticated" \
+  "asia-south1-docker.pkg.dev/demo-project/govai/pii-sidecar:t1" "PII_SIDECAR_URL=http://127.0.0.1:8090" \
+  "--execution-environment gen2" "--container pii" "bucket=demo-project-govai-pii-models,readonly=true" "mount-path=/models"; do
   printf '%s' "$deploy" | grep -qF -- "$want" || fail "deploy plan lacks: $want"
 done
-for want in "--location asia-south1" "--database-version=POSTGRES_17" "gcloud secrets create govai-vault-key" "roles/secretmanager.secretAccessor" "--public-access-prevention"; do
+for want in "--location asia-south1" "--database-version=POSTGRES_17" "gcloud secrets create govai-vault-key" "roles/secretmanager.secretAccessor" "--public-access-prevention" "gs://demo-project-govai-pii-models"; do
   printf '%s' "$setup" | grep -qF -- "$want" || fail "setup plan lacks: $want"
 done
 

@@ -16,9 +16,16 @@ services:
       ADDR: 0.0.0.0:8080
       DATA_DIR: /data
       DATABASE_URL: postgres://govai:govai@postgres:5432/govai?sslmode=disable
+      # make dev starts the pii container (profile "pii") and leaves these as they are.
+      # PII_MODELS=off make dev starts without it and runs the layer 1 rules only.
+      PII_SIDECAR_URL: ${PII_SIDECAR_URL-http://pii:8090}
+      PII_MODELS: ${PII_MODELS:-}
     depends_on:
       postgres:
         condition: service_healthy
+      pii:
+        condition: service_healthy
+        required: false
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     volumes:
@@ -44,6 +51,20 @@ services:
             - .govai-data/
             - bin/
             - "**/*_test.go"
+
+  # Local PII models (masking layer 2). Internal only: no published port. Needs ./models from `make pii-models`.
+  pii:
+    profiles: ["pii"]
+    build: pii-sidecar
+    init: true
+    volumes:
+      - ./models:/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      start_period: 90s
+      retries: 24
 
   postgres:
     image: postgres:17.6-alpine

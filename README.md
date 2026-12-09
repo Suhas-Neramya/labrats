@@ -25,7 +25,7 @@ cd ..
 cp .env.example .env
 ```
 
-Set your selected provider's API key in the ignored `.env` file. Keep keys server-side. `AI_PROVIDER=gemini` uses `GOOGLE_API_KEY` and `GEMINI_MODEL`; `AI_PROVIDER=openrouter` uses `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`. Without a key the chat uses labelled, deterministic demo responses and cannot start AI-driven lookups. Masking layer 2 (names, addresses, dates of birth) always uses `GOOGLE_API_KEY` and the Gemini model `MASKING_LAYER2_MODEL` (default `gemini-3.5-flash-lite`). If it fails, the chat refuses with "Privacy check is unavailable" and sends nothing to the model.
+Set your selected provider's API key in the ignored `.env` file. Keep keys server-side. `AI_PROVIDER=gemini` uses `GOOGLE_API_KEY` and `GEMINI_MODEL`; `AI_PROVIDER=openrouter` uses `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`. Without a key the chat uses labelled, deterministic demo responses and cannot start AI-driven lookups. Masking layer 2 (names, addresses, dates of birth) runs local models in the `pii` container, built once with `make pii-models` (see [docs/pii-models.md](docs/pii-models.md)); no text goes to an LLM for detection. If the models cannot answer, the chat refuses with "Privacy check is unavailable" and sends nothing to the model.
 
 Start two terminals from the project root:
 
