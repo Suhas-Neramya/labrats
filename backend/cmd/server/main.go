@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/chat"
 	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/documents"
@@ -37,6 +38,14 @@ func sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
 }
+
+// noTools is the form-action tool source until ticket T02's connector registry
+// exists; routes reads formTools so tests (and T02) can supply real tools.
+type noTools struct{}
+
+func (noTools) Tool(string) (a2ui.Tool, bool) { return a2ui.Tool{}, false }
+
+var formTools a2ui.ToolLookup = noTools{}
 
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store) http.Handler {
 	mux := http.NewServeMux()
@@ -131,6 +140,13 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		return true
 	}
+	formAction := a2ui.FormAction(formTools)
+	mux.HandleFunc("POST /api/forms/{tool}/submit", func(w http.ResponseWriter, r *http.Request) {
+		if !writeGuard(w, r) {
+			return
+		}
+		formAction.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("POST /api/lookups", func(w http.ResponseWriter, r *http.Request) {
 		if !writeGuard(w, r) {
 			return

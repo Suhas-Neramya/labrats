@@ -1,0 +1,305 @@
+package a2ui
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/google/jsonschema-go/jsonschema"
+)
+
+func schemaFrom(t *testing.T, source string) *jsonschema.Schema {
+	t.Helper()
+	var schema jsonschema.Schema
+	if err := json.Unmarshal([]byte(source), &schema); err != nil {
+		t.Fatal(err)
+	}
+	return &schema
+}
+
+func doenetsSchema(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("testdata", "doenets_lookup_schema.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return schemaFrom(t, string(raw))
+}
+
+type tools map[string]Tool
+
+func (m tools) Tool(name string) (Tool, bool) { t, ok := m[name]; return t, ok }
+
+func lookupTool(t *testing.T, handler func(context.Context, map[string]any) (Result, error)) Tool {
+	return Tool{Name: "doenets_start_lookup", Description: "Start a results lookup.", InputSchema: doenetsSchema(t), Handler: handler}
+}
+
+func checkCalls(c map[string]any) []string {
+	var calls []string
+	for _, entry := range c["@checks"].([]any) {
+		calls = append(calls, entry.(map[string]any)["condition"].(map[string]any)["@call"].(string))
+	}
+	return calls
+}
+
+func TestFormFromToolBuildsDoenetsLookupFromSchema(t *testing.T) {
+	steps, err := FormFromTool(lookupTool(t, nil), map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}, "en")
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("steps=%d err=%v", len(steps), err)
+	}
+	v := view(t, steps[0].Surface)
+	if v.CreateSurface.DataModel["exam"].([]any)[0] != "ol" || v.CreateSurface.DataModel["year"] != "2025(2026)" {
+		t.Fatalf("prefill not applied exactly: %#v", v.CreateSurface.DataModel)
+	}
+	if v.CreateSurface.DataModel["indexNumber"] != "" {
+		t.Fatalf("a sensitive field must start empty even when the agent passed a value: %#v", v.CreateSurface.DataModel)
+	}
+	if strings.Contains(string(steps[0].Surface[0]), "12345678") {
+		t.Fatal("sensitive prefill reached the surface")
+	}
+	exam, year, index := v.component("f1"), v.component("f2"), v.component("f3")
+	if exam["component"] != "ChoicePicker" || year["component"] != "TextField" || index["component"] != "TextField" {
+		t.Fatalf("schema types map to components: %v %v %v", exam, year, index)
+	}
+	if got := checkCalls(index); len(got) != 2 || got[0] != "required" || got[1] != "regex" {
+		t.Fatalf("index checks: %v", got)
+	}
+	button := v.component("submit")["action"].(map[string]any)["event"].(map[string]any)
+	if button["name"] != "submit:doenets_start_lookup" {
+		t.Fatalf("event: %v", button)
+	}
+	if ctx := button["context"].(map[string]any); len(ctx) != 3 || ctx["indexNumber"].(map[string]any)["@path"] != "/indexNumber" {
+		t.Fatalf("context holds bindings only: %v", ctx)
+	}
+}
+
+func TestFormFromToolGoldenFixture(t *testing.T) {
+	steps, err := FormFromTool(lookupTool(t, nil), nil, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pretty any
+	_ = json.Unmarshal(steps[0].Surface[0], &pretty)
+	encoded, _ := json.MarshalIndent([]any{pretty}, "", "  ")
+	got := idSuffix.ReplaceAllString(string(encoded), "_0123456789abcdef01234567") + "\n"
+	const name = "form_doenets_lookup.json"
+	if os.Getenv("UPDATE_FIXTURES") != "" {
+		for _, dir := range []string{"testdata", filepath.Join("..", "..", "..", "frontend", "src", "lib", "a2ui", "fixtures")} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(got), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return
+	}
+	if want, err := os.ReadFile(filepath.Join("testdata", name)); err != nil || string(want) != got {
+		t.Fatalf("%s differs; run UPDATE_FIXTURES=1 go test ./internal/a2ui\n%s", name, got)
+	}
+}
+
+func TestFormFromToolSchemaChecks(t *testing.T) {
+	schema := schemaFrom(t, `{"type":"object","properties":{
+		"note":{"type":"string","minLength":2,"maxLength":5},
+		"count":{"type":"integer"},
+		"kind":{"type":"string","enum":["a","b"]}},
+		"required":["kind"]}`)
+	steps, err := FormFromTool(Tool{Name: "demo_tool", InputSchema: schema}, map[string]any{"kind": "zzz"}, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := view(t, steps[0].Surface)
+	// required first, then optional by name: kind, count, note
+	kind, count, note := v.component("f1"), v.component("f2"), v.component("f3")
+	if kind["component"] != "ChoicePicker" || len(v.CreateSurface.DataModel["kind"].([]any)) != 0 {
+		t.Fatalf("a prefill outside the enum must be dropped: %v %v", kind, v.CreateSurface.DataModel)
+	}
+	if got := checkCalls(kind); len(got) != 1 || got[0] != "required" {
+		t.Fatalf("kind checks %v", got)
+	}
+	if got := checkCalls(count); len(got) != 1 || got[0] != "regex" {
+		t.Fatalf("count checks %v", got)
+	}
+	pattern := note["@checks"].([]any)[0].(map[string]any)["condition"].(map[string]any)["args"].(map[string]any)["pattern"]
+	if pattern != `^(?:$|(?:^[\s\S]{2,5}$))$` {
+		t.Fatalf("optional length pattern: %v", pattern)
+	}
+}
+
+func TestFormFromToolFailsClosed(t *testing.T) {
+	cases := map[string]string{
+		"boolean":    `{"type":"object","properties":{"a":{"type":"boolean"}}}`,
+		"secret":     `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"secret"}}}`,
+		"bad kind":   `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"public"}}}`,
+		"bad regex":  `{"type":"object","properties":{"a":{"type":"string","pattern":"(?=x)"}}}`,
+		"bad name":   `{"type":"object","properties":{"a/b":{"type":"string"}}}`,
+		"empty":      `{"type":"object"}`,
+		"enum int":   `{"type":"object","properties":{"a":{"type":"string","enum":[1]}}}`,
+		"step gap":   `{"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a"]}]}`,
+		"step dup":   `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a"]},{"title":"Two","fields":["a"]}]}`,
+		"step ghost": `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a","z"]}]}`,
+	}
+	for name, source := range cases {
+		if steps, err := FormFromTool(Tool{Name: "demo_tool", InputSchema: schemaFrom(t, source)}, nil, "en"); err == nil {
+			t.Errorf("%s: expected an error, got %d steps", name, len(steps))
+		}
+	}
+	if _, err := FormFromTool(Tool{Name: "Bad Name", InputSchema: doenetsSchema(t)}, nil, "en"); err == nil {
+		t.Error("tool name must be validated")
+	}
+	if _, err := FormFromTool(lookupTool(t, nil), nil, "fr"); err == nil {
+		t.Error("language must be validated")
+	}
+}
+
+func TestFormFromToolMultiStepEmitsOneSurfacePerStep(t *testing.T) {
+	schema := schemaFrom(t, `{"type":"object","properties":{
+		"name":{"type":"string","title":"Full name"},"email":{"type":"string"},"district":{"type":"string","enum":["Colombo","Kandy"]}},
+		"required":["name","district"],
+		"x-govai-steps":[{"title":"About you","fields":["name","email"]},{"title":"Where","fields":["district"]}]}`)
+	steps, err := FormFromTool(Tool{Name: "demo_apply", InputSchema: schema}, nil, "en")
+	if err != nil || len(steps) != 2 {
+		t.Fatalf("steps=%d err=%v", len(steps), err)
+	}
+	first, second := view(t, steps[0].Surface), view(t, steps[1].Surface)
+	if first.CreateSurface.SurfaceID == second.CreateSurface.SurfaceID {
+		t.Fatal("each step is its own surface")
+	}
+	if first.component("title")["text"] != "### About you" || len(first.CreateSurface.DataModel) != 2 || len(second.CreateSurface.DataModel) != 1 {
+		t.Fatalf("steps hold only their own fields: %v %v", first.CreateSurface.DataModel, second.CreateSurface.DataModel)
+	}
+	next := first.component("submit")["action"].(map[string]any)["event"].(map[string]any)["name"]
+	last := second.component("submit")["action"].(map[string]any)["event"].(map[string]any)["name"]
+	if next != "next:demo_apply" || last != "submit:demo_apply" {
+		t.Fatalf("only the last step submits: %v %v", next, last)
+	}
+}
+
+func post(handler http.Handler, tool, body string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodPost, "/api/forms/"+tool+"/submit", strings.NewReader(body))
+	request.SetPathValue("tool", tool)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func TestFormActionCallsToolWithoutModelAndReturnsNoteAndSurface(t *testing.T) {
+	var received map[string]any
+	result, err := ExamResult(ResultData{Exam: "G.C.E. Advanced Level", Year: "2025", CandidateName: "Candidate", Subjects: []ResultSubject{{Subject: "Physics", Grade: "A"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tool := lookupTool(t, func(_ context.Context, in map[string]any) (Result, error) {
+		received = in
+		return Result{Summary: "Lookup started.", Surface: result}, nil
+	})
+	mux := http.NewServeMux()
+	mux.Handle("POST /api/forms/{tool}/submit", FormAction(tools{tool.Name: tool}))
+	ts := httptest.NewServer(mux)
+	defer ts.Close()
+	response, err := http.Post(ts.URL+"/api/forms/"+tool.Name+"/submit", "application/json",
+		bytes.NewBufferString(`{"values":{"exam":"al","year":"2025","indexNumber":"1234567"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var out struct {
+		Note string            `json:"note"`
+		A2UI []json.RawMessage `json:"a2ui"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&out); err != nil || response.StatusCode != 200 {
+		t.Fatalf("status=%d err=%v", response.StatusCode, err)
+	}
+	if received["exam"] != "al" || received["indexNumber"] != "1234567" || len(received) != 3 {
+		t.Fatalf("handler input: %v", received)
+	}
+	if out.Note != "The user submitted the doenets_start_lookup form. Lookup started." || strings.Contains(out.Note, "1234567") || len(out.A2UI) != 1 {
+		t.Fatalf("note=%q surface=%d", out.Note, len(out.A2UI))
+	}
+	if response.Header.Get("Cache-Control") != "no-store" {
+		t.Fatal("responses are private")
+	}
+}
+
+func TestFormActionRejectsInvalidSubmissionsBeforeCallingTheTool(t *testing.T) {
+	var calls atomic.Int32
+	tool := lookupTool(t, func(context.Context, map[string]any) (Result, error) { calls.Add(1); return Result{}, nil })
+	handler := FormAction(tools{tool.Name: tool})
+	bad := map[string]string{
+		"missing required": `{"values":{"exam":"al","year":"2025"}}`,
+		"not in enum":      `{"values":{"exam":"mba","year":"2025","indexNumber":"1234567"}}`,
+		"pattern":          `{"values":{"exam":"al","year":"2025","indexNumber":"12ab"}}`,
+		"extra field":      `{"values":{"exam":"al","year":"2025","indexNumber":"1234567","admin":"1"}}`,
+		"non string":       `{"values":{"exam":"al","year":"2025","indexNumber":1234567}}`,
+		"extra key":        `{"values":{},"model":"x"}`,
+		"not json":         `nope`,
+	}
+	for name, body := range bad {
+		if code := post(handler, tool.Name, body).Code; code < 400 || code >= 500 {
+			t.Errorf("%s: status %d", name, code)
+		}
+	}
+	if post(handler, "unknown_tool", `{"values":{}}`).Code != http.StatusNotFound {
+		t.Error("unknown tool is 404")
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("tool ran %d times for invalid submissions", calls.Load())
+	}
+}
+
+func TestFormActionKeepsHandlerErrorsAndBadSurfacesFromTheUser(t *testing.T) {
+	leaky := lookupTool(t, func(context.Context, map[string]any) (Result, error) {
+		return Result{}, errors.New("portal rejected index 1234567")
+	})
+	body := `{"values":{"exam":"al","year":"2025","indexNumber":"1234567"}}`
+	recorder := post(FormAction(tools{leaky.Name: leaky}), leaky.Name, body)
+	if recorder.Code != http.StatusBadGateway || strings.Contains(recorder.Body.String(), "1234567") {
+		t.Fatalf("error must be generic: %d %s", recorder.Code, recorder.Body)
+	}
+	unsafe := lookupTool(t, func(context.Context, map[string]any) (Result, error) {
+		return Result{Surface: []json.RawMessage{json.RawMessage(`{"version":"1.0","createSurface":{}}`)}}, nil
+	})
+	if code := post(FormAction(tools{unsafe.Name: unsafe}), unsafe.Name, body).Code; code != http.StatusBadGateway {
+		t.Fatalf("a result surface that fails validation is not forwarded: %d", code)
+	}
+	panicking := lookupTool(t, func(context.Context, map[string]any) (Result, error) { panic("boom") })
+	if code := post(FormAction(tools{panicking.Name: panicking}), panicking.Name, body).Code; code != http.StatusBadGateway {
+		t.Fatalf("a panicking handler is contained: %d", code)
+	}
+}
+
+func TestFormActionConvertsIntegersAndDropsEmptyOptionals(t *testing.T) {
+	var received map[string]any
+	tool := Tool{Name: "demo_count", InputSchema: schemaFrom(t, `{"type":"object","properties":{"count":{"type":"integer"},"note":{"type":"string"}},"required":["count"]}`),
+		Handler: func(_ context.Context, in map[string]any) (Result, error) { received = in; return Result{}, nil }}
+	if code := post(FormAction(tools{tool.Name: tool}), tool.Name, `{"values":{"count":"42","note":""}}`).Code; code != 200 {
+		t.Fatalf("status %d", code)
+	}
+	if received["count"] != int64(42) || len(received) != 1 {
+		t.Fatalf("input: %#v", received)
+	}
+	if code := post(FormAction(tools{tool.Name: tool}), tool.Name, `{"values":{"count":"4x"}}`).Code; code != http.StatusUnprocessableEntity {
+		t.Fatalf("status %d", code)
+	}
+}
+
+func TestGetServiceFormReturnsSurfacesForTheUIAndAStatusLineForTheAgent(t *testing.T) {
+	tool := lookupTool(t, nil)
+	get := GetServiceForm(tools{tool.Name: tool})
+	result, err := get(context.Background(), map[string]any{"tool": tool.Name, "prefill": map[string]any{"exam": "al"}, "language": "en"})
+	if err != nil || len(result.Surface) != 1 || Validate(result.Surface) != nil {
+		t.Fatalf("surface=%d err=%v", len(result.Surface), err)
+	}
+	if strings.Contains(result.Summary, "al") && strings.Contains(result.Summary, "exam") {
+		t.Fatalf("summary should not repeat values: %q", result.Summary)
+	}
+	if _, err := get(context.Background(), map[string]any{"tool": "nope"}); err == nil {
+		t.Fatal("unknown tool must fail")
+	}
+}
