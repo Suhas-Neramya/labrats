@@ -23,6 +23,8 @@ services:
     working_dir: /src
     volumes:
       - ./backend:/src
+      # The chat tests read the synthetic PII benchmark set, at ../../../tools/pii-bench/data from internal/chat.
+      - ./tools/pii-bench/data:/tools/pii-bench/data:ro
       - gomod:/go/pkg/mod
       - gocache:/root/.cache/go-build
     environment:
