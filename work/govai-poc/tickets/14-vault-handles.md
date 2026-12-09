@@ -6,9 +6,9 @@ Owner: Akindu
 
 **Blocked by:** 02
 
-**Status:** in progress
+**Status:** done
 
-- [ ] MCP-seam test: a stub connector logs in with a handle, and the tool result has no password
-- [ ] Deleting a credential stops further use
+- [x] MCP-seam test: a stub connector logs in with a handle, and the tool result has no password
+- [x] Deleting a credential stops further use
 
 Spec: [spec.md](../spec.md)
