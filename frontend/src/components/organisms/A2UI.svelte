@@ -1,6 +1,7 @@
 <script lang="ts">
   import A2UITree from '../a2ui/A2UITree.svelte';
-  import { parseA2UI } from '../../lib/a2ui/parser.ts';
+  import { untrack } from 'svelte';
+  import { parseA2UI, surfaceIdOf } from '../../lib/a2ui/parser.ts';
   import type { A2UIMessage, A2UISurface } from '../../lib/a2ui/parser.ts';
   import type { A2UIRuntime } from '../../lib/a2ui/runtime.ts';
   import { translate, type AppLanguage } from '../../lib/i18n';
@@ -9,6 +10,7 @@
   type ServiceInput = { section: string; query: string; language: string };
   let {
     messages,
+    updates = [],
     onsubmit,
     onprepare,
     onservice,
@@ -16,6 +18,8 @@
     language = 'en',
   }: {
     messages: A2UIMessage[];
+    /** Update messages already folded into `messages`; the mounted surface applies them in place. */
+    updates?: A2UIMessage[];
     onsubmit?: (data: ExamInput) => void | Promise<void>;
     onprepare?: (data: ExamPreparation) => void | Promise<void>;
     onservice?: (data: ServiceInput) => void | Promise<void>;
@@ -32,8 +36,13 @@
   let validation = $state('');
   let submitting = $state(false);
   const validationId = $props.id();
+  const surfaceId = $derived(surfaceIdOf(messages));
+  let applied = 0;
+  // A new surface (a different id) builds a new runtime. Changes to the same surface arrive as `updates` below.
   $effect(() => {
-    const input = messages;
+    surfaceId;
+    const input = untrack(() => messages);
+    const seen = untrack(() => updates.length);
     let cancelled = false;
     runtime = null;
     failed = false;
@@ -47,14 +56,45 @@
       if (!next) { failed = true; return; }
       if (next.surface.profile === 'doenets') next.set('/language', [language]);
       runtime = next;
+      applied = seen;
       model = { ...next.surface.model, ...(next.surface.profile === 'doenets' ? { language: [language] } : {}) };
     }).catch(() => { if (!cancelled) failed = true; });
     return () => { cancelled = true; runtime?.dispose(); };
   });
+  $effect(() => {
+    const list = updates;
+    const live = runtime;
+    if (live && list.length < applied) applied = list.length;
+    if (!live || list.length <= applied) return;
+    const fresh = list.slice(applied);
+    applied = list.length;
+    validation = '';
+    if (live.apply(fresh)) { model = live.values(); return; }
+    // The live surface may be half updated: rebuild it from the saved snapshot, which the policy layer already accepted.
+    void import('../../lib/a2ui/runtime.ts').then(({ createRuntime }) => {
+      const next = createRuntime(messages);
+      if (!next || runtime !== live) { next?.dispose(); if (!next) failed = true; return; }
+      live.dispose(); runtime = next; model = next.values();
+    }).catch(() => { failed = true; });
+  });
 
   function updateValue(path: string, value: string[] | string) {
+    const changed = path === '/exam' && String((model.exam as string[] | undefined)?.[0]) !== String((value as string[])[0]);
     runtime?.set(path, value);
     model = { ...model, [path.slice(1)]: value };
+    // Choosing another examination asks the server to update this same form (year list, index rules).
+    if (changed && surface?.profile === 'exam' && offered('/exam', (value as string[])[0]) && onprepare && !submitting && !busy) void prepare();
+  }
+
+  async function prepare() {
+    if (!runtime || !onprepare) return;
+    const exam = (runtime.get('/exam') as string[] | undefined)?.[0];
+    const year = (runtime.get('/year') as string[] | undefined)?.[0];
+    if (!exam) return;
+    validation = '';
+    submitting = true;
+    try { await onprepare({ exam, ...(year && offered('/year', year) ? { year } : {}) }); }
+    finally { submitting = false; }
   }
 
   const button = $derived(surface ? [...surface.components.values()].find(component => component.component === 'Button') : undefined);
@@ -73,11 +113,7 @@
       const exam = context.exam[0];
       if (!offered('/exam', exam) && surface.components.has('exam')) { validation = t('Choose a listed examination.'); return; }
       if (button.action?.event.name === 'prepareExamLookup') {
-        if (!onprepare) return;
-        validation = '';
-        submitting = true;
-        try { await onprepare({ exam }); }
-        finally { submitting = false; }
+        await prepare();
         return;
       }
       const year = context.year?.[0] ?? '';

@@ -78,6 +78,8 @@ export default {
   "Choose an offered year and enter a valid index number.": "ලබා දී ඇති වර්ෂයක් තෝරා වලංගු විභාග අංකයක් ඇතුළත් කරන්න.",
   "Choose an examination.": "විභාගයක් තෝරන්න.",
   "Choose an offered year.": "ලබා දී ඇති වර්ෂයක් තෝරන්න.",
+  "Index numbers for this examination have 7 digits.": "මෙම විභාගයේ විභාග අංකවල ඉලක්කම් 7ක් ඇත.",
+  "Index numbers for this examination have 8 digits.": "මෙම විභාගයේ විභාග අංකවල ඉලක්කම් 8ක් ඇත.",
   "Enter a valid index number.": "වලංගු විභාග අංකයක් ඇතුළත් කරන්න.",
   "Choose a listed examination.": "ලැයිස්තුවෙන් විභාගයක් තෝරන්න.",
   "Choose a listed service and language, and keep your search under 200 characters.": "ලැයිස්තුවෙන් සේවාවක් සහ භාෂාවක් තෝරා සෙවුම අකුරු 200ට සීමා කරන්න.",

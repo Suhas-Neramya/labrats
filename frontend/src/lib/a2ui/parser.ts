@@ -44,7 +44,8 @@ const componentKeys: Record<string, string[]> = {
   Button: ['id', 'component', 'child', 'variant', 'action'],
 };
 
-const record = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
+export const knownComponents = Object.keys(componentKeys);
+export const record = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
 const boundedText = (value: unknown, limit = 500) => typeof value === 'string' && value.length <= limit;
 const canonicalYear = (value: unknown): value is string => typeof value === 'string' && /^\d{4}(?:\(\d{4}\))?$/.test(value);
 const hasKeys = (value: Record<string, unknown>, required: string[], optional: string[] = []) =>
@@ -65,6 +66,13 @@ function expectedChecks(path: string, exam: string): A2UICheck[] | null {
   return null;
 }
 
+const updateKeys = ['updateComponents', 'updateDataModel', 'deleteSurface'];
+/** True when every message is an update or delete for an existing surface rather than a createSurface. */
+export const isUpdateBatch = (input: unknown): input is A2UIMessage[] =>
+  Array.isArray(input) && input.length > 0 && input.every(item => record(item) && updateKeys.some(key => key in item));
+/** The surface id a message list creates, or '' when it creates none. */
+export const surfaceIdOf = (input: unknown): string => String((Array.isArray(input) ? (input[0] as any)?.createSurface?.surfaceId : '') ?? '');
+
 export function parseA2UI(input: unknown): A2UISurface | null {
   try {
     if (!Array.isArray(input) || input.length !== 1) return null;
@@ -83,11 +91,10 @@ export function parseA2UI(input: unknown): A2UISurface | null {
     // Expected model shape and the exam the surface is about, per profile.
     let exam = '';
     if (profile === 'exam') {
-      const hasIndex = 'index' in model;
-      if (!hasKeys(model, ['exam', 'year'], ['index'])) return null;
+      if (!hasKeys(model, ['exam', 'year', 'index']) || model.index !== '') return null;
       const examChoice = picked(model.exam, item => examValues.has(item));
       const yearChoice = picked(model.year, canonicalYear);
-      if (!examChoice || !yearChoice || (hasIndex && model.index !== '') || (hasIndex !== (examChoice.length === 1)) || (!hasIndex && yearChoice.length)) return null;
+      if (!examChoice || !yearChoice || (!examChoice.length && yearChoice.length)) return null;
       exam = examChoice[0] ?? '';
     } else if (profile === 'doenets') {
       const section = picked(model.section, item => serviceSections.has(item));
@@ -163,13 +170,17 @@ export function parseA2UI(input: unknown): A2UISurface | null {
     for (const path of paths.keys()) if (!(path.slice(1) in model)) return null;
 
     if (profile === 'exam') {
-      const hasExamPicker = paths.has('/exam'), hasYearPicker = paths.has('/year'), hasIndex = paths.has('/index');
       const eventName = [...components.values()].find(item => item.component === 'Button')?.action?.event.name;
-      const yearChosen = (model.year as string[]).length === 1;
-      if (hasExamPicker) {
-        if (exam !== '' || yearChosen || hasYearPicker || hasIndex || paths.size !== 1 || eventName !== 'prepareExamLookup') return null;
-      } else if (exam === '' || !hasIndex || paths.size !== (hasYearPicker ? 2 : 1) || hasYearPicker === yearChosen || eventName !== 'submitExamLookup') return null;
-      if (hasIndex !== ('index' in model)) return null;
+      if (!paths.has('/exam')) return null;
+      if (exam === '') {
+        if (paths.size !== 1 || eventName !== 'prepareExamLookup') return null;
+      } else if (paths.size !== 3 || !paths.has('/year') || !paths.has('/index') || eventName !== 'submitExamLookup') return null;
+      // A chosen exam or year must be one the surface offers.
+      for (const path of ['/exam', '/year']) {
+        const chosen = (model[path.slice(1)] as string[])[0];
+        const options = [...components.values()].find(item => item.value?.['@path'] === path)?.options;
+        if (chosen !== undefined && !options?.some(option => option.value === chosen)) return null;
+      }
     } else if (paths.size !== 3 || !['/section', '/language', '/query'].every(path => paths.has(path))) return null;
     return { surfaceId, profile, components, model: model as A2UISurface['model'] };
   } catch { return null; }

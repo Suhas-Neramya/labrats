@@ -121,3 +121,34 @@ func TextField(id, label, path string, checks ...Check) Component {
 func Button(id, labelID, event string, context map[string]any) Component {
 	return Component{"id": id, "component": "Button", "child": labelID, "variant": "primary", "action": map[string]any{"event": map[string]any{"name": event, "context": context}}}
 }
+
+func updateMessage(kind string, body map[string]any) (json.RawMessage, error) {
+	encoded, err := json.Marshal(map[string]any{"version": Version, kind: body})
+	if err != nil {
+		return nil, err
+	}
+	if err := Validate([]json.RawMessage{encoded}); err != nil {
+		return nil, err
+	}
+	return encoded, nil
+}
+
+// UpdateComponents replaces or adds components of an existing surface.
+func UpdateComponents(surfaceID string, comps ...Component) (json.RawMessage, error) {
+	return updateMessage("updateComponents", map[string]any{"surfaceId": surfaceID, "components": comps})
+}
+
+// UpdateDataModel writes value at path of an existing surface; an empty path
+// replaces the whole model, which must then be an object.
+func UpdateDataModel(surfaceID, path string, value any) (json.RawMessage, error) {
+	body := map[string]any{"surfaceId": surfaceID, "value": value}
+	if path != "" {
+		body["path"] = path
+	}
+	return updateMessage("updateDataModel", body)
+}
+
+// DeleteSurface removes an existing surface.
+func DeleteSurface(surfaceID string) (json.RawMessage, error) {
+	return updateMessage("deleteSurface", map[string]any{"surfaceId": surfaceID})
+}

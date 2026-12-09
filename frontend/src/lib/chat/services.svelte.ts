@@ -1,15 +1,19 @@
-import { parseA2UI } from '../a2ui/parser.ts';
+import { isUpdateBatch, parseA2UI } from '../a2ui/parser.ts';
+import { foldUpdates } from '../a2ui/updates.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { readDoenetsContent } from '../api/doenets.ts';
 import { requestExamLookupForm } from '../api/exams.ts';
 import type { DoenetsContent } from '../api/types.ts';
 
-type Host = { epoch: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; contentShown: () => void };
-type ExamContext = { exam?: 'al' | 'ol' | 'scholarship'; year?: string };
+type Host = { epoch: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; formChanged: () => void; contentShown: () => void };
+type ExamContext = { exam?: 'al' | 'ol' | 'scholarship'; year?: string; surfaceId?: string };
 
 /** Official service forms and the public information retrieved through them. */
 export class Services {
+  /** The open form surface as it stands now: its createSurface with every update folded in. This is what is saved. */
   form = $state<A2UIMessage[]>([]);
+  /** Updates applied to the open surface since it was created; the mounted renderer applies them in place. */
+  formUpdates = $state<A2UIMessage[]>([]);
   content = $state<DoenetsContent[]>([]);
   busy = $state(false);
   error = $state('');
@@ -24,7 +28,7 @@ export class Services {
     this.abort();
     this.#request = undefined;
     this.busy = false; this.error = ''; this.notice = '';
-    this.form = form; this.content = [];
+    this.form = form; this.formUpdates = []; this.content = [];
   }
 
   abort() { this.#request?.abort(); }
@@ -32,13 +36,36 @@ export class Services {
   async showForm(form: A2UIMessage[]) {
     const profile = parseA2UI(form)?.profile;
     if (profile !== 'exam' && profile !== 'doenets') { this.error = 'This form could not be displayed safely.'; return; }
-    this.form = form;
+    this.form = form; this.formUpdates = [];
     await this.#host.formShown(profile);
+  }
+
+  /**
+   * Takes A2UI messages from a trusted tool result. A createSurface shows a new
+   * form; update messages change the open surface in place and are dropped when
+   * they are not allowed. Returns what happened.
+   */
+  async accept(messages: A2UIMessage[]): Promise<'created' | 'updated' | 'deleted' | 'rejected'> {
+    if (!isUpdateBatch(messages)) {
+      const profile = parseA2UI(messages)?.profile;
+      if (profile === 'exam' || profile === 'doenets') { await this.showForm(messages); return 'created'; }
+      this.form = []; this.formUpdates = [];
+      return 'rejected';
+    }
+    const outcome = foldUpdates(this.form, messages);
+    if (!outcome) return 'rejected';
+    if (outcome.kind === 'deleted') { this.form = []; this.formUpdates = []; this.#host.formChanged(); return 'deleted'; }
+    this.form = outcome.snapshot;
+    this.formUpdates = [...this.formUpdates, ...messages];
+    await this.#host.formShown(parseA2UI(outcome.snapshot)?.profile === 'doenets' ? 'doenets' : 'exam');
+    return 'updated';
   }
 
   async prepareExam(data: { exam: string; year?: string }) {
     if (this.#host.busy()) return;
-    await this.#run('The protected examination form is unavailable.', signal => this.#examForm(signal, data as ExamContext));
+    const open = parseA2UI(this.form);
+    const surfaceId = open?.profile === 'exam' ? open.surfaceId : undefined;
+    await this.#run('The protected examination form is unavailable.', signal => this.#examForm(signal, { ...(data as ExamContext), ...(surfaceId ? { surfaceId } : {}) }));
   }
 
   async read(data: { section: string; query: string; language: string }) {
@@ -71,11 +98,13 @@ export class Services {
     const epoch = this.#host.epoch();
     const response = await requestExamLookupForm(signal, context);
     if (isCurrent ? !isCurrent() : epoch !== this.#host.epoch() || signal.aborted) return;
-    const parsed = parseA2UI(response.a2ui);
-    if (parsed?.profile !== 'exam') throw new Error('The protected examination form is unavailable.');
+    // A reply meant for a surface that has since been replaced is dropped.
+    if (context?.surfaceId && parseA2UI(this.form)?.surfaceId !== context.surfaceId) return;
+    const outcome = await this.accept(response.a2ui as A2UIMessage[]);
+    const parsed = parseA2UI(this.form);
+    if ((outcome !== 'created' && outcome !== 'updated') || parsed?.profile !== 'exam') throw new Error('The protected examination form is unavailable.');
     const shown = [...parsed.components.values()].some(component => component.component === 'Text' && component.text === response.notice);
     this.notice = typeof response.notice === 'string' && !shown ? response.notice : '';
-    await this.showForm(response.a2ui as A2UIMessage[]);
   }
 
   async #run(fallback: string, work: (signal: AbortSignal, isCurrent: () => boolean) => Promise<void>) {

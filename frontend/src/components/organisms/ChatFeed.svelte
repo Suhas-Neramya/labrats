@@ -6,6 +6,7 @@
   import DoenetsCard from './DoenetsCard.svelte';
   import LookupCard from './LookupCard.svelte';
   import { cardsAfter, cardsAtEnd, formVisible } from '../../lib/chat/placement.ts';
+  import { surfaceIdOf } from '../../lib/a2ui/parser.ts';
   import type { Lookup } from '../../lib/api/types.ts';
   import type { ChatSession } from '../../lib/chat/session.svelte';
   import { preferences, t } from '../../lib/preferences/preferences.svelte';
@@ -33,6 +34,6 @@
   {#each services.content as content (content.section)}<DoenetsCard {content} />{/each}
   {#if services.error}<p class="error" role="alert">{t(services.error)}</p>{/if}
   {#if services.notice}<p class="service-notice" role="status">{t(services.notice)}</p>{/if}
-  {#if services.form.length && formVisible(session.submittedForm === services.form && !!session.lookup.current, session.lookup.current?.status)}<A2UI messages={services.form} language={preferences.language} onsubmit={(data) => session.submitExamLookup(data)} onprepare={(data) => services.prepareExam(data)} onservice={(data) => services.read(data)} busy={services.busy} />{/if}
+  {#if services.form.length && formVisible(!!session.submittedForm && surfaceIdOf(session.submittedForm) === surfaceIdOf(services.form) && !!session.lookup.current, session.lookup.current?.status)}<A2UI messages={services.form} updates={services.formUpdates} language={preferences.language} onsubmit={(data) => session.submitExamLookup(data)} onprepare={(data) => services.prepareExam(data)} onservice={(data) => services.read(data)} busy={services.busy} />{/if}
   {#if session.busy}<ThinkingDots label={t('Thinking…')} />{/if}
 </div>

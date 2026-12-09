@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { parseA2UI } from '../a2ui/parser.ts';
+import { surfaceIdOf } from '../a2ui/parser.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
 import { deleteLookup, getLookup } from '../api/lookups.ts';
@@ -58,6 +58,7 @@ export class ChatSession {
       this.save();
       await this.scrollToLatest();
     },
+    formChanged: () => this.save(),
     contentShown: () => { void this.scrollToLatest(); },
   });
 
@@ -128,10 +129,8 @@ export class ChatSession {
         return;
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
-      if (Array.isArray(result.a2ui)) {
-        const profile = parseA2UI(result.a2ui)?.profile;
-        this.services.form = profile === 'exam' || profile === 'doenets' ? result.a2ui : [];
-      }
+      if (Array.isArray(result.a2ui)) await this.services.accept(result.a2ui);
+      if (epoch !== this.#epoch) return;
       this.save();
       if (result.lookupId) await this.#openLookup(result.lookupId, epoch, this.messages.length);
     } catch (err) {

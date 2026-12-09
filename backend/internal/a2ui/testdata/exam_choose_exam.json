@@ -75,6 +75,7 @@
       ],
       "dataModel": {
         "exam": [],
+        "index": "",
         "year": []
       },
       "surfaceId": "exam_lookup_0123456789abcdef01234567"

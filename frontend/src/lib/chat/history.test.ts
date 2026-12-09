@@ -147,3 +147,22 @@ test('merges offline edits without replacing newer local conversations', () => {
   const chat = (id: string, updatedAt: number) => ({ id, updatedAt, messages: [], lookup: null });
   assert.deepEqual(mergeChats([chat('a', 3), chat('b', 1)], [chat('a', 2), chat('b', 4), chat('c', 2)]), [chat('b', 4), chat('a', 3), chat('c', 2)]);
 });
+
+test('a saved chat stores the surface as it stands after updates, so a reload shows the latest form', async () => {
+  const { foldUpdates } = await import('../a2ui/updates.ts');
+  const { parseA2UI } = await import('../a2ui/parser.ts');
+  const id = 'exam_lookup_0123456789abcdef01234567';
+  const first = foldUpdates(a2ui, fixture('update_components').map((m: any) => ({ version: '1.0', ...m })).concat([{ version: '1.0', updateDataModel: { surfaceId: id, path: '/exam', value: ['ol'] } }]));
+  assert.equal(first?.kind, 'updated');
+  // A second update folds onto the first snapshot, not onto the original surface.
+  const second = foldUpdates((first as any).snapshot, [{ version: '1.0', updateDataModel: { surfaceId: id, path: '/year', value: ['2025(2026)'] } }]);
+  assert.equal(second?.kind, 'updated');
+  const snapshot = (second as any).snapshot;
+  let raw = '';
+  saveHistory({ setItem: (_key: string, value: string) => { raw = value; } }, { activeId: 'c', chats: [{ id: 'c', updatedAt: 1, messages: [], lookup: null, a2ui: snapshot }] });
+  const restored = loadHistory({ getItem: () => raw })!.chats[0].a2ui!;
+  const surface = parseA2UI(restored)!;
+  assert.equal(surface.surfaceId, id);
+  assert.deepEqual(surface.model, { exam: ['ol'], year: ['2025(2026)'], index: '' });
+  assert.ok(surface.components.has('index_hint') && !surface.components.has('prepare'));
+});

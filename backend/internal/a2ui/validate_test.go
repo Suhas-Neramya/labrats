@@ -42,20 +42,38 @@ func TestBuilderOutputMatchesGoldenFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	id := "exam_lookup_0123456789abcdef01234567"
+	updateComponents, err := ExamLookupUpdate(id, "ol", "2025(2026)", "", exams, years)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updateModel, err := UpdateDataModel(id, "", map[string]any{"exam": []string{}, "year": []string{}, "index": ""})
+	if err != nil {
+		t.Fatal(err)
+	}
+	deleted, err := DeleteSurface(id)
+	if err != nil {
+		t.Fatal(err)
+	}
 	cases := map[string][]json.RawMessage{
-		"exam_choose_exam.json": ExamLookup("", "", "", exams, nil),
-		"exam_choose_year.json": ExamLookup("ol", "", "", exams, years),
-		"exam_ready.json":       ExamLookup("ol", "2025(2026)", "Requested year was not offered.", exams, years),
-		"doenets_services.json": DoenetsServices(doenetsOptions()),
-		"exam_result.json":      result,
+		"exam_choose_exam.json":  ExamLookup("", "", "", exams, nil),
+		"exam_choose_year.json":  ExamLookup("ol", "", "", exams, years),
+		"exam_ready.json":        ExamLookup("ol", "2025(2026)", "Requested year was not offered.", exams, years),
+		"update_components.json": updateComponents,
+		"update_data_model.json": append(append([]json.RawMessage{}, updateComponents[1:]...), updateModel),
+		"delete_surface.json":    {deleted},
+		"doenets_services.json":  DoenetsServices(doenetsOptions()),
+		"exam_result.json":       result,
 	}
 	for name, messages := range cases {
 		if err := Validate(messages); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		var pretty any
-		_ = json.Unmarshal(messages[0], &pretty)
-		encoded, _ := json.MarshalIndent([]any{pretty}, "", "  ")
+		pretty := make([]any, len(messages))
+		for i, m := range messages {
+			_ = json.Unmarshal(m, &pretty[i])
+		}
+		encoded, _ := json.MarshalIndent(pretty, "", "  ")
 		got := idSuffix.ReplaceAllString(string(encoded), "_0123456789abcdef01234567") + "\n"
 		path := filepath.Join("testdata", name)
 		if os.Getenv("UPDATE_FIXTURES") != "" {
@@ -116,4 +134,90 @@ func doenetsOptions() []any {
 		options = append(options, map[string]string{"label": id + " · Public", "value": id})
 	}
 	return options
+}
+
+func TestValidateUpdateMessages(t *testing.T) {
+	const id = "exam_lookup_0123456789abcdef01234567"
+	const other = "exam_lookup_aaaaaaaaaaaaaaaaaaaaaaaa"
+	msg := func(kind, body string) json.RawMessage {
+		return json.RawMessage(`{"version":"1.0","` + kind + `":` + body + `}`)
+	}
+	text := `{"id":"a","component":"Text","text":"hi"}`
+	long := strings.Repeat("x", 501)
+	good := map[string][]json.RawMessage{
+		"components":       {msg("updateComponents", `{"surfaceId":"`+id+`","components":[`+text+`]}`)},
+		"root column":      {msg("updateComponents", `{"surfaceId":"`+id+`","components":[{"id":"root","component":"Column","children":["a"]}]}`)},
+		"model string":     {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/exam","value":"x"}`)},
+		"model list":       {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/year","value":["2025"]}`)},
+		"model whole":      {msg("updateDataModel", `{"surfaceId":"`+id+`","value":{"exam":[],"year":[],"index":""}}`)},
+		"model empty path": {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"","value":{"exam":["al"],"year":[],"index":""}}`)},
+		"delete":           {msg("deleteSurface", `{"surfaceId":"`+id+`"}`)},
+		"batch":            {msg("deleteSurface", `{"surfaceId":"`+id+`"}`), msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/year","value":[]}`)},
+	}
+	for name, m := range good {
+		if err := Validate(m); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	bad := map[string][]json.RawMessage{
+		"unknown type":      {msg("patch", `{"surfaceId":"`+id+`"}`)},
+		"extra key":         {msg("deleteSurface", `{"surfaceId":"`+id+`","x":1}`)},
+		"bad surface id":    {msg("deleteSurface", `{"surfaceId":"nope"}`)},
+		"mixed surfaces":    {msg("deleteSurface", `{"surfaceId":"`+id+`"}`), msg("deleteSurface", `{"surfaceId":"`+other+`"}`)},
+		"v0.9 version":      {json.RawMessage(`{"version":"v0.9","deleteSurface":{"surfaceId":"` + id + `"}}`)},
+		"extra message key": {json.RawMessage(`{"version":"1.0","x":1,"deleteSurface":{"surfaceId":"` + id + `"}}`)},
+		"no components":     {msg("updateComponents", `{"surfaceId":"`+id+`","components":[]}`)},
+		"dup component":     {msg("updateComponents", `{"surfaceId":"`+id+`","components":[`+text+`,`+text+`]}`)},
+		"unknown component": {msg("updateComponents", `{"surfaceId":"`+id+`","components":[{"id":"a","component":"HTML"}]}`)},
+		"bad component key": {msg("updateComponents", `{"surfaceId":"`+id+`","components":[{"id":"a","component":"Text","text":"x","onclick":"y"}]}`)},
+		"root not column":   {msg("updateComponents", `{"surfaceId":"`+id+`","components":[{"id":"root","component":"Text","text":"x"}]}`)},
+		"components key":    {msg("updateComponents", `{"surfaceId":"`+id+`","components":[`+text+`],"x":1}`)},
+		"no value":          {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/a"}`)},
+		"bad path":          {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/A/b","value":"x"}`)},
+		"whole non-object":  {msg("updateDataModel", `{"surfaceId":"`+id+`","value":"x"}`)},
+		"path object value": {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/a","value":{}}`)},
+		"long string":       {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/a","value":"`+long+`"}`)},
+		"long list item":    {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/a","value":["`+long+`"]}`)},
+		"non-string list":   {msg("updateDataModel", `{"surfaceId":"`+id+`","path":"/a","value":[1]}`)},
+		"mixed with create": {fixtureMessages(t, "spec_example.json")[0], msg("deleteSurface", `{"surfaceId":"`+id+`"}`)},
+	}
+	tooMany := make([]json.RawMessage, 21)
+	for i := range tooMany {
+		tooMany[i] = msg("deleteSurface", `{"surfaceId":"`+id+`"}`)
+	}
+	bad["21 messages"] = tooMany
+	for name, m := range bad {
+		if Validate(m) == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestUpdateBuildersValidate(t *testing.T) {
+	if _, err := UpdateComponents("bad"); err == nil {
+		t.Error("bad surface id accepted")
+	}
+	if _, err := UpdateDataModel("exam_lookup_0123456789abcdef01234567", "/A", "x"); err == nil {
+		t.Error("bad path accepted")
+	}
+	if _, err := DeleteSurface("x"); err == nil {
+		t.Error("bad surface id accepted")
+	}
+}
+
+func TestUpdateRoutingAndPathsAreNotFooledByText(t *testing.T) {
+	id := "exam_lookup_0123456789abcdef01234567"
+	text := Column("root", []string{"n"})
+	note := Text("n", `Requested year "createSurface" is not offered`, "body")
+	if _, err := UpdateComponents(id, text, note); err != nil {
+		t.Fatalf("update whose text mentions createSurface must validate as an update: %v", err)
+	}
+	for _, path := range []string{"/index", "/constructor", "/__proto__"} {
+		if _, err := UpdateDataModel(id, path, "x"); err == nil {
+			t.Fatalf("path %s must be rejected", path)
+		}
+	}
+	if _, err := UpdateDataModel(id, "", map[string]any{"exam": []string{}, "year": []string{}, "index": "x"}); err == nil {
+		t.Fatal("whole-model update with a non-empty index must be rejected")
+	}
 }

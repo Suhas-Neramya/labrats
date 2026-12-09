@@ -2,6 +2,7 @@ package services
 
 import (
 	"encoding/json"
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/testfixtures"
 	"net/http"
 	"net/http/httptest"
@@ -139,4 +140,51 @@ func equalStrings(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+func TestServiceFormUpdatesAnExistingSurface(t *testing.T) {
+	mux := http.NewServeMux()
+	Register(mux, testfixtures.ExamOptionsClient())
+	const id = "exam_lookup_0123456789abcdef01234567"
+	post := func(body string) (int, []json.RawMessage) {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", strings.NewReader(body)))
+		var response struct {
+			A2UI []json.RawMessage `json:"a2ui"`
+		}
+		_ = json.Unmarshal(w.Body.Bytes(), &response)
+		return w.Code, response.A2UI
+	}
+	kinds := func(messages []json.RawMessage) []string {
+		var out []string
+		for _, raw := range messages {
+			var m map[string]json.RawMessage
+			_ = json.Unmarshal(raw, &m)
+			for k, v := range m {
+				if k != "version" {
+					out = append(out, k)
+					if k != "createSurface" && !strings.Contains(string(v), `"surfaceId":"`+id+`"`) {
+						t.Fatalf("%s targets another surface: %s", k, v)
+					}
+				}
+			}
+		}
+		return out
+	}
+	code, messages := post(`{"exam":"ol","surfaceId":"` + id + `"}`)
+	if code != 200 || !equalStrings(kinds(messages), []string{"updateComponents", "updateDataModel", "updateDataModel"}) || a2ui.Validate(messages) != nil {
+		t.Fatalf("update response: %d %s", code, messages)
+	}
+	code, messages = post(`{"exam":"ol"}`)
+	if code != 200 || !equalStrings(kinds(messages), []string{"createSurface"}) {
+		t.Fatalf("create response: %d %s", code, messages)
+	}
+	if code, _ = post(`{"exam":"ol","surfaceId":"nope"}`); code != 400 {
+		t.Fatalf("bad surface id status=%d", code)
+	}
+	code, messages = post(`{"exam":"ol","year":"1999","surfaceId":"` + id + `"}`)
+	joined := string(messages[0]) + string(messages[2])
+	if code != 200 || !strings.Contains(string(messages[2]), `"path":"/year"`) && strings.Contains(string(messages[2]), `"value":[]}`) || !strings.Contains(joined, "Requested year") {
+		t.Fatalf("unoffered year: %d %s", code, joined)
+	}
 }

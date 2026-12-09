@@ -2,7 +2,9 @@ package a2ui
 
 import (
 	"encoding/json"
+	"errors"
 	"gov-ai/backend/internal/examoptions"
+	"regexp"
 )
 
 // DoenetsServices builds the public Department of Examinations service browser
@@ -40,6 +42,40 @@ func ExamLookup(exam, year, notice string, options []examoptions.Exam, years []e
 	if err != nil {
 		panic(err)
 	}
+	buildExamSurface(s, exam, year, notice, options, years)
+	return mustMessages(s)
+}
+
+var examSurfaceIDPattern = regexp.MustCompile(`^exam_lookup_[0-9a-f]{24}$`)
+
+// ValidExamSurfaceID reports whether id has the shape of an exam lookup surface id.
+func ValidExamSurfaceID(id string) bool { return examSurfaceIDPattern.MatchString(id) }
+
+// ExamLookupUpdate returns update messages that move the existing exam form
+// surfaceID to the state ExamLookup would build. It does not write the /index model value, and
+// leaves orphaned components for the client to prune.
+func ExamLookupUpdate(surfaceID, exam, year, notice string, options []examoptions.Exam, years []examoptions.Year) ([]json.RawMessage, error) {
+	if !ValidExamSurfaceID(surfaceID) {
+		return nil, errors.New("a2ui: invalid exam form surface id")
+	}
+	s := &Surface{ID: surfaceID, Model: map[string]any{}}
+	buildExamSurface(s, exam, year, notice, options, years)
+	components, err := UpdateComponents(surfaceID, s.Components...)
+	if err != nil {
+		return nil, err
+	}
+	out := []json.RawMessage{components}
+	for _, key := range []string{"exam", "year"} {
+		message, err := UpdateDataModel(surfaceID, "/"+key, s.Model[key])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, message)
+	}
+	return out, nil
+}
+
+func buildExamSurface(s *Surface, exam, year, notice string, options []examoptions.Exam, years []examoptions.Year) {
 	children := []string{"title"}
 	s.Add(Heading("title", "Start an examination results lookup"))
 	if notice != "" {
@@ -52,64 +88,38 @@ func ExamLookup(exam, year, notice string, options []examoptions.Exam, years []e
 		}
 		return []string{value}
 	}
-	s.Model = map[string]any{"exam": selected(exam), "year": selected(year)}
+	s.Model = map[string]any{"exam": selected(exam), "year": selected(year), "index": ""}
+	choices := make([]Option, 0, len(options))
+	for _, item := range options {
+		choices = append(choices, Option{Label: item.Name, Value: item.ID})
+	}
+	children = append(children, "exam")
+	s.Add(ChoicePicker("exam", "Examination", "/exam", choices, Required("/exam", "Choose an examination.")))
 	if exam == "" {
-		choices := make([]Option, 0, len(options))
-		for _, item := range options {
-			choices = append(choices, Option{Label: item.Name, Value: item.ID})
-		}
-		children = append(children, "exam", "prepare")
+		children = append(children, "prepare")
 		s.Add(
-			ChoicePicker("exam", "Examination", "/exam", choices, Required("/exam", "Choose an examination.")),
 			Button("prepare", "prepare_label", "prepareExamLookup", map[string]any{"exam": Path("/exam")}),
 			Text("prepare_label", "Continue", "body"),
 		)
 	} else {
-		name := examLabel(exam)
-		for _, item := range options {
-			if item.ID == exam {
-				name = item.Name
-				break
-			}
+		yearChoices := make([]Option, 0, len(years))
+		for _, item := range years {
+			yearChoices = append(yearChoices, Option{Label: item.Label, Value: item.Value})
 		}
-		children = append(children, "exam_context")
-		s.Add(Text("exam_context", "Examination: "+name, "body"))
-		if year == "" {
-			choices := make([]Option, 0, len(years))
-			for _, item := range years {
-				choices = append(choices, Option{Label: item.Label, Value: item.Value})
-			}
-			children = append(children, "year")
-			s.Add(ChoicePicker("year", "Year", "/year", choices, Required("/year", "Choose an offered year.")))
-		} else {
-			children = append(children, "year_context")
-			s.Add(Text("year_context", "Year: "+year, "body"))
-		}
-		pattern := `^\d{7}$`
+		pattern, digits := `^\d{7}$`, "7"
 		if exam == "ol" {
-			pattern = `^\d{8}$`
+			pattern, digits = `^\d{8}$`, "8"
 		}
-		s.Model["index"] = ""
-		children = append(children, "index", "submit")
+		children = append(children, "year", "index_hint", "index", "submit")
 		s.Add(
+			ChoicePicker("year", "Year", "/year", yearChoices, Required("/year", "Choose an offered year.")),
+			Text("index_hint", "Index numbers for this examination have "+digits+" digits.", "caption"),
 			TextField("index", "Index number", "/index", Regex("/index", pattern, "Enter a valid index number.")),
 			Button("submit", "submit_label", "submitExamLookup", map[string]any{"exam": Path("/exam"), "year": Path("/year"), "index": Path("/index")}),
 			Text("submit_label", "Continue", "body"),
 		)
 	}
 	s.Components = append([]Component{Column("root", children)}, s.Components...)
-	return mustMessages(s)
-}
-
-func examLabel(exam string) string {
-	switch exam {
-	case "al":
-		return "G.C.E. Advanced Level"
-	case "ol":
-		return "G.C.E. Ordinary Level"
-	default:
-		return "Grade 5 Scholarship"
-	}
 }
 
 // mustMessages is for the built-in forms, whose shape is fixed in code.

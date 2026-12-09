@@ -78,6 +78,8 @@ export default {
   "Choose an offered year and enter a valid index number.": "வழங்கப்பட்ட ஆண்டைத் தேர்ந்தெடுத்து சரியான சுட்டெண்ணை உள்ளிடவும்.",
   "Choose an examination.": "ஒரு பரீட்சையைத் தேர்ந்தெடுக்கவும்.",
   "Choose an offered year.": "வழங்கப்பட்ட ஆண்டைத் தேர்ந்தெடுக்கவும்.",
+  "Index numbers for this examination have 7 digits.": "இந்தத் தேர்வின் சுட்டெண்கள் 7 இலக்கங்களைக் கொண்டவை.",
+  "Index numbers for this examination have 8 digits.": "இந்தத் தேர்வின் சுட்டெண்கள் 8 இலக்கங்களைக் கொண்டவை.",
   "Enter a valid index number.": "சரியான சுட்டெண்ணை உள்ளிடவும்.",
   "Choose a listed examination.": "பட்டியலிலிருந்து ஒரு பரீட்சையைத் தேர்ந்தெடுக்கவும்.",
   "Choose a listed service and language, and keep your search under 200 characters.": "பட்டியலிலிருந்து சேவையையும் மொழியையும் தேர்ந்தெடுத்து தேடலை 200 எழுத்துகளுக்குள் வைக்கவும்.",

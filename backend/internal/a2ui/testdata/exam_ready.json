@@ -7,8 +7,9 @@
           "children": [
             "title",
             "notice",
-            "exam_context",
-            "year_context",
+            "exam",
+            "year",
+            "index_hint",
             "index",
             "submit"
           ],
@@ -28,16 +29,74 @@
           "variant": "body"
         },
         {
-          "component": "Text",
-          "id": "exam_context",
-          "text": "Examination: G.C.E. Ordinary Level",
-          "variant": "body"
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/exam"
+                  }
+                }
+              },
+              "message": "Choose an examination."
+            }
+          ],
+          "component": "ChoicePicker",
+          "id": "exam",
+          "label": "Examination",
+          "options": [
+            {
+              "label": "G.C.E. Advanced Level",
+              "value": "al"
+            },
+            {
+              "label": "G.C.E. Ordinary Level",
+              "value": "ol"
+            }
+          ],
+          "value": {
+            "@path": "/exam"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/year"
+                  }
+                }
+              },
+              "message": "Choose an offered year."
+            }
+          ],
+          "component": "ChoicePicker",
+          "id": "year",
+          "label": "Year",
+          "options": [
+            {
+              "label": "2025",
+              "value": "2025"
+            },
+            {
+              "label": "2025(2026)",
+              "value": "2025(2026)"
+            }
+          ],
+          "value": {
+            "@path": "/year"
+          },
+          "variant": "mutuallyExclusive"
         },
         {
           "component": "Text",
-          "id": "year_context",
-          "text": "Year: 2025(2026)",
-          "variant": "body"
+          "id": "index_hint",
+          "text": "Index numbers for this examination have 8 digits.",
+          "variant": "caption"
         },
         {
           "@checks": [

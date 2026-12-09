@@ -36,8 +36,11 @@ var checkFunctions = map[string]bool{"required": true, "regex": true, "length": 
 // server emits. It rejects v0.9 shapes (bare "path" bindings, bare "checks",
 // the h3 variant, theme) and unknown components or keys.
 func Validate(messages []json.RawMessage) error {
-	if len(messages) != 1 {
-		return errors.New("a2ui: a surface is exactly one createSurface message")
+	if len(messages) == 0 {
+		return errors.New("a2ui: no messages")
+	}
+	if len(messages) > 1 || !createsSurface(messages[0]) {
+		return validateUpdates(messages)
 	}
 	if len(messages[0]) > maxSurfaceBytes {
 		return errors.New("a2ui: surface exceeds the size limit")
@@ -78,23 +81,32 @@ func Validate(messages []json.RawMessage) error {
 	}
 	byID := map[string]map[string]any{}
 	for _, component := range create.Components {
-		id, _ := component["id"].(string)
-		kind, _ := component["component"].(string)
-		allowed, ok := componentKeys[kind]
-		if !idPattern.MatchString(id) || !ok || byID[id] != nil {
-			return fmt.Errorf("a2ui: invalid or duplicate component %q (%s)", id, kind)
-		}
-		for key := range component {
-			if !contains(allowed, key) {
-				return fmt.Errorf("a2ui: component %q has unsupported key %q", id, key)
-			}
-		}
-		if err := validateComponent(id, kind, component); err != nil {
+		if err := checkComponent(component, byID); err != nil {
 			return err
 		}
-		byID[id] = component
 	}
 	return validateTree(byID)
+}
+
+// checkComponent applies the per-component rules shared by createSurface and
+// updateComponents, and records the component in byID.
+func checkComponent(component map[string]any, byID map[string]map[string]any) error {
+	id, _ := component["id"].(string)
+	kind, _ := component["component"].(string)
+	allowed, ok := componentKeys[kind]
+	if !idPattern.MatchString(id) || !ok || byID[id] != nil {
+		return fmt.Errorf("a2ui: invalid or duplicate component %q (%s)", id, kind)
+	}
+	for key := range component {
+		if !contains(allowed, key) {
+			return fmt.Errorf("a2ui: component %q has unsupported key %q", id, key)
+		}
+	}
+	if err := validateComponent(id, kind, component); err != nil {
+		return err
+	}
+	byID[id] = component
+	return nil
 }
 
 func validateComponent(id, kind string, c map[string]any) error {
@@ -215,4 +227,146 @@ func contains(list []string, item string) bool {
 		}
 	}
 	return false
+}
+
+// createsSurface routes by the message's top-level keys, never by its text:
+// a notice that echoes user input must not turn an update into a createSurface.
+func createsSurface(raw json.RawMessage) bool {
+	var message map[string]json.RawMessage
+	if json.Unmarshal(raw, &message) != nil {
+		return false
+	}
+	_, ok := message["createSurface"]
+	return ok
+}
+
+// updatablePaths are the only data model paths the server may write. The
+// index number is the user's own and is never written by the server.
+var updatablePaths = map[string]bool{"/exam": true, "/year": true}
+
+// validateUpdates checks a batch of update messages for one existing surface.
+func validateUpdates(messages []json.RawMessage) error {
+	if len(messages) > 20 {
+		return errors.New("a2ui: too many update messages")
+	}
+	total, surfaceID := 0, ""
+	for _, raw := range messages {
+		total += len(raw)
+		if total > maxSurfaceBytes {
+			return errors.New("a2ui: updates exceed the size limit")
+		}
+		var message map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &message); err != nil {
+			return fmt.Errorf("a2ui: message is not an object: %w", err)
+		}
+		var version string
+		if json.Unmarshal(message["version"], &version) != nil || version != Version || len(message) != 2 {
+			return errors.New("a2ui: update must be {version: \"1.0\", <type>}")
+		}
+		var kind string
+		var body json.RawMessage
+		for key, value := range message {
+			if key != "version" {
+				kind, body = key, value
+			}
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(body, &fields) != nil {
+			return fmt.Errorf("a2ui: %s is malformed", kind)
+		}
+		var id string
+		if json.Unmarshal(fields["surfaceId"], &id) != nil || !surfaceIDPattern.MatchString(id) || (surfaceID != "" && id != surfaceID) {
+			return errors.New("a2ui: updates need one valid surface id")
+		}
+		surfaceID = id
+		var err error
+		switch kind {
+		case "updateComponents":
+			err = checkKeys(kind, fields, "surfaceId", "components")
+			if err == nil {
+				err = validateUpdateComponents(fields["components"])
+			}
+		case "updateDataModel":
+			err = checkKeys(kind, fields, "surfaceId", "path", "value")
+			if err == nil {
+				err = validateUpdateDataModel(fields)
+			}
+		case "deleteSurface":
+			err = checkKeys(kind, fields, "surfaceId")
+		default:
+			err = fmt.Errorf("a2ui: unsupported message %q", kind)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkKeys(kind string, fields map[string]json.RawMessage, allowed ...string) error {
+	for key := range fields {
+		if !contains(allowed, key) {
+			return fmt.Errorf("a2ui: %s has unsupported key %q", kind, key)
+		}
+	}
+	for _, key := range allowed {
+		if _, ok := fields[key]; !ok && key != "path" {
+			return fmt.Errorf("a2ui: %s needs %q", kind, key)
+		}
+	}
+	return nil
+}
+
+func validateUpdateComponents(raw json.RawMessage) error {
+	var components []map[string]any
+	if json.Unmarshal(raw, &components) != nil || len(components) == 0 || len(components) > maxComponents {
+		return errors.New("a2ui: updateComponents needs between 1 and 200 components")
+	}
+	byID := map[string]map[string]any{}
+	for _, component := range components {
+		if err := checkComponent(component, byID); err != nil {
+			return err
+		}
+	}
+	if root := byID["root"]; root != nil && root["component"] != "Column" {
+		return errors.New("a2ui: root must be a Column")
+	}
+	return nil
+}
+
+func validateUpdateDataModel(fields map[string]json.RawMessage) error {
+	var path string
+	if raw, ok := fields["path"]; ok && json.Unmarshal(raw, &path) != nil {
+		return errors.New("a2ui: updateDataModel path must be a string")
+	}
+	var value any
+	if json.Unmarshal(fields["value"], &value) != nil {
+		return errors.New("a2ui: updateDataModel value is malformed")
+	}
+	if path == "" {
+		model, ok := value.(map[string]any)
+		if !ok || len(model) != 3 || model["index"] != "" || model["exam"] == nil || model["year"] == nil {
+			return errors.New("a2ui: a whole-model update needs exam, year and an empty index")
+		}
+		return nil
+	}
+	if !updatablePaths[path] {
+		return errors.New("a2ui: updateDataModel path is not allowed")
+	}
+	short := func(v any) bool { s, ok := v.(string); return ok && len(s) <= 500 }
+	if list, ok := value.([]any); ok {
+		if len(list) > 20 {
+			return errors.New("a2ui: updateDataModel list is too long")
+		}
+		for _, item := range list {
+			if !short(item) {
+				return errors.New("a2ui: updateDataModel list items must be short strings")
+			}
+		}
+		return nil
+	}
+	if !short(value) {
+		return errors.New("a2ui: updateDataModel value must be a short string or list of strings")
+	}
+	return nil
 }

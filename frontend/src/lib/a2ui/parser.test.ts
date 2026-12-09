@@ -5,6 +5,7 @@ import { MessageProcessor } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import { parseA2UI } from './parser.ts';
 import { createRuntime } from './runtime.ts';
+import { foldUpdates } from './updates.ts';
 
 // Copies of backend/internal/a2ui/testdata: the golden output of the Go builder
 // (Go rewrites both copies with UPDATE_FIXTURES=1) and the A2UI v1.0 spec example.
@@ -71,10 +72,12 @@ test('unknown components, properties, surfaces and catalogs are dropped', () => 
     ['exam_choose_year', data => { comp(data, 'index')['@checks'][0].condition.args.pattern = '.*'; }],
     ['exam_choose_year', data => { comp(data, 'index')['@checks'][0].condition.args.pattern = '^\\d{7}$'; }],
     ['exam_choose_year', data => { delete comp(data, 'index')['@checks']; }],
-    ['exam_choose_year', data => { surface(data).dataModel.year = ['2025']; }],
+    ['exam_choose_year', data => { surface(data).dataModel.year = ['2031']; }],
     ['exam_choose_year', data => { surface(data).dataModel.index = '87654321'; }],
     ['exam_choose_year', data => { comp(data, 'year').options[0].value = '2030-01'; }],
-    ['exam_ready', data => { surface(data).dataModel.year = []; }],
+    ['exam_ready', data => { surface(data).dataModel.year = ['2031']; }],
+    ['exam_ready', data => { surface(data).dataModel.exam = ['al']; }],
+    ['exam_choose_exam', data => { delete surface(data).dataModel.index; }],
     ['exam_ready', data => { comp(data, 'submit').action.event.name = 'prepareExamLookup'; }],
     ['exam_ready', data => { comp(data, 'index').variant = 'obscured'; }],
     ['doenets_services', data => { comp(data, 'section').options.pop(); }],
@@ -128,4 +131,95 @@ test('the result surface is read-only and carries no model', () => {
   const parsed = parseA2UI(fixture('exam_result'))!;
   assert.deepEqual(parsed.model, {});
   assert.ok([...parsed.components.values()].every(c => ['Column', 'Row', 'Text'].includes(c.component)));
+});
+
+// Live surface updates: the same surface changes in place; nothing else may.
+const ID = 'exam_lookup_0123456789abcdef01234567';
+const msg = (type: string, payload: object) => ({ version: '1.0', [type]: { surfaceId: ID, ...payload } });
+const toOl = () => fixture('update_components').map((m: any) => ({ version: '1.0', ...m })).concat([msg('updateDataModel', { path: '/exam', value: ['ol'] }), msg('updateDataModel', { path: '/year', value: [] })]);
+
+test('update fixtures are v1.0 messages for one surface', () => {
+  for (const name of ['update_components', 'update_data_model', 'delete_surface']) {
+    for (const m of fixture(name)) { assert.equal(m.version, '1.0', name); assert.equal(Object.values(m).find(v => typeof v === 'object')!['surfaceId' as never], ID, name); }
+  }
+});
+
+test('updateComponents and updateDataModel change the same surface and prune what is no longer reachable', () => {
+  const folded = foldUpdates(fixture('exam_choose_exam'), toOl());
+  assert.equal(folded?.kind, 'updated');
+  const next = parseA2UI((folded as any).snapshot)!;
+  assert.equal(next.surfaceId, ID);
+  assert.deepEqual(next.model, { exam: ['ol'], year: [], index: '' });
+  assert.ok(next.components.has('year') && next.components.has('index'));
+  assert.ok(!next.components.has('prepare') && !next.components.has('prepare_label'), 'orphans pruned');
+  assert.equal((next.components.get('index') as any)['@checks'][0].condition.args.pattern, '^\\d{8}$');
+});
+
+test('the live runtime applies the update in place, keeps typed values and re-runs @checks', () => {
+  const runtime = createRuntime(fixture('exam_ready'))!;   // O/L, year chosen
+  runtime.set('/index', '1234567');
+  const before = fixture('exam_ready');
+  // Switch to A/L: index rule is 7 digits; the typed value is kept and now passes.
+  const al = [msg('updateComponents', { components: [
+    { id: 'index', component: 'TextField', label: 'Index number', variant: 'shortText', value: { '@path': '/index' }, '@checks': [{ condition: { '@call': 'regex', args: { value: { '@path': '/index' }, pattern: '^\\d{7}$' } }, message: 'Enter a valid index number.' }] },
+    { id: 'index_hint', component: 'Text', text: 'Index numbers for this examination have 7 digits.', variant: 'caption' },
+  ] }), msg('updateDataModel', { path: '/exam', value: ['al'] })];
+  assert.deepEqual(runtime.failures(runtime.surface.components.get('index')!), ['Enter a valid index number.']);
+  assert.equal(runtime.apply(al), true);
+  assert.deepEqual(runtime.get('/exam'), ['al']);
+  assert.equal(runtime.get('/index'), '1234567', 'typed value kept');
+  assert.deepEqual(runtime.failures(runtime.surface.components.get('index')!), [], 'check re-run with the new rule');
+  assert.deepEqual(runtime.values().year, ['2025(2026)'], 'a still-valid year is kept');
+  assert.equal(before[0].createSurface.surfaceId, runtime.surface.surfaceId);
+  runtime.dispose();
+});
+
+test('a year the new options no longer offer is cleared on the live surface', () => {
+  const runtime = createRuntime(fixture('exam_choose_year'))!;
+  runtime.set('/year', ['2025']);
+  const yearPicker = { ...runtime.surface.components.get('year')!, options: [{ label: '2025(2026)', value: '2025(2026)' }] };
+  assert.equal(runtime.apply([msg('updateComponents', { components: [yearPicker] })]), true);
+  assert.deepEqual(runtime.get('/year'), []);
+  runtime.dispose();
+});
+
+test('invalid, unknown-component, foreign-surface and misplaced updates are dropped and change nothing', () => {
+  const base = fixture('exam_ready');
+  const bad: Array<[string, unknown]> = [
+    ['unknown component', [msg('updateComponents', { components: [{ id: 'evil', component: 'HTML', text: 'x' }] })]],
+    ['other surface', [{ version: '1.0', updateDataModel: { surfaceId: 'exam_lookup_aaaaaaaaaaaaaaaaaaaaaaaa', path: '/exam', value: ['al'] } }]],
+    ['unknown surface', [{ version: '1.0', updateDataModel: { surfaceId: 'rogue_0123456789abcdef01234567', path: '/exam', value: ['al'] } }]],
+    ['createSurface in a batch', [fixture('exam_choose_exam')[0]]],
+    ['v0.9', [{ version: 'v0.9.1', updateDataModel: { surfaceId: ID, path: '/exam', value: ['al'] } }]],
+    ['unoffered exam', [msg('updateDataModel', { path: '/exam', value: ['rogue'] })]],
+    ['unoffered year', [msg('updateDataModel', { path: '/year', value: ['1999'] })]],
+    ['unknown model key', [msg('updateDataModel', { path: '/secret', value: 'x' })]],
+    ['index written by server', [msg('updateDataModel', { path: '/index', value: '12345678' })]],
+    ['literal binding', [msg('updateComponents', { components: [{ ...(base[0].createSurface.components.find((c: any) => c.id === 'index')), value: 'x' }] })]],
+    ['changed button event', [msg('updateComponents', { components: [{ ...(base[0].createSurface.components.find((c: any) => c.id === 'submit')), action: { event: { name: 'openUrl', context: {} } } }] })]],
+    ['extra key', [{ ...msg('updateDataModel', { path: '/exam', value: ['al'] }), extra: 1 }]],
+    ['empty', []],
+    ['not an array', { updateDataModel: {} }],
+    ['too many', Array.from({ length: 21 }, () => msg('updateDataModel', { path: '/exam', value: ['ol'] }))],
+    ['delete not last', [msg('deleteSurface', {}), msg('updateDataModel', { path: '/exam', value: ['ol'] })]],
+  ];
+  for (const [name, updates] of bad) {
+    assert.equal(foldUpdates(base, updates), null, name);
+    const runtime = createRuntime(base)!;
+    assert.equal(runtime.apply(updates as any), false, `${name} (runtime)`);
+    assert.deepEqual(runtime.values().exam, ['ol'], `${name}: surface unchanged`);
+    runtime.dispose();
+  }
+  assert.equal(foldUpdates([], [msg('updateDataModel', { path: '/exam', value: ['al'] })]), null, 'no surface to update');
+});
+
+test('deleteSurface removes the surface', () => {
+  assert.deepEqual(foldUpdates(fixture('exam_ready'), fixture('delete_surface')), { kind: 'deleted' });
+  assert.equal(foldUpdates(fixture('exam_ready'), [msg('deleteSurface', { extra: 1 })]), null);
+});
+
+test('a whole-model updateDataModel replaces the model and picker values are re-checked', () => {
+  const ok = foldUpdates(fixture('exam_ready'), [msg('updateDataModel', { value: { exam: ['ol'], year: [], index: '' } })]);
+  assert.equal(ok?.kind, 'updated');
+  assert.equal(foldUpdates(fixture('exam_ready'), [msg('updateDataModel', { value: { exam: ['ol'] } })]), null);
 });
