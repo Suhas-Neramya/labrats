@@ -53,6 +53,7 @@ test('form surfaces that step outside the allowed shape are dropped', () => {
     ['duplicate option', data => { comp(data, 'f1').options[1].value = 'al'; }],
     ['obscured variant', data => { comp(data, 'f3').variant = 'obscured'; }],
     ['wrong surface id', data => { data[0].createSurface.surfaceId = 'formx_0123456789abcdef01234567'; }],
+    ['column children as a list template', data => { comp(data, 'root').children = { componentId: 'f1', path: '/rows' }; }],
     ['second button', data => { data[0].createSurface.components.push({ ...comp(data, 'submit'), id: 'again' }); }],
     ['orphan', data => { data[0].createSurface.components.push({ id: 'orphan', component: 'Text', text: 'x', variant: 'body' }); }],
   ];
