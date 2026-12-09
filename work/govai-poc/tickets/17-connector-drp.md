@@ -6,9 +6,9 @@ Owner: Ashen
 
 **Blocked by:** 02
 
-**Status:** todo
+**Status:** done
 
-- [ ] Fixture test from saved DRP pages
-- [ ] A plan for a new NIC lists the real requirements
+- [x] Fixture test from saved DRP pages
+- [x] A plan for a new NIC lists the real requirements
 
 Spec: [spec.md](../spec.md)
