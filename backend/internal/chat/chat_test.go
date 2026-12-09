@@ -401,3 +401,45 @@ type failingMasker struct{ masking.Masker }
 func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error) {
 	return "", errors.New("store unavailable")
 }
+
+func TestDocumentWithNICReachesModelMasked(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	docs := []DocumentContext{{ID: "d1", Name: "0771234567.txt", Text: "Holder NIC 912345678V"}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Summarize"}}, docs, "en"); err != nil {
+		t.Fatal(err)
+	}
+	seen := modelSaw(m)
+	if strings.Contains(seen, "912345678") || strings.Contains(seen, "0771234567") || !regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`).MatchString(seen) {
+		t.Fatalf("document not masked:\n%s", seen)
+	}
+}
+
+func TestDocumentMaskingFailureRefusesAndNothingReachesModel(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("never", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	c.SetMasker(failingMasker{})
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o", ChatID: "c"})
+	docs := []DocumentContext{{ID: "d1", Name: "id.txt", Text: "NIC 912345678V"}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "hi"}}, docs, "en"); err == nil || len(m.requests) != 0 {
+		t.Fatalf("err=%v model calls=%d", err, len(m.requests))
+	}
+}
+
+func TestAlreadyMaskedDocumentIsNotMaskedTwice(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	masked, err := c.masker.Mask(ctx, masking.Scope{OwnerID: "o1", ChatID: "documents"}, "NIC 912345678V")
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := []DocumentContext{{ID: "d1", Name: "id.txt", Text: masked}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Summarize"}}, docs, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(modelSaw(m), masked) {
+		t.Fatalf("masked document text changed:\n%s", modelSaw(m))
+	}
+}
