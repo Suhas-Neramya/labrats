@@ -1,5 +1,5 @@
 // Submitting a generated form: the browser posts the values straight to the
-// backend, which runs the tool without a model round-trip (Contract 4).
+// backend, which runs the tool without a model round-trip.
 import { api } from '../api/client.ts';
 import type { A2UIMessage } from './parser.ts';
 

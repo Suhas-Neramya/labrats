@@ -1,8 +1,3 @@
-// Policy for forms the server builds from a tool's input schema (profile 'form').
-// Exam and Department surfaces are fixed; these are generic, so the rules are
-// structural instead: the same components and checks the Go builder emits
-// (internal/a2ui/forms.go), every binding a flat top-level path, and a button
-// whose event names the tool and carries bindings only.
 import type { A2UIComponent, A2UISurface } from './parser.ts';
 
 export const FORM_SURFACE = /^form_[a-f0-9]{24}$/;
@@ -72,7 +67,6 @@ export function parseFormSurface(surfaceId: string, create: Record<string, any>)
   }
   if (!button) return null;
 
-  // The data model, the bound fields and the button context describe the same set of fields.
   const context = button.action!.event.context;
   if (Object.keys(model).length !== paths.size || [...paths.keys()].some(path => !(path.slice(1) in model))) return null;
   if (Object.keys(context).length !== paths.size || [...paths.keys()].some(path => !binding(context[path.slice(1)], path))) return null;

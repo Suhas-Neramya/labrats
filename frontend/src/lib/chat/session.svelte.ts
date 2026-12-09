@@ -58,7 +58,6 @@ export class ChatSession {
     },
     formChanged: () => this.save(),
     contentShown: () => { void this.scrollToLatest(); },
-    // The masked note tells the agent what happened; the submitted values never enter chat.
     formSubmitted: (note, lookupId) => {
       this.messages = [...this.messages, { role: 'user', content: 'I submitted the form.' }, { role: 'assistant', content: note }];
       this.save();

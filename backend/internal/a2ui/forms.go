@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	// ProtectedKeyword is the schema extension that marks a protected field (Contract 4).
+	// ProtectedKeyword is the schema extension that marks a protected field.
 	ProtectedKeyword = "x-govai-protected"
 	// StepsKeyword lists the steps of a multi-step tool: [{"title": "...", "fields": ["a", "b"]}].
 	StepsKeyword = "x-govai-steps"
@@ -175,7 +175,7 @@ func checkFieldSchema(name string, prop *jsonschema.Schema) error {
 		switch protection {
 		case "sensitive":
 		case "secret":
-			// Secrets belong in the vault through ProtectedField (T13); until then they are refused, not rendered as plain text.
+			// Secrets belong in the vault through ProtectedField; until then they are refused, not rendered as plain text.
 			return fmt.Errorf("a2ui: field %q is a secret and needs a protected field", name)
 		default:
 			return fmt.Errorf("a2ui: field %q has an unknown %s value", name, ProtectedKeyword)

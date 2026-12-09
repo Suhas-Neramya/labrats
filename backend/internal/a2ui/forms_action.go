@@ -43,6 +43,11 @@ func FormAction(tools ToolLookup) http.Handler {
 			return
 		}
 		result, err := runTool(r.Context(), tool, input)
+		var public *UserError
+		if errors.As(err, &public) {
+			writeFormJSON(w, public.Status, map[string]string{"error": public.Message})
+			return
+		}
 		if err != nil {
 			// The handler's error text may echo what the user typed, so only the tool name is logged.
 			log.Printf("form submit failed: tool=%s", tool.Name)
@@ -65,6 +70,15 @@ func FormAction(tools ToolLookup) http.Handler {
 		writeFormJSON(w, http.StatusOK, response)
 	})
 }
+
+// UserError is a tool failure whose message is written for the user and safe to
+// show. Every other handler error is replaced by a generic one.
+type UserError struct {
+	Status  int
+	Message string
+}
+
+func (e *UserError) Error() string { return e.Message }
 
 // FormNote is the short masked line added to the chat after a submit.
 func FormNote(toolName, summary string) string {

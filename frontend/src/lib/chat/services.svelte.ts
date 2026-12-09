@@ -43,7 +43,7 @@ export class Services {
   async showForm(form: A2UIMessage[]) {
     const profile = parseA2UI(form)?.profile;
     if (profile !== 'exam' && profile !== 'doenets' && profile !== 'form') { this.error = 'This form could not be displayed safely.'; return; }
-    this.form = form; this.formUpdates = [];
+    this.form = form; this.formUpdates = []; this.result = [];
     if (profile === 'form') { this.#progress = { step: 0, values: {} }; return; }
     await this.#host.formShown(profile);
   }
@@ -81,17 +81,16 @@ export class Services {
   async submitGeneratedForm(event: FormEvent, values: Record<string, string>) {
     if (this.#host.busy() || this.busy) return;
     const step = advanceForm(this.#progress, values, event);
-    this.#progress = step.progress;
     if (!step.submit) {
       await this.#run('The next step of the form could not be loaded.', async (signal, isCurrent) => {
         const messages = await fetchFormStep(event.tool, step.progress.step, signal);
         if (!isCurrent()) return;
-        const kept = this.#progress;
         if (await this.accept(messages) !== 'created') throw new Error('The next step of the form could not be displayed safely.');
-        this.#progress = kept;
+        this.#progress = step.progress;
       });
       return;
     }
+    this.#progress = step.progress;
     await this.#run('The form could not be submitted.', async (signal, isCurrent) => {
       const response = await submitForm(event.tool, step.submit!, signal);
       if (!isCurrent()) return;

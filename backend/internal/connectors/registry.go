@@ -103,8 +103,6 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 	return t.Handler(ctx, args)
 }
 
-// formToolNames are the connector tools a person may start from a generated
-// form. Only a tool that takes no private result and no file belongs here.
 var formToolNames = []string{"doenets_start_exam_lookup"}
 
 // Tool implements a2ui.ToolLookup: it returns a connector tool that has a

@@ -119,10 +119,8 @@ func (c *Connector) Tools() []contract.Tool {
 	}
 }
 
-// startLookupTool is the lookup start tool with the checks its form shows. The
-// index number is marked sensitive, so the generated form collects it in the
-// protected field and the agent never sees it. The year stays free text with a
-// shape check: Start still matches it to the official labels live.
+// startLookupTool is the lookup start tool with the checks its form shows. Year
+// stays a shape check because Start matches it to the official labels live.
 func (c *Connector) startLookupTool() contract.Tool {
 	tool := contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI.", func(ctx context.Context, in lookups.Request) (any, error) {
 		return c.lookups.Start(ctx, in)

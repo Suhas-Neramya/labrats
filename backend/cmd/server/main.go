@@ -45,6 +45,7 @@ func sameOrigin(r *http.Request) bool {
 type formSource struct {
 	tools    a2ui.ToolLookup
 	remember func(ctx context.Context, id string)
+	slots    chan struct{} // the lookup concurrency cap shared with POST /api/lookups
 }
 
 func (f formSource) Tool(name string) (contract.Tool, bool) {
@@ -54,7 +55,17 @@ func (f formSource) Tool(name string) (contract.Tool, bool) {
 	}
 	handler := tool.Handler
 	tool.Handler = func(ctx context.Context, in map[string]any) (contract.Result, error) {
+		select {
+		case f.slots <- struct{}{}:
+			defer func() { <-f.slots }()
+		default:
+			return contract.Result{}, &a2ui.UserError{Status: http.StatusTooManyRequests, Message: "The lookup service is busy; try again shortly."}
+		}
 		result, err := handler(ctx, in)
+		var lookupErr *lookups.Error
+		if errors.As(err, &lookupErr) {
+			return result, &a2ui.UserError{Status: lookupErr.Status, Message: lookupErr.Message}
+		}
 		if err == nil {
 			if started, ok := result.Data.(lookups.Lookup); ok {
 				f.remember(ctx, started.ID)
@@ -159,28 +170,17 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		return true
 	}
-	forms := formSource{mcpSvc.Registry, rememberLookup}
+	forms := formSource{mcpSvc.Registry, rememberLookup, lookupSlots}
 	formAction := a2ui.FormAction(forms)
 	formStep := a2ui.FormStepAction(forms)
-	// Forms run tools for the session that submits them, so a request without a session is refused.
-	formGuard := func(w http.ResponseWriter, r *http.Request) bool {
-		if !writeGuard(w, r) {
-			return false
-		}
-		if storage.OwnerID(r.Context()) == "" {
-			jsonResponse(w, 401, map[string]string{"error": "Start a session before using a form."})
-			return false
-		}
-		return true
-	}
 	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
-		if !formGuard(w, r) {
+		if !writeGuard(w, r) {
 			return
 		}
 		formStep.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("POST /api/forms/{tool}/submit", func(w http.ResponseWriter, r *http.Request) {
-		if !formGuard(w, r) {
+		if !writeGuard(w, r) {
 			return
 		}
 		formAction.ServeHTTP(w, r)

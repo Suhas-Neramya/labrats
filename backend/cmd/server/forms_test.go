@@ -50,6 +50,9 @@ func TestFormSubmitRunsTheLookupToolWithoutTheChatModel(t *testing.T) {
 	if denied := call("https://evil.example", submit, values); denied.Code != 403 {
 		t.Fatalf("cross-origin submit must be denied before the tool runs: %d", denied.Code)
 	}
+	if year := call("http://gov-ai.local", submit, `{"values":{"exam":"al","year":"1999","indexNumber":"1234567"}}`); year.Code != 400 || !strings.Contains(year.Body.String(), "not currently offered") {
+		t.Fatalf("the official year hint reaches the user: %d %s", year.Code, year.Body)
+	}
 	if invalid := call("http://gov-ai.local", submit, `{"values":{"exam":"al","year":"2025","indexNumber":"12"}}`); invalid.Code != 422 {
 		t.Fatalf("schema checks run on the server: %d", invalid.Code)
 	}
