@@ -2,13 +2,12 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -18,7 +17,10 @@ import (
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 	"gov-ai/backend/internal/testfixtures"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func TestAPI(t *testing.T) {
@@ -204,7 +206,8 @@ func TestNativeCaptchaJobFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	handler, manager := testRoutes(t, client, nativeWorker(t, fixtureResult), dir)
+	dbURL := storagetest.DatabaseURL(t)
+	handler, manager := testRoutesDB(t, client, nativeWorker(t, fixtureResult), dir, dbURL, nil)
 	call := caller(handler)
 	started := call("POST", "/api/jobs", `{"serviceId":"exams","input":{"exam":"al","year":"2025","indexNumber":"1234567"}}`)
 	job := decodeJob(t, started)
@@ -250,13 +253,18 @@ func TestNativeCaptchaJobFlow(t *testing.T) {
 		t.Fatalf("agent view leaks private data: %s %v", encoded, err)
 	}
 	// Captcha answers are never stored, and private results only encrypted.
-	for _, name := range []string{"govai.sqlite", "govai.sqlite-wal"} {
-		data, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil {
-			continue
-		}
+	db, err := sql.Open("pgx", dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var body, ciphertext []byte
+	if err = db.QueryRow(`SELECT body, ciphertext FROM jobs WHERE id=$1`, job.ID).Scan(&body, &ciphertext); err != nil {
+		t.Fatal(err)
+	}
+	for _, data := range [][]byte{body, ciphertext} {
 		if bytes.Contains(data, []byte(fixtureToken)) || bytes.Contains(data, []byte("Fixture Candidate")) {
-			t.Fatalf("%s holds a captcha answer or a plaintext result", name)
+			t.Fatal("stored job holds a captcha answer or a plaintext result")
 		}
 	}
 }
@@ -267,7 +275,8 @@ func TestJobSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	store, err := storage.Open(dir)
+	dbURL := storagetest.DatabaseURL(t)
+	store, err := storage.Open(storage.Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +290,7 @@ func TestJobSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err = storage.Open(dir)
+	store, err = storage.Open(storage.Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,20 +341,34 @@ func TestLookupWorkerUnavailableIsActionable(t *testing.T) {
 
 func serve(client *chat.Client, worker *lookups.Client, store *storage.Store) http.Handler {
 	manager := jobs.NewManager(store)
-	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager}))
+	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager, BrowserWorkerURL: "http://127.0.0.1:1"}))
 	return routes(client, worker, mcpSvc, store, manager)
 }
 
 // Existing route cases share a browser session; ownership tests use separate cookie jars.
 func testRoutes(t *testing.T, client *chat.Client, worker *lookups.Client, dir string) (http.Handler, *jobs.Manager) {
 	t.Helper()
-	store, err := storage.Open(dir)
+	return testRoutesWith(t, client, worker, dir, nil)
+}
+
+// testRoutesWith serves the routes over the given registry; nil means the default connectors.
+func testRoutesWith(t *testing.T, client *chat.Client, worker *lookups.Client, dir string, registry *connectors.Registry) (http.Handler, *jobs.Manager) {
+	t.Helper()
+	return testRoutesDB(t, client, worker, dir, storagetest.DatabaseURL(t), registry)
+}
+
+func testRoutesDB(t *testing.T, client *chat.Client, worker *lookups.Client, dir, dbURL string, registry *connectors.Registry) (http.Handler, *jobs.Manager) {
+	t.Helper()
+	store, err := storage.Open(storage.Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
 	manager := jobs.NewManager(store)
-	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager}))
+	if registry == nil {
+		registry = connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager})
+	}
+	mcpSvc := mcpserver.NewFromRegistry(registry)
 	handler := routes(client, worker, mcpSvc, store, manager)
 	cookies := make(map[string]*http.Cookie)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -372,7 +395,7 @@ func TestJobRequiresStartingBrowserSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -417,4 +440,46 @@ func TestChatEndpointRejectsBadChatID(t *testing.T) {
 	if w.Code != 400 {
 		t.Fatalf("status %d %s", w.Code, w.Body.String())
 	}
+}
+
+func TestSameOriginAcceptsConfiguredPublicOrigins(t *testing.T) {
+	old := publicOrigins
+	defer func() { publicOrigins = old }()
+	req := httptest.NewRequest("POST", "http://backend.internal/api/x", nil)
+	req.Header.Set("Origin", "https://app.example")
+	publicOrigins = nil
+	if sameOrigin(req) {
+		t.Fatal("foreign origin accepted without PUBLIC_ORIGIN")
+	}
+	publicOrigins = parseOrigins(" https://other.example/ , https://app.example")
+	if !sameOrigin(req) {
+		t.Fatal("configured public origin rejected")
+	}
+	req.Header.Set("Origin", "https://evil.example")
+	if sameOrigin(req) {
+		t.Fatal("other origin accepted")
+	}
+}
+
+func TestMCPEndpointCanBeDisabled(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := &lookups.Client{BaseURL: "http://127.0.0.1:1", Options: testfixtures.ExamOptionsClient()}
+	handler, _ := testRoutes(t, client, worker, t.TempDir())
+	if code := status(handler, "/mcp"); code == 404 {
+		t.Fatal("/mcp missing by default")
+	}
+	t.Setenv("DISABLE_MCP_HTTP", "1")
+	handler, _ = testRoutes(t, client, worker, t.TempDir())
+	if code := status(handler, "/mcp"); code != 404 {
+		t.Fatalf("/mcp served with DISABLE_MCP_HTTP=1: %d", code)
+	}
+}
+
+func status(h http.Handler, path string) int {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+	return rec.Code
 }

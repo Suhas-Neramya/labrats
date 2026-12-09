@@ -177,6 +177,8 @@ type HumanStep struct {
 
 As built in T03: the types and `jobs.Manager` live in `backend/internal/jobs`. A connector registers a `jobs.Flow` per service (Start, Answer, Refresh, Image, Cancel); the flow keeps its private inputs in an opaque state blob that storage encrypts. `HumanStep` also has `Widget` for challenges the UI renders itself (hCaptcha). The agent-facing tool is the core tool `get_job_status`. The jobs API is `POST /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/step`, `GET /api/jobs/{id}/step/image` and `DELETE /api/jobs/{id}`.
 
+Contract 2 note (T23, Suhas, 2026-12-09): a job may end at "submitted, awaiting officer approval" when the agency sends the payment link later by SMS. The job's summary says so, the result card links the official payment page as guidance, and the job has no `payment_handoff` step; `payment_handoff` stays for flows where the portal shows a payment link on screen. A pending step is stored unencrypted, so a `confirm` prompt carries a masked read-back (no names, last four characters of NIC and phone) and never the portal's own summary. A connector that makes a portal send an SMS (eBMD Send PIN) starts only from a submitted form (`a2ui.FromForm`), never from the agent, and rate-limits per owner and per phone. Tool calls the built-in agent makes carry the owner and chat in their context (`masking.ScopeFrom`); outside `/mcp` clients carry none.
+
 ### Contract 3: Masking
 
 ```go
@@ -201,7 +203,14 @@ type Value struct{ Kind PIIKind; Text string; OwnerID, ChatID string }
 
 - Both sides move to A2UI v1.0: `createSurface`, `@path` bindings, `@checks` validation, the Basic catalog.
 - **Live surfaces**: a surface is created once and then changed in place with `updateComponents`, `updateDataModel` and `deleteSurface` on the same `surfaceId`. The backend answers a field change for a surface the client names (for example a new examination: year list, index rule and hint) with updates for that surface, not a new form. The client drops updates that do not come from the trusted tool-result path or that name a surface it does not hold.
-- **Backend**: a Go builder and validator. `FormFromTool(tool, prefill, lang)` turns a tool's JSON Schema into a v1.0 form. The model never writes raw A2UI; it only picks a tool and sends prefill values, which are already masked.
+- **Backend**: a Go builder and validator. `FormFromTool(tool, prefill, lang)` turns a tool's JSON Schema into a v1.0 form. **Forms**: the model never writes raw A2UI; it only picks a tool and sends prefill values, which are already masked.
+- **Agent-composed result layouts** (changed 2026-12-09, replaces "the model never writes A2UI" for result cards only): the agent may design the layout of a private result card by calling `compose_surface` with a component tree. Rules:
+  - The agent learns only the shape of the result from `describe_result_schema` (paths, types, meanings), never a value. It composes before the lookup exists, so no private value can reach it.
+  - The tree is a flat list rooted at a Column `root`, using only Column, Row, Card, List, Divider and Text. At most 60 components and depth 8. Values appear only as `@path` bindings to the schema's paths; list items are bound with a `List` template over `/result/subjects` and the relative paths `subject` and `grade`. Literal text is limited to labels (60 bytes, no long digit runs) and must not repeat a result value. No buttons, actions, images or function calls.
+  - The server validates the tree, keeps it for the owner's next lookup, and binds the verified result into the data model when the lookup completes (`createSurface` with `dataModel.result`). The tree never reaches the browser unbound, and the values never reach the model.
+  - Fail closed: an invalid tree, a bind failure or no composition falls back to the built-in result layout. A result card always stays under its own message; a new result never replaces an earlier one.
+  - The frontend policy layer accepts the same components, paths and data shape for result surfaces only, from the trusted lookup path. Result surfaces are static: updates to their data model are refused.
+  - Applies to the exam result first. Other results add their own schema; forms are unchanged.
 - **Field types**: schema keywords map to components and checks (string/enum/pattern/format/minLength → TextField, ChoicePicker or checks).
 - **Protected fields**: the schema extension `x-govai-protected: "secret" | "sensitive"` turns a field into a **ProtectedField**.
   - Secret values (passwords) go to the vault.

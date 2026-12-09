@@ -12,16 +12,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"gov-ai/backend/internal/masking"
-	_ "modernc.org/sqlite"
 )
 
 const (
@@ -41,11 +41,10 @@ var (
 )
 
 type Store struct {
-	db      *sql.DB
-	root    string
-	docsDir string
-	key     []byte
-	masker  *masking.Service
+	db     *sql.DB
+	blobs  BlobStore
+	key    []byte
+	masker *masking.Service
 }
 
 type Document struct {
@@ -72,7 +71,9 @@ type SavedChat struct {
 }
 
 type Credential struct {
-	ID        string `json:"id"`
+	ID string `json:"id"`
+	// Handle is the unguessable reference connectors resolve (see credential_handles.go).
+	Handle    string `json:"handle"`
 	ServiceID string `json:"serviceId"`
 	Label     string `json:"label"`
 	CreatedAt int64  `json:"createdAt"`
@@ -80,53 +81,69 @@ type Credential struct {
 
 type sessionOwnerKey struct{}
 
-func Open(dir string) (*Store, error) {
-	if strings.TrimSpace(dir) == "" {
-		return nil, fmt.Errorf("storage directory is required")
+// Config says where the store keeps its data. DatabaseURL is a Postgres connection string.
+// DataDir holds the vault key file and the local document files. VaultKey (32 bytes, from
+// Secret Manager in production) replaces the key file, and BlobBucket (a Cloud Storage
+// bucket) replaces the local document files; with both set DataDir is not used.
+type Config struct {
+	DatabaseURL string
+	DataDir     string
+	VaultKey    []byte
+	BlobBucket  string
+}
+
+func Open(cfg Config) (*Store, error) {
+	if strings.TrimSpace(cfg.DatabaseURL) == "" {
+		return nil, fmt.Errorf("DATABASE_URL is required")
 	}
-	root, err := filepath.Abs(dir)
+	var key []byte
+	var blobs BlobStore
+	var err error
+	if cfg.VaultKey != nil {
+		if len(cfg.VaultKey) != 32 {
+			return nil, fmt.Errorf("vault key must be 32 bytes")
+		}
+		key = cfg.VaultKey
+	}
+	if key == nil || cfg.BlobBucket == "" {
+		if strings.TrimSpace(cfg.DataDir) == "" {
+			return nil, fmt.Errorf("storage directory is required")
+		}
+		root, e := filepath.Abs(cfg.DataDir)
+		if e != nil {
+			return nil, e
+		}
+		if err = os.MkdirAll(root, 0700); err != nil {
+			return nil, err
+		}
+		if key == nil {
+			if key, err = loadOrCreateKey(filepath.Join(root, "vault.key")); err != nil {
+				return nil, err
+			}
+		}
+		if cfg.BlobBucket == "" {
+			if blobs, err = NewLocalBlobs(filepath.Join(root, "documents")); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if cfg.BlobBucket != "" {
+		if blobs, err = NewGCSBlobs(context.Background(), cfg.BlobBucket); err != nil {
+			return nil, err
+		}
+	}
+	db, err := sql.Open("pgx", cfg.DatabaseURL)
 	if err != nil {
 		return nil, err
 	}
-	if err = os.MkdirAll(root, 0700); err != nil {
-		return nil, err
-	}
-	if err = os.Chmod(root, 0700); err != nil {
-		return nil, err
-	}
-	key, err := loadOrCreateKey(filepath.Join(root, "vault.key"))
-	if err != nil {
-		return nil, err
-	}
-	docsDir := filepath.Join(root, "documents")
-	if err = os.MkdirAll(docsDir, 0700); err != nil {
-		return nil, err
-	}
-	if err = os.Chmod(docsDir, 0700); err != nil {
-		return nil, err
-	}
-	dbPath := filepath.Join(root, "govai.sqlite")
-	db, err := sql.Open("sqlite", dbPath+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
-	if err != nil {
-		return nil, err
-	}
-	db.SetMaxOpenConns(1)
-	if _, err = db.Exec(`PRAGMA synchronous=FULL`); err != nil {
-		db.Close()
-		return nil, err
-	}
-	if err = migrate(db); err == nil {
-		err = migratePlaceholders(db)
+	// db-f1-micro allows few connections and Cloud Run runs several instances.
+	db.SetMaxOpenConns(10)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err = db.PingContext(ctx); err == nil {
+		err = migrate(ctx, db)
 	}
 	if err != nil {
-		db.Close()
-		return nil, err
-	}
-	if err = migrateJobs(db); err != nil {
-		db.Close()
-		return nil, err
-	}
-	if err = os.Chmod(dbPath, 0600); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -135,32 +152,10 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, root: root, docsDir: docsDir, key: key, masker: masker}, nil
+	return &Store{db: db, blobs: blobs, key: key, masker: masker}, nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
-
-func migrate(db *sql.DB) error {
-	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS sessions (
-		token_hash BLOB PRIMARY KEY, owner TEXT NOT NULL, expires_at INTEGER NOT NULL
-	);
-	CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
-	CREATE TABLE IF NOT EXISTS chats (
-		owner TEXT NOT NULL, id TEXT NOT NULL, body BLOB NOT NULL, updated_at INTEGER NOT NULL,
-		PRIMARY KEY(owner,id)
-	);
-	CREATE TABLE IF NOT EXISTS documents (
-		owner TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL,
-		size INTEGER NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL,
-		PRIMARY KEY(owner,id)
-	);
-	CREATE TABLE IF NOT EXISTS credentials (
-		owner TEXT NOT NULL, id TEXT NOT NULL, service_id TEXT NOT NULL, label TEXT NOT NULL,
-		created_at INTEGER NOT NULL, nonce BLOB NOT NULL, ciphertext BLOB NOT NULL,
-		PRIMARY KEY(owner,id)
-	);`)
-	return err
-}
 
 func loadOrCreateKey(path string) ([]byte, error) {
 	key, err := os.ReadFile(path)
@@ -197,7 +192,8 @@ func loadOrCreateKey(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if st.Mode().Perm()&0077 != 0 {
+	// Windows has no Unix modes, so the check only makes sense elsewhere.
+	if runtime.GOOS != "windows" && st.Mode().Perm()&0077 != 0 {
 		return nil, fmt.Errorf("vault key permissions must be 0600")
 	}
 	if len(key) != 32 {
@@ -217,7 +213,7 @@ func (s *Store) SessionMiddleware(next http.Handler) http.Handler {
 		if c, err := r.Cookie(sessionCookie); err == nil && len(c.Value) >= 40 {
 			if token, decodeErr := hex.DecodeString(c.Value); decodeErr == nil {
 				h := sha256.Sum256(token)
-				_ = s.db.QueryRow(`SELECT owner FROM sessions WHERE token_hash=? AND expires_at>?`, h[:], time.Now().Unix()).Scan(&owner)
+				_ = s.db.QueryRow(`SELECT owner FROM sessions WHERE token_hash=$1 AND expires_at>$2`, h[:], time.Now().Unix()).Scan(&owner)
 			}
 		}
 		if owner == "" {
@@ -228,7 +224,7 @@ func (s *Store) SessionMiddleware(next http.Handler) http.Handler {
 			}
 			owner = randomID()
 			h := sha256.Sum256(token)
-			if _, err := s.db.Exec(`INSERT INTO sessions(token_hash,owner,expires_at) VALUES(?,?,?)`, h[:], owner, time.Now().Add(sessionAge).Unix()); err != nil {
+			if _, err := s.db.Exec(`INSERT INTO sessions(token_hash,owner,expires_at) VALUES($1,$2,$3)`, h[:], owner, time.Now().Add(sessionAge).Unix()); err != nil {
 				http.Error(w, "session unavailable", 500)
 				return
 			}
@@ -315,7 +311,7 @@ func (s *Store) handleChats(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		rows, e := s.db.Query(`SELECT body FROM chats WHERE owner=? ORDER BY updated_at DESC`, id)
+		rows, e := s.db.Query(`SELECT body FROM chats WHERE owner=$1 ORDER BY updated_at DESC`, id)
 		if e != nil {
 			fail(w, 500, "storage unavailable")
 			return
@@ -384,7 +380,7 @@ func (s *Store) handleChat(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, "invalid chat payload")
 			return
 		}
-		_, e = s.db.Exec(`INSERT INTO chats(owner,id,body,updated_at) VALUES(?,?,?,?) ON CONFLICT(owner,id) DO UPDATE SET body=excluded.body,updated_at=excluded.updated_at`, ownerID, c.ID, body, c.UpdatedAt)
+		_, e = s.db.Exec(`INSERT INTO chats(owner,id,body,updated_at) VALUES($1,$2,$3,$4) ON CONFLICT(owner,id) DO UPDATE SET body=excluded.body,updated_at=excluded.updated_at`, ownerID, c.ID, body, c.UpdatedAt)
 		if e != nil {
 			fail(w, 500, "storage unavailable")
 			return
@@ -401,11 +397,11 @@ func (s *Store) handleChat(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "same-origin request required")
 		return
 	}
-	if _, e = s.db.Exec(`DELETE FROM pii_placeholders WHERE owner=? AND chat=?`, ownerID, id); e != nil {
+	if _, e = s.db.Exec(`DELETE FROM pii_placeholders WHERE owner=$1 AND chat=$2`, ownerID, id); e != nil {
 		fail(w, 500, "storage unavailable")
 		return
 	}
-	res, e := s.db.Exec(`DELETE FROM chats WHERE owner=? AND id=?`, ownerID, id)
+	res, e := s.db.Exec(`DELETE FROM chats WHERE owner=$1 AND id=$2`, ownerID, id)
 	if e != nil {
 		fail(w, 500, "storage unavailable")
 		return
@@ -517,6 +513,10 @@ type credentialInput struct {
 	Password  string `json:"password"`
 }
 
+func (in credentialInput) valid() bool {
+	return serviceIDs[in.ServiceID] && in.Label != "" && len(in.Label) <= 100 && in.Username != "" && len(in.Username) <= 1024 && in.Password != "" && len(in.Password) <= 4096
+}
+
 func (s *Store) handleCredentials(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/api/credentials" {
 		http.NotFound(w, r)
@@ -529,7 +529,7 @@ func (s *Store) handleCredentials(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		rows, e := s.db.Query(`SELECT id,service_id,label,created_at FROM credentials WHERE owner=? ORDER BY created_at DESC`, id)
+		rows, e := s.db.Query(`SELECT id,service_id,label,created_at FROM credentials WHERE owner=$1 ORDER BY created_at DESC`, id)
 		if e != nil {
 			fail(w, 500, "storage unavailable")
 			return
@@ -542,6 +542,7 @@ func (s *Store) handleCredentials(w http.ResponseWriter, r *http.Request) {
 				fail(w, 500, "storage unavailable")
 				return
 			}
+			c.Handle = handleFor(c.ID)
 			list = append(list, c)
 		}
 		if rows.Err() != nil {
@@ -561,7 +562,7 @@ func (s *Store) handleCredentials(w http.ResponseWriter, r *http.Request) {
 		}
 		in.ServiceID = strings.TrimSpace(in.ServiceID)
 		in.Label = strings.TrimSpace(in.Label)
-		if !serviceIDs[in.ServiceID] || in.Label == "" || len(in.Label) > 100 || in.Username == "" || len(in.Username) > 1024 || in.Password == "" || len(in.Password) > 4096 {
+		if !in.valid() {
 			fail(w, 400, "service, label, username and password are required")
 			return
 		}
@@ -600,20 +601,19 @@ func (s *Store) handleCredential(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "same-origin request required")
 		return
 	}
-	res, e := s.db.Exec(`DELETE FROM credentials WHERE owner=? AND id=?`, ownerID, id)
-	if e != nil {
-		fail(w, 500, "protected storage unavailable")
-		return
-	}
-	n, _ := res.RowsAffected()
-	if n == 0 {
+	switch e = s.DeleteSecret(r.Context(), ownerID, secretHandlePrefix+id); {
+	case errors.Is(e, ErrNotFound):
 		http.NotFound(w, r)
+		return
+	case e != nil:
+		fail(w, 500, "protected storage unavailable")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Store) createCredential(ownerID string, in credentialInput) (Credential, error) {
+	in.Label = cleanText(in.Label)
 	if ownerID == "" {
 		return Credential{}, ErrNoOwner
 	}
@@ -621,6 +621,7 @@ func (s *Store) createCredential(ownerID string, in credentialInput) (Credential
 	if c.ID == "" {
 		return Credential{}, errors.New("random source unavailable")
 	}
+	c.Handle = handleFor(c.ID)
 	block, e := aes.NewCipher(s.key)
 	if e != nil {
 		return Credential{}, e
@@ -641,7 +642,7 @@ func (s *Store) createCredential(ownerID string, in credentialInput) (Credential
 	for i := range plain {
 		plain[i] = 0
 	}
-	_, e = s.db.Exec(`INSERT INTO credentials(owner,id,service_id,label,created_at,nonce,ciphertext) VALUES(?,?,?,?,?,?,?)`, ownerID, c.ID, c.ServiceID, c.Label, c.CreatedAt, nonce, cipherText)
+	_, e = s.db.Exec(`INSERT INTO credentials(owner,id,service_id,label,created_at,nonce,ciphertext) VALUES($1,$2,$3,$4,$5,$6,$7)`, ownerID, c.ID, c.ServiceID, c.Label, c.CreatedAt, nonce, cipherText)
 	return c, e
 }
 func credentialAAD(ownerID, id, serviceID string) []byte {
@@ -655,7 +656,7 @@ func (s *Store) WithCredential(ctx context.Context, ownerID, id string, fn func(
 	}
 	var service string
 	var nonce, ciphertext []byte
-	e := s.db.QueryRowContext(ctx, `SELECT service_id,nonce,ciphertext FROM credentials WHERE owner=? AND id=?`, ownerID, id).Scan(&service, &nonce, &ciphertext)
+	e := s.db.QueryRowContext(ctx, `SELECT service_id,nonce,ciphertext FROM credentials WHERE owner=$1 AND id=$2`, ownerID, id).Scan(&service, &nonce, &ciphertext)
 	if errors.Is(e, sql.ErrNoRows) {
 		return ErrNotFound
 	}
@@ -684,123 +685,4 @@ func (s *Store) WithCredential(ctx context.Context, ownerID, id string, fn func(
 		return fmt.Errorf("credential payload invalid")
 	}
 	return fn(values[0], values[1])
-}
-
-func (s *Store) CreateDocument(ctx context.Context, ownerID, name, mimeType, text string, data []byte) (Document, error) {
-	if ownerID == "" {
-		return Document{}, ErrNoOwner
-	}
-	if len(data) > maxDocumentBytes {
-		return Document{}, ErrTooLarge
-	}
-	name = strings.TrimSpace(filepath.Base(name))
-	if name == "" || name == "." || len(name) > 255 || len(text) > 2*maxDocumentBytes {
-		return Document{}, ErrInvalid
-	}
-	media, _, e := mime.ParseMediaType(mimeType)
-	if e != nil || media == "" {
-		return Document{}, ErrInvalid
-	}
-	id := randomID()
-	if id == "" {
-		return Document{}, errors.New("random source unavailable")
-	}
-	d := Document{ID: id, Name: name, MIME: media, Size: int64(len(data)), Text: text, CreatedAt: time.Now().UnixMilli()}
-	path := filepath.Join(s.docsDir, id+".blob")
-	temp, e := os.CreateTemp(s.docsDir, ".upload-*")
-	if e != nil {
-		return Document{}, e
-	}
-	tmp := temp.Name()
-	defer os.Remove(tmp)
-	if e = temp.Chmod(0600); e != nil {
-		temp.Close()
-		return Document{}, e
-	}
-	if _, e = temp.Write(data); e != nil {
-		temp.Close()
-		return Document{}, e
-	}
-	if e = temp.Sync(); e != nil {
-		temp.Close()
-		return Document{}, e
-	}
-	if e = temp.Close(); e != nil {
-		return Document{}, e
-	}
-	if e = os.Rename(tmp, path); e != nil {
-		return Document{}, e
-	}
-	_, e = s.db.ExecContext(ctx, `INSERT INTO documents(owner,id,name,mime,size,text,created_at) VALUES(?,?,?,?,?,?,?)`, ownerID, d.ID, d.Name, d.MIME, d.Size, d.Text, d.CreatedAt)
-	if e != nil {
-		os.Remove(path)
-		return Document{}, e
-	}
-	return d, nil
-}
-func (s *Store) GetDocument(ctx context.Context, ownerID, id string) (Document, []byte, error) {
-	if ownerID == "" {
-		return Document{}, nil, ErrNoOwner
-	}
-	var d Document
-	e := s.db.QueryRowContext(ctx, `SELECT id,name,mime,size,text,created_at FROM documents WHERE owner=? AND id=?`, ownerID, id).Scan(&d.ID, &d.Name, &d.MIME, &d.Size, &d.Text, &d.CreatedAt)
-	if errors.Is(e, sql.ErrNoRows) {
-		return Document{}, nil, ErrNotFound
-	}
-	if e != nil {
-		return Document{}, nil, e
-	}
-	data, e := os.ReadFile(filepath.Join(s.docsDir, d.ID+".blob"))
-	if e != nil {
-		return Document{}, nil, e
-	}
-	if int64(len(data)) != d.Size {
-		return Document{}, nil, fmt.Errorf("document blob size mismatch")
-	}
-	return d, data, nil
-}
-func (s *Store) ListDocuments(ctx context.Context, ownerID string) ([]Document, error) {
-	if ownerID == "" {
-		return nil, ErrNoOwner
-	}
-	rows, e := s.db.QueryContext(ctx, `SELECT id,name,mime,size,text,created_at FROM documents WHERE owner=? ORDER BY created_at DESC`, ownerID)
-	if e != nil {
-		return nil, e
-	}
-	defer rows.Close()
-	out := []Document{}
-	for rows.Next() {
-		var d Document
-		if e = rows.Scan(&d.ID, &d.Name, &d.MIME, &d.Size, &d.Text, &d.CreatedAt); e != nil {
-			return nil, e
-		}
-		out = append(out, d)
-	}
-	return out, rows.Err()
-}
-func (s *Store) DeleteDocument(ctx context.Context, ownerID, id string) error {
-	if ownerID == "" {
-		return ErrNoOwner
-	}
-	tx, e := s.db.BeginTx(ctx, nil)
-	if e != nil {
-		return e
-	}
-	defer tx.Rollback()
-	res, e := tx.ExecContext(ctx, `DELETE FROM documents WHERE owner=? AND id=?`, ownerID, id)
-	if e != nil {
-		return e
-	}
-	n, _ := res.RowsAffected()
-	if n == 0 {
-		return ErrNotFound
-	}
-	if e = tx.Commit(); e != nil {
-		return e
-	}
-	e = os.Remove(filepath.Join(s.docsDir, id+".blob"))
-	if errors.Is(e, os.ErrNotExist) {
-		return nil
-	}
-	return e
 }

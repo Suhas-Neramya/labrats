@@ -2,13 +2,14 @@
 
 Owner: Suhas
 
-**What to build:** Users check their Aswesuma status with a household number and NIC through the browser worker, and get the update and appeal steps.
+**What to build:** Users check their Aswesuma status with a household number and NIC over direct HTTP, and get the update and appeal steps.
 
-**Blocked by:** 08
+**Blocked by:** 02
 
-**Status:** todo
+**Status:** done
 
-- [ ] Fixture test from the recorded site
-- [ ] The NIC reaches the connector only through unmasking
+- [x] Fixture test (hand-written fixtures; the portal markup is not yet recorded)
+- [x] The NIC reaches the connector only through unmasking
 
 Spec: [spec.md](../spec.md)
+- [x] Registered in `connectors.All`; the registry unmasks the NIC and reference and supplies the owner from the placeholder (`Connected` stays false until real portal markup is recorded from a Sri Lankan network)
