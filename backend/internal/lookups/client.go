@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -42,8 +43,10 @@ type Lookup struct {
 }
 
 // resultSurface builds the private result card from a verified result. It is
-// nil when the result is too large to display.
-func resultSurface(r *Result) []json.RawMessage {
+// nil when the result is too large to display. A non-nil layout the agent
+// composed is bound to the result here, on the server; if binding fails the
+// standard layout is used.
+func resultSurface(r *Result, layout *a2ui.Layout) []json.RawMessage {
 	data := a2ui.ResultData{
 		Exam: r.Exam, Year: r.Year,
 		CandidateName: r.CandidateName, Details: r.Details,
@@ -51,6 +54,13 @@ func resultSurface(r *Result) []json.RawMessage {
 	}
 	for _, subject := range r.Subjects {
 		data.Subjects = append(data.Subjects, a2ui.ResultSubject{Subject: subject.Subject, Grade: subject.Grade})
+	}
+	if layout != nil {
+		surface, err := layout.Bind(data)
+		if err == nil {
+			return surface
+		}
+		log.Printf("composed result layout refused (%v); using the standard layout", err)
 	}
 	surface, err := a2ui.ExamResult(data)
 	if err != nil {
@@ -82,7 +92,21 @@ type Client struct {
 	BaseURL string
 	HTTP    *http.Client
 	Options *examoptions.Client
+	// Layouts supplies the layout the agent composed for the user who starts a lookup.
+	Layouts LayoutSource
 	native  *nativeService
+}
+
+// LayoutSource hands out a composed result layout once, for the owner in ctx.
+type LayoutSource interface {
+	Take(ctx context.Context) *a2ui.Layout
+}
+
+func (c *Client) takeLayout(ctx context.Context) *a2ui.Layout {
+	if c.Layouts == nil {
+		return nil
+	}
+	return c.Layouts.Take(ctx)
 }
 
 var idPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)

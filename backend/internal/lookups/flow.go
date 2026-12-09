@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/jobs"
 )
@@ -43,8 +44,8 @@ var (
 	doneSummary   = "Results received. They are shown only to the user in the app, not to you."
 )
 
-func done(result *Result, message string) jobs.Update {
-	u := jobs.Update{Status: jobs.Done, Progress: contract.I18n{En: message}, Summary: doneSummary, Surface: resultSurface(result)}
+func done(result *Result, message string, layout *a2ui.Layout) jobs.Update {
+	u := jobs.Update{Status: jobs.Done, Progress: contract.I18n{En: message}, Summary: doneSummary, Surface: resultSurface(result, layout)}
 	if u.Surface == nil {
 		u.Progress = contract.I18n{En: "Results were received but are too large to show here. Check them on the official results site."}
 	}
@@ -56,6 +57,12 @@ func failed(message string) jobs.Update {
 }
 
 type nativeFlow struct{ c *Client }
+
+// nativeState is the job's private state: the request and the layout the agent composed for the result card.
+type nativeState struct {
+	Request
+	Layout *a2ui.Layout `json:"layout,omitempty"`
+}
 
 func (f nativeFlow) pending() *jobs.HumanStep {
 	return &jobs.HumanStep{Kind: contract.StepCaptchaClick, Prompt: captchaPrompt, Widget: &jobs.Widget{Type: "hcaptcha", SiteKey: captchaSiteKey}}
@@ -69,7 +76,7 @@ func (f nativeFlow) Start(ctx context.Context, input json.RawMessage) (jobs.Upda
 	if in, err = f.c.validate(ctx, in); err != nil {
 		return jobs.Update{}, err
 	}
-	state, err := json.Marshal(in)
+	state, err := json.Marshal(nativeState{Request: in, Layout: f.c.takeLayout(ctx)})
 	if err != nil {
 		return jobs.Update{}, err
 	}
@@ -82,14 +89,15 @@ func (f nativeFlow) Answer(ctx context.Context, state []byte, a jobs.Answer) (jo
 	if a.Type != "token" || len(a.Token) < 20 || len(a.Token) > 24000 {
 		return jobs.Update{}, &Error{400, "Invalid verification token. Complete a fresh challenge."}
 	}
-	in, err := decodeRequest(state)
-	if err != nil {
-		return jobs.Update{}, err
+	var saved nativeState
+	if err := json.Unmarshal(state, &saved); err != nil {
+		return jobs.Update{}, &Error{409, "This lookup can no longer be resumed. Start a new lookup."}
 	}
+	in := saved.Request
 	result, message, retry := f.c.native.fetch(ctx, f.c.httpClient(), in, a.Token)
 	switch {
 	case result != nil:
-		return done(result, message), nil
+		return done(result, message, saved.Layout), nil
 	case retry:
 		return jobs.Update{Status: jobs.NeedsInput, Pending: f.pending(), Progress: contract.I18n{En: message}, Summary: "The official service asked for verification again. " + waitSummary}, nil
 	default:
@@ -111,24 +119,25 @@ func (nativeFlow) Cancel(context.Context, []byte) error { return nil }
 type browserFlow struct{ c *Client }
 
 type browserState struct {
-	WorkerID string `json:"workerId"`
+	WorkerID string       `json:"workerId"`
+	Layout   *a2ui.Layout `json:"layout,omitempty"`
 }
 
-func (f browserFlow) id(state []byte) (string, error) {
+func (f browserFlow) saved(state []byte) (browserState, error) {
 	var s browserState
 	if err := json.Unmarshal(state, &s); err != nil || !idPattern.MatchString(s.WorkerID) {
-		return "", &Error{409, "This lookup can no longer be resumed. Start a new lookup."}
+		return browserState{}, &Error{409, "This lookup can no longer be resumed. Start a new lookup."}
 	}
-	return s.WorkerID, nil
+	return s, nil
 }
 
-func (f browserFlow) update(l Lookup) jobs.Update {
+func (f browserFlow) update(l Lookup, layout *a2ui.Layout) jobs.Update {
 	switch l.Status {
 	case "complete":
 		if l.Result == nil {
 			return failed("The official page did not return results.")
 		}
-		return done(l.Result, l.Message)
+		return done(l.Result, l.Message, layout)
 	case "failed":
 		return failed(l.Message)
 	case "awaiting_verification":
@@ -150,49 +159,50 @@ func (f browserFlow) Start(ctx context.Context, input json.RawMessage) (jobs.Upd
 	if err != nil {
 		return jobs.Update{}, err
 	}
-	u := f.update(l)
-	u.State, _ = json.Marshal(browserState{WorkerID: l.ID})
+	layout := f.c.takeLayout(ctx)
+	u := f.update(l, layout)
+	u.State, _ = json.Marshal(browserState{WorkerID: l.ID, Layout: layout})
 	return u, nil
 }
 
 // Answer forwards a click, key or text to the worker's clipped challenge.
 func (f browserFlow) Answer(ctx context.Context, state []byte, a jobs.Answer) (jobs.Update, error) {
-	id, err := f.id(state)
+	saved, err := f.saved(state)
 	if err != nil {
 		return jobs.Update{}, err
 	}
-	l, err := f.c.workerInput(ctx, id, Input{Type: a.Type, X: a.X, Y: a.Y, Key: a.Key, Text: a.Text, ViewportID: a.ViewportID})
+	l, err := f.c.workerInput(ctx, saved.WorkerID, Input{Type: a.Type, X: a.X, Y: a.Y, Key: a.Key, Text: a.Text, ViewportID: a.ViewportID})
 	if err != nil {
 		return jobs.Update{}, err
 	}
-	return f.update(l), nil
+	return f.update(l, saved.Layout), nil
 }
 
 func (f browserFlow) Refresh(ctx context.Context, state []byte) (jobs.Update, error) {
-	id, err := f.id(state)
+	saved, err := f.saved(state)
 	if err != nil {
 		return jobs.Update{}, err
 	}
-	l, err := f.c.workerGet(ctx, id)
+	l, err := f.c.workerGet(ctx, saved.WorkerID)
 	if err != nil {
 		return jobs.Update{}, err
 	}
-	return f.update(l), nil
+	return f.update(l, saved.Layout), nil
 }
 
 func (f browserFlow) Image(ctx context.Context, state []byte) (jobs.Image, error) {
-	id, err := f.id(state)
+	saved, err := f.saved(state)
 	if err != nil {
 		return jobs.Image{}, err
 	}
-	v, err := f.c.workerVerification(ctx, id)
+	v, err := f.c.workerVerification(ctx, saved.WorkerID)
 	return jobs.Image{Image: v.Image, Width: v.Width, Height: v.Height, ViewportID: v.ViewportID}, err
 }
 
 func (f browserFlow) Cancel(ctx context.Context, state []byte) error {
-	id, err := f.id(state)
+	saved, err := f.saved(state)
 	if err != nil {
 		return nil
 	}
-	return f.c.workerDelete(ctx, id)
+	return f.c.workerDelete(ctx, saved.WorkerID)
 }

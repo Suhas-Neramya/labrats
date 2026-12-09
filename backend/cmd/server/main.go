@@ -80,6 +80,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	mux := http.NewServeMux()
 	store.Register(mux)
 	client.SetMasker(store.Masker())
+	layouts := newLayoutStore()
+	worker.Layouts = layouts
 	mcpSvc.Registry.SetMasker(store.Masker())
 	registerSensitiveValues(mux, store.Masker())
 	if worker.Options == nil {
@@ -221,6 +223,12 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			log.Print("chat provider request failed; check model configuration and credentials")
 			jsonResponse(w, 502, map[string]string{"error": "The AI provider could not respond. Check the server API key, model and quota, then try again."})
 			return
+		}
+		// A layout waits only when this turn opened a form or started a lookup; otherwise it is dropped.
+		if answer.Layout != nil && (len(answer.A2UI) > 0 || answer.LookupID != "") {
+			layouts.Hold(storage.OwnerID(r.Context()), answer.Layout)
+		} else {
+			layouts.Hold(storage.OwnerID(r.Context()), nil)
 		}
 		response := map[string]any{"message": answer.Message, "mode": client.Mode()}
 		if answer.LookupID != "" {

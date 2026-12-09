@@ -3,7 +3,7 @@
   // surface that the policy layer already accepted; it holds no state of its own.
   import Dropdown from '../atoms/Dropdown.svelte';
   import ProtectedField from './ProtectedField.svelte';
-  import type { A2UIComponent, A2UISurface } from '../../lib/a2ui/parser.ts';
+  import type { A2UIComponent, A2UISurface, A2UITemplate } from '../../lib/a2ui/parser.ts';
   import { translate, type AppLanguage } from '../../lib/i18n';
   let {
     surface,
@@ -32,17 +32,40 @@
   const key = (component: A2UIComponent) => component.value!['@path'].slice(1);
   const plain = (component?: A2UIComponent) => typeof component?.text === 'string' ? component.text : '';
   const heading = (text: string) => text.startsWith('### ') ? text.slice(4) : null;
+  type Scope = Record<string, string> | undefined;
+  const text = (component: A2UIComponent, scope: Scope): string => {
+    const value = component.text;
+    if (typeof value === 'string') return value;
+    const path = value?.['@path'] ?? '';
+    if (!path.startsWith('/')) return scope?.[path] ?? '';
+    const field = path.startsWith('/result/') ? path.slice(8) : '';
+    return surface.data && Object.hasOwn(surface.data, field) && field !== 'subjects' ? String((surface.data as Record<string, unknown>)[field]) : '';
+  };
+  const items = (component: A2UIComponent) => (component.children as A2UITemplate | undefined)?.path === '/result/subjects' ? surface.data?.subjects ?? [] : [];
+  const kids = (component: A2UIComponent) => Array.isArray(component.children) ? component.children : [];
   const indexLength = $derived(String((values.exam as string[])?.[0]) === 'ol' ? 8 : 7);
 </script>
 
-{#snippet render(id: string)}
+{#snippet render(id: string, scope: Scope = undefined)}
   {@const component = surface.components.get(id)!}
   {#if component.component === 'Column'}
-    <div class="a2ui-column">{#each component.children ?? [] as child}<div class="a2ui-item">{@render render(child)}</div>{/each}</div>
+    <div class="a2ui-column" data-align={component.align}>{#each kids(component) as child}<div class="a2ui-item">{@render render(child, scope)}</div>{/each}</div>
   {:else if component.component === 'Row'}
-    <div class="a2ui-row">{#each component.children ?? [] as child}<div class="a2ui-result-cell">{@render render(child)}</div>{/each}</div>
+    <div class="a2ui-row" data-justify={component.justify}>{#each kids(component) as child}<div class="a2ui-result-cell">{@render render(child, scope)}</div>{/each}</div>
+  {:else if component.component === 'Card'}
+    <div class="a2ui-panel">{@render render(component.child!, scope)}</div>
+  {:else if component.component === 'Divider'}
+    <hr class="a2ui-divider" data-axis={component.axis} />
+  {:else if component.component === 'List'}
+    {@const template = Array.isArray(component.children) ? null : component.children as A2UITemplate}
+    <ul class="a2ui-list" data-direction={component.direction}>
+      {#if Array.isArray(component.children)}{#each component.children as child}<li>{@render render(child, scope)}</li>{/each}
+      {:else if template}{#each items(component) as item}<li>{@render render(template.componentId, item)}</li>{/each}{/if}
+    </ul>
   {:else if component.component === 'Text'}
-    {#if heading(plain(component)) !== null}<h3 class="a2ui-title">{t(heading(plain(component))!)}</h3>{:else if component.variant === 'caption'}<p class="a2ui-label">{t(plain(component))}</p>{:else}<p class="a2ui-text">{t(plain(component))}</p>{/if}
+    {@const shown = text(component, scope)}
+    {@const bound = typeof component.text === 'object'}
+    {#if bound && !shown}{:else if !bound && heading(shown) !== null}<h3 class="a2ui-title">{t(heading(shown)!)}</h3>{:else if component.variant === 'caption'}<p class="a2ui-label">{bound ? shown : t(shown)}</p>{:else}<p class="a2ui-text">{bound ? shown : t(shown)}</p>{/if}
   {:else if component.component === 'ChoicePicker'}
     <label class="a2ui-control">{t(component.label ?? '')}<Dropdown value={(values[key(component)] as string[])[0]} label={t(component.label ?? '')} placeholder={t('Choose an option')} {disabled} {invalid} {describedby} options={(component.options ?? []).map(option => ({ value: option.value, label: t(option.label) }))} onchange={(value) => onchange(component.value!['@path'], [value])} /></label>
   {:else if component.component === 'TextField' && component.variant === 'obscured'}
