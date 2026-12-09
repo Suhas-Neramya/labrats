@@ -11,7 +11,6 @@ import (
 )
 
 // DefaultLayer2Model is the small, fast Gemini model used for layer 2.
-// MASKING_LAYER2_MODEL overrides it.
 const DefaultLayer2Model = "gemini-3.5-flash-lite"
 
 // Layer2ModelFromEnv returns the configured layer 2 model name, or the default.
@@ -29,9 +28,6 @@ type geminiModel struct {
 
 // NewGeminiModel makes the layer 2 Model over the Gemini API.
 func NewGeminiModel(ctx context.Context, apiKey, model string) (Model, error) {
-	if strings.TrimSpace(model) == "" {
-		model = DefaultLayer2Model
-	}
 	if apiKey == "" {
 		return nil, errors.New("masking layer 2 needs a Gemini API key")
 	}
@@ -52,7 +48,6 @@ func (g *geminiModel) GenerateJSON(ctx context.Context, instruction, text string
 		Temperature:       &temp,
 	})
 	if err != nil {
-		// Log the model and status only: never the message text or the key.
 		var apiErr genai.APIError
 		if errors.As(err, &apiErr) {
 			log.Printf("masking layer 2 request failed: model=%s status=%d", g.name, apiErr.Code)

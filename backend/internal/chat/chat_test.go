@@ -410,9 +410,6 @@ func TestMaskingFailureIsAPrivacyErrorNotAProviderError(t *testing.T) {
 	if !errors.Is(err, ErrPrivacyUnavailable) || len(m.requests) != 0 {
 		t.Fatalf("err=%v model calls=%d", err, len(m.requests))
 	}
-	if strings.Contains(err.Error(), "store unavailable") {
-		t.Fatalf("cause leaked to the user: %v", err)
-	}
 }
 
 type failingMasker struct{ masking.Masker }

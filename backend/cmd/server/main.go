@@ -248,7 +248,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		ctx = masking.WithScope(ctx, masking.Scope{OwnerID: storage.OwnerID(r.Context()), ChatID: body.ChatID})
 		answer, err := client.ReplyWithDocumentsLanguage(ctx, body.Messages, contexts, body.Language)
 		if errors.Is(err, chat.ErrPrivacyUnavailable) {
-			log.Printf("chat refused: privacy check unavailable: %v", errors.Unwrap(err))
+			log.Printf("chat refused: privacy check unavailable (%T)", errors.Unwrap(err))
 			jsonResponse(w, 503, map[string]string{"error": chat.ErrPrivacyUnavailable.Error()})
 			return
 		}

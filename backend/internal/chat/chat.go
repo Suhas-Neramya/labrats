@@ -189,7 +189,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if c.masker != nil {
 		var err error
 		if docs, err = c.maskDocuments(ctx, docs); err != nil {
-			return Response{}, privacyUnavailable(err)
+			return Response{}, privacyError{err}
 		}
 	}
 	total := 0
@@ -202,7 +202,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if c.masker != nil {
 		var err error
 		if messages, err = c.maskUserMessages(ctx, messages); err != nil {
-			return Response{}, privacyUnavailable(err)
+			return Response{}, privacyError{err}
 		}
 	}
 	if c.agent == nil {
@@ -320,8 +320,6 @@ type privacyError struct{ cause error }
 func (e privacyError) Error() string   { return ErrPrivacyUnavailable.Error() }
 func (e privacyError) Is(t error) bool { return t == ErrPrivacyUnavailable }
 func (e privacyError) Unwrap() error   { return e.cause }
-
-func privacyUnavailable(cause error) error { return privacyError{cause} }
 
 // maskDocuments masks again so documents stored before upload masking existed never reach the model raw.
 func (c *Client) maskDocuments(ctx context.Context, docs []DocumentContext) ([]DocumentContext, error) {
