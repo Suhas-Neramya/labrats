@@ -6,7 +6,7 @@ Owner: Akindu
 
 **Blocked by:** 05
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] An uploaded document containing an NIC reaches the fake model masked
 - [ ] Stored document text holds no raw values
