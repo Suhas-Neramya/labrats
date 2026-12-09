@@ -34,6 +34,12 @@ exists gcloud storage buckets describe "gs://$BUCKET" ||
     --uniform-bucket-level-access --public-access-prevention
 run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member "serviceAccount:$RUN_SA" --role roles/storage.objectUser
 
+# Weights for the local PII models (make pii-models, then make pii-models-upload). Read-only for the service account.
+exists gcloud storage buckets describe "gs://$MODELS_BUCKET" ||
+  run gcloud storage buckets create "gs://$MODELS_BUCKET" --project "$GCP_PROJECT" --location "$REGION" \
+    --uniform-bucket-level-access --public-access-prevention
+run gcloud storage buckets add-iam-policy-binding "gs://$MODELS_BUCKET" --member "serviceAccount:$RUN_SA" --role roles/storage.objectViewer
+
 exists gcloud sql instances describe "$SQL_INSTANCE" --project "$GCP_PROJECT" ||
   run gcloud sql instances create "$SQL_INSTANCE" --project "$GCP_PROJECT" --region "$REGION" \
     --database-version=POSTGRES_17 --edition=ENTERPRISE --tier=db-f1-micro --storage-auto-increase --backup

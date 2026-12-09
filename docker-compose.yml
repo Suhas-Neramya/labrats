@@ -6,8 +6,11 @@ services:
       ADDR: 0.0.0.0:8080
       DATA_DIR: /app/.govai-data
       DATABASE_URL: postgres://govai:${POSTGRES_PASSWORD:-govai}@postgres:5432/govai?sslmode=disable
+      PII_SIDECAR_URL: http://pii:8090
     depends_on:
       postgres:
+        condition: service_healthy
+      pii:
         condition: service_healthy
     # The bind-mounted vault.key inherits 0644 from the host; storage requires 0600.
     entrypoint: ["sh", "-c", "chmod 600 /app/.govai-data/vault.key 2>/dev/null; exec ./server"]
@@ -15,6 +18,18 @@ services:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:
       - ./backend/.govai-data:/app/.govai-data
+
+  # Local PII models (masking layer 2). Internal only: no published port. Needs ./models from `make pii-models`.
+  pii:
+    build: pii-sidecar
+    volumes:
+      - ./models:/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8090/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      start_period: 90s
+      retries: 5
 
   postgres:
     image: postgres:17.6-alpine

@@ -192,12 +192,12 @@ type Value struct{ Kind PIIKind; Text string; OwnerID, ChatID string }
 ```
 
 - **Detection, layer 1**: Go rules for NIC (old 9 digits + V/X and new 12 digits, with date-of-birth and day-of-year checks), phone (Sri Lankan formats), passport, exam index (with context), vehicle number, TIN and bank account (with context). It also links an NIC in its old and new forms to one placeholder.
-- **Detection, layer 2**: an isolated, stateless Gemini Flash-Lite call that first classifies (does this contain sensitive data?) and then extracts names, addresses, dates of birth and anything layer 1 missed. Accepted trade-off: that call sees the raw text, but it keeps no history, and the main agent's context never holds the value.
+- **Detection, layer 2**: local models, run in an internal-only sidecar container. A binary gate (our fine-tuned XLM-R, int8 ONNX; score at or above 0.05 means "may hold personal data", tuned for at least 99% recall) decides per text whether to run the extractor (`Ramosh99/mixcode_pii_detector_v3`, XLM-R, fp32 ONNX), which finds names, addresses, dates and other personal values. The models see the raw text, and nothing outside the deployment does: no text goes to an LLM for detection. Layer 1 runs on every message regardless of the gate. The two sets of spans are unioned, and layer 1's type wins for IDs (the extractor often mislabels them). Year labels such as `2025(2026)` and existing placeholders are never masked. Long texts (documents) are split into overlapping token windows.
 - **Placeholders**: `⟦pii:<kind>:<random 128-bit id>⟧`. They are random, not hashes, so they can't be reversed. The same value in the same chat reuses its placeholder. Mappings are stored encrypted (AES-GCM, like the vault), scoped to the owner and chat.
 - **Capability handles**: placeholders and vault handles are unguessable. GOVAIMCP can unmask from the handle alone, so the MCP transport doesn't need to carry who the user is. The HTTP endpoints that show values to a user still check the owner.
 - **Where masking applies**: every user message before the runner, every document's extracted text before it enters the context, and saved chats (only placeholders are stored).
 - **Rehydration**: the GOVAIMCP dispatcher calls `UnmaskArgs` before every connector handler. `show_sensitive_value` returns an A2UI surface with a protected binding; the frontend fetches the value from the backend for the owner, so it never passes through the model.
-- **Failing closed**: if either detection layer fails, the message is refused with a retry prompt. Nothing unmasked is ever sent.
+- **Failing closed**: if either detection layer fails (models not loaded, not ready, timed out, or an answer the backend cannot read), the message is refused with "Privacy check is unavailable" and a retry prompt. Nothing unmasked is ever sent. Only an explicit `PII_MODELS=off` (local development) runs layer 1 alone.
 
 ### Contract 4: A2UI forms
 
