@@ -207,7 +207,7 @@ func TestNativeCaptchaJobFlow(t *testing.T) {
 	}
 	dir := t.TempDir()
 	dbURL := storagetest.DatabaseURL(t)
-	handler, manager := testRoutesDB(t, client, nativeWorker(t, fixtureResult), dir, dbURL)
+	handler, manager := testRoutesDB(t, client, nativeWorker(t, fixtureResult), dir, dbURL, nil)
 	call := caller(handler)
 	started := call("POST", "/api/jobs", `{"serviceId":"exams","input":{"exam":"al","year":"2025","indexNumber":"1234567"}}`)
 	job := decodeJob(t, started)
@@ -341,17 +341,23 @@ func TestLookupWorkerUnavailableIsActionable(t *testing.T) {
 
 func serve(client *chat.Client, worker *lookups.Client, store *storage.Store) http.Handler {
 	manager := jobs.NewManager(store)
-	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager}))
+	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager, BrowserWorkerURL: "http://127.0.0.1:1"}))
 	return routes(client, worker, mcpSvc, store, manager)
 }
 
 // Existing route cases share a browser session; ownership tests use separate cookie jars.
 func testRoutes(t *testing.T, client *chat.Client, worker *lookups.Client, dir string) (http.Handler, *jobs.Manager) {
 	t.Helper()
-	return testRoutesDB(t, client, worker, dir, storagetest.DatabaseURL(t))
+	return testRoutesWith(t, client, worker, dir, nil)
 }
 
-func testRoutesDB(t *testing.T, client *chat.Client, worker *lookups.Client, dir, dbURL string) (http.Handler, *jobs.Manager) {
+// testRoutesWith serves the routes over the given registry; nil means the default connectors.
+func testRoutesWith(t *testing.T, client *chat.Client, worker *lookups.Client, dir string, registry *connectors.Registry) (http.Handler, *jobs.Manager) {
+	t.Helper()
+	return testRoutesDB(t, client, worker, dir, storagetest.DatabaseURL(t), registry)
+}
+
+func testRoutesDB(t *testing.T, client *chat.Client, worker *lookups.Client, dir, dbURL string, registry *connectors.Registry) (http.Handler, *jobs.Manager) {
 	t.Helper()
 	store, err := storage.Open(storage.Config{DataDir: dir, DatabaseURL: dbURL})
 	if err != nil {
@@ -359,7 +365,10 @@ func testRoutesDB(t *testing.T, client *chat.Client, worker *lookups.Client, dir
 	}
 	t.Cleanup(func() { _ = store.Close() })
 	manager := jobs.NewManager(store)
-	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager}))
+	if registry == nil {
+		registry = connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager})
+	}
+	mcpSvc := mcpserver.NewFromRegistry(registry)
 	handler := routes(client, worker, mcpSvc, store, manager)
 	cookies := make(map[string]*http.Cookie)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -19,12 +19,14 @@ const statuses: Record<Job['status'], LookupStatus> = { running: 'loading', need
 /** Shows an exam lookup job as the lookup card expects it. Messages stay English keys for t(). */
 export function toLookup(job: Job): Lookup {
   const widget = job.pending?.widget;
+  const kind = job.pending?.kind;
   return {
     id: job.id,
     status: statuses[job.status] ?? 'failed',
     message: job.progress.at(-1)?.en ?? '',
     a2ui: job.surface,
     verification: widget?.type === 'hcaptcha' ? { type: 'hcaptcha', siteKey: widget.siteKey } : undefined,
+    step: job.pending && (kind === 'otp' || kind === 'confirm') ? { kind, prompt: job.pending.prompt.en } : undefined,
   };
 }
 

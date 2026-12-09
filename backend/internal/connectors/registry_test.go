@@ -8,7 +8,11 @@ import (
 	"strings"
 	"testing"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/jobs"
+	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/masking"
 )
 
 type fakeConnector struct {
@@ -182,5 +186,103 @@ func TestCatalogRoutes(t *testing.T) {
 	mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/services?category=nope", nil))
 	if w.Code != 400 {
 		t.Fatalf("bad category status %d", w.Code)
+	}
+}
+
+type stubMasker struct{ masking.Masker }
+
+func (stubMasker) UnmaskArgs(_ context.Context, args map[string]any) (map[string]any, error) {
+	out := map[string]any{}
+	for k, v := range args {
+		s, _ := v.(string)
+		if strings.Contains(s, "⟦pii:bad:") {
+			return nil, masking.ErrUnknownHandle
+		}
+		out[k] = strings.ReplaceAll(s, "⟦pii:nic:1⟧", "912345678V")
+	}
+	return out, nil
+}
+
+func (stubMasker) Unmask(_ context.Context, handle string) (masking.Value, error) {
+	if handle == "⟦pii:nic:"+strings.Repeat("a", 32)+"⟧" {
+		return masking.Value{Kind: masking.PIIKind("nic"), Text: "912345678V"}, nil
+	}
+	return masking.Value{}, masking.ErrUnknownHandle
+}
+
+func TestCallUnmasksBeforeTheHandlerRuns(t *testing.T) {
+	var got []string
+	spy := contract.NewTool("drp_check", "Spy.", func(_ context.Context, in struct {
+		Value string `json:"value"`
+	}) (any, error) {
+		got = append(got, in.Value)
+		return nil, nil
+	})
+	r := MustNew(fake("drp", spy))
+	r.SetMasker(stubMasker{})
+	if _, err := r.Call(t.Context(), "drp_check", map[string]any{"value": "⟦pii:nic:1⟧"}); err != nil || len(got) != 1 || got[0] != "912345678V" {
+		t.Fatalf("handler got %v, err %v", got, err)
+	}
+	if _, err := r.Call(t.Context(), "drp_check", map[string]any{"value": "⟦pii:bad:1⟧"}); err == nil || len(got) != 1 {
+		t.Fatalf("an unresolved placeholder must stop the call: handler calls %v, err %v", got, err)
+	}
+}
+
+func TestShowSensitiveValueReturnsASurfaceWithoutTheValue(t *testing.T) {
+	r := MustNew()
+	r.SetMasker(stubMasker{})
+	var show contract.Tool
+	for _, tool := range r.CoreTools() {
+		if tool.Name == "show_sensitive_value" {
+			show = tool
+		}
+	}
+	handle := "⟦pii:nic:" + strings.Repeat("a", 32) + "⟧"
+	res, err := show.Handler(t.Context(), map[string]any{"handle": handle, "label": "Your NIC"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(res.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), "912345678") || !strings.Contains(string(encoded), handle) || !strings.Contains(string(encoded), `"createSurface"`) {
+		t.Fatalf("result: %s", encoded)
+	}
+	if _, err := show.Handler(t.Context(), map[string]any{"handle": "⟦pii:nic:" + strings.Repeat("b", 32) + "⟧"}); err == nil {
+		t.Fatal("unknown handle accepted")
+	}
+}
+
+func coreTool(t *testing.T, r *Registry, name string) contract.Tool {
+	t.Helper()
+	for _, tool := range r.CoreTools() {
+		if tool.Name == name {
+			return tool
+		}
+	}
+	t.Fatalf("no core tool %s", name)
+	return contract.Tool{}
+}
+
+// The DoENETS lookup form is generated from the tool's schema, keeps the index
+// number out of the agent's reach, and only allowlisted tools get a form.
+func TestGetServiceFormBuildsTheLookupFormFromTheToolSchema(t *testing.T) {
+	r := MustNew(All(Deps{Lookups: lookups.NewNativeClient(), Jobs: jobs.NewManager(nil)})...)
+	form := coreTool(t, r, "get_service_form")
+	result, err := form.Handler(context.Background(), map[string]any{"tool": "doenets_start_exam_lookup", "exam": "al", "year": "2025"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface := a2ui.OutcomeOf(result.Data).A2UI
+	raw, _ := json.Marshal(surface)
+	if len(surface) != 1 || a2ui.Validate(surface) != nil || !strings.Contains(string(raw), "submit:doenets_start_exam_lookup") || !strings.Contains(string(raw), "@checks") {
+		t.Fatalf("form: %s", raw)
+	}
+	if _, err := form.Handler(context.Background(), map[string]any{"tool": "doenets_get_exam_lookup"}); err == nil {
+		t.Fatal("a tool outside the allowlist has no form")
+	}
+	if _, ok := r.Tool("doenets_start_exam_lookup"); !ok {
+		t.Fatal("the lookup tool is allowlisted")
 	}
 }

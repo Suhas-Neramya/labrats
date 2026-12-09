@@ -4,13 +4,16 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/storage"
 	"gov-ai/backend/internal/storage/storagetest"
 )
@@ -123,4 +126,77 @@ func textUpload(t *testing.T, name, mime string, data []byte) (*bytes.Buffer, st
 
 func textHeader(name, mime string) textproto.MIMEHeader {
 	return textproto.MIMEHeader{"Content-Disposition": {`form-data; name="file"; filename="` + name + `"`}, "Content-Type": {mime}}
+}
+
+type failingMasker struct{ masking.Masker }
+
+func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error) {
+	return "", errors.New("masker down")
+}
+
+func uploadText(t *testing.T, app http.Handler, text string) *httptest.ResponseRecorder {
+	t.Helper()
+	body, contentType := textUpload(t, "0771234567.txt", "text/plain", []byte(text))
+	req := httptest.NewRequest("POST", "/api/documents", body)
+	req.Header.Set("Content-Type", contentType)
+	w := httptest.NewRecorder()
+	app.ServeHTTP(w, req)
+	return w
+}
+
+func TestUploadedTextIsStoredMasked(t *testing.T) {
+	store, err := storage.Open(filepath.Join(t.TempDir(), "data"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	mux := http.NewServeMux()
+	Register(mux, store, nil)
+	w := uploadText(t, store.SessionMiddleware(mux), "Holder NIC 912345678V, phone 0771234567")
+	if w.Code != 201 {
+		t.Fatalf("status=%d body=%s", w.Code, w.Body)
+	}
+	var d storage.Document
+	if err := json.Unmarshal(w.Body.Bytes(), &d); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(w.Body.String(), "912345678") || strings.Contains(w.Body.String(), "0771234567") || !strings.Contains(d.Text, "⟦pii:nic:") {
+		t.Fatalf("response text not masked: %s", w.Body)
+	}
+	list := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/api/documents", nil)
+	for _, c := range w.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	store.SessionMiddleware(mux).ServeHTTP(list, req)
+	if strings.Contains(list.Body.String(), "0771234567.txt") {
+		t.Fatalf("filename not masked: %s", list.Body)
+	}
+	if !strings.Contains(list.Body.String(), "⟦pii:nic:") || strings.Contains(list.Body.String(), "912345678") || strings.Contains(list.Body.String(), "0771234567") {
+		t.Fatalf("listed text holds raw values: %s", list.Body)
+	}
+}
+
+func TestUploadFailsClosedWhenMaskingFails(t *testing.T) {
+	store, err := storage.Open(filepath.Join(t.TempDir(), "data"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	mux := http.NewServeMux()
+	register(mux, store, nil, failingMasker{})
+	app := store.SessionMiddleware(mux)
+	w := uploadText(t, app, "NIC 912345678V")
+	if w.Code != 503 || strings.Contains(w.Body.String(), "912345678") {
+		t.Fatalf("status=%d body=%s", w.Code, w.Body)
+	}
+	list := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/api/documents", nil)
+	for _, c := range w.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	app.ServeHTTP(list, req)
+	if strings.TrimSpace(list.Body.String()) != "[]" && strings.TrimSpace(list.Body.String()) != "null" {
+		t.Fatalf("document stored despite masking failure: %s", list.Body)
+	}
 }

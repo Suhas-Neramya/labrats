@@ -1,0 +1,39 @@
+<!doctype html><html><body>
+<!-- Local mimic of the eBMD portal's labels and flow. Not recorded from the live site. -->
+<div id="step1">
+  <label for="n">Name</label><input id="n">
+  <label for="p">Mobile Number</label><input id="p">
+  <label for="nic">NIC</label><input id="nic">
+  <button id="send">Send PIN</button>
+  <div id="pinbox" hidden>
+    <label for="pin">PIN</label><input id="pin">
+    <button id="verify">Verify</button>
+    <p id="bad" hidden>Invalid PIN</p>
+  </div>
+</div>
+<div id="step2" hidden>
+  <label for="ct">Certificate Type</label><select id="ct"><option value="">Select</option><option>Birth</option><option>Marriage</option><option>Death</option></select>
+  <label for="dt">Delivery Type</label><select id="dt"><option value="">Select</option><option>Collect</option><option>Speed Post</option></select>
+  <label for="rd">Registered District</label><select id="rd"><option value="">Select</option><option>Fixture District A</option><option>Fixture District B</option></select>
+  <label for="ds">Registered DS Division</label><select id="ds"><option value="">Select</option><option>Fixture DS</option></select>
+  <label for="d">Date</label><input id="d">
+  <label for="c">Name of Child</label><input id="c">
+  <label for="g">Gender</label><select id="g"><option value="">Select</option><option>Male</option><option>Female</option></select>
+  <label for="cd">Collection District</label><select id="cd"><option value="">Select</option><option>Fixture District A</option></select>
+  <label for="cds">Collection DS Division</label><select id="cds"><option value="">Select</option><option>Fixture DS</option></select>
+  <button id="next">Next</button>
+</div>
+<section id="sum" role="region" aria-label="Confirmation summary" hidden></section>
+<button id="confirm" hidden>Confirm</button>
+<p id="done" hidden></p>
+<script>
+
+const $ = id => document.getElementById(id);
+$('send').onclick = () => { fetch('/pin-sent', { method: 'POST' }); $('pinbox').hidden = false; };
+$('verify').onclick = () => { $('bad').hidden = true; if ($('pin').value === '123456') { $('step1').hidden = true; $('step2').hidden = false; } else setTimeout(() => { $('bad').hidden = false; }, 200); };
+$('next').onclick = () => {
+  $('step2').hidden = true; $('sum').hidden = false; $('confirm').hidden = false;
+  $('sum').innerHTML = '<div>Certificate: ' + $('ct').value + '</div><div>District: ' + $('rd').value + '</div><div>Delivery: ' + $('dt').value + '</div>';
+};
+$('confirm').onclick = () => { fetch('/confirmed', { method: 'POST' }); $('done').hidden = false; $('done').textContent = 'Request ID: FIX-0001'; };
+</script></body></html>

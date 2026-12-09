@@ -14,7 +14,7 @@ const MAX_MESSAGES = 20;
 const MAX_BYTES = 131072;
 // JSON, not structuredClone: the saved surface is a Svelte $state proxy in the browser, which structuredClone refuses.
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
-const modelKey = /^\/[a-z][a-z0-9_]{0,40}$/;
+const modelKey = /^\/[A-Za-z][A-Za-z0-9_]{0,40}$/;
 const onlyKeys = (value: Record<string, unknown>, required: string[], optional: string[] = []) =>
   required.every(key => key in value) && Object.keys(value).every(key => required.includes(key) || optional.includes(key));
 
@@ -38,6 +38,8 @@ export function foldUpdates(snapshot: A2UIMessage[], updates: unknown): UpdateOu
     const current = parseA2UI(snapshot);
     if (!current || !Array.isArray(updates) || updates.length === 0 || updates.length > MAX_MESSAGES) return null;
     if (new TextEncoder().encode(JSON.stringify(updates)).length > MAX_BYTES) return null;
+    // Result cards are static: only deleting one is allowed.
+    if (current.profile === 'result' && !(updates.length === 1 && record(updates[0]) && 'deleteSurface' in updates[0])) return null;
     const base = (snapshot[0] as any).createSurface;
     const components = new Map<string, any>(base.components.map((item: any) => [item.id, clone(item)]));
     let model: Record<string, unknown> = clone(base.dataModel);

@@ -43,7 +43,7 @@ A2UI v1.0, forms built from tool schemas, protected fields, and the flagship eBM
 ### T23: eBMD certificate copy (flagship)
 
 - Ticket: [eBMD certificate copy (flagship)](../tickets/23-connector-ebmd.md)
-- Branch: `a2ui/23-connector-ebmd`
+- Branch: `a2ui/23-connector-ebmd-v2` (taken over by Suhas's bot, PR #34; the pre-built `a2ui/23-connector-ebmd` was removed)
 - Blocked by: 03, 08, 09, 13
 - May edit: `backend/internal/connectors/ebmd/`, `browser-adapter/sites/ebmd*` + one line in `all.go`
 - Note: Last in the lane: it needs 03, 08, 09 and 13. This is the PoC demo, so test it once against the live site by hand. Locked (Suhas, 2026-12-09): the job ends at "submitted, awaiting officer approval; payment link comes by SMS" and links the official payment page as guidance, with no in-job `payment_handoff`. This ticket also passes owner and chat scope from the chat runner into in-process tool calls, because agent-started jobs currently have no owner.
