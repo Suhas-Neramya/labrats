@@ -6,7 +6,7 @@ Owner: Akindu
 
 **Blocked by:** 05
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] Chat-seam test with a scripted classifier: a name and address reach the main model only as placeholders
 - [ ] The classifier call carries no chat history
