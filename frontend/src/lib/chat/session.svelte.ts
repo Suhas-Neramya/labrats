@@ -58,6 +58,12 @@ export class ChatSession {
     },
     formChanged: () => this.save(),
     contentShown: () => { void this.scrollToLatest(); },
+    formSubmitted: (note, lookupId) => {
+      this.messages = [...this.messages, { role: 'user', content: 'I submitted the form.' }, { role: 'assistant', content: note }];
+      this.save();
+      if (lookupId) void this.#openLookup(lookupId, this.#epoch, this.messages.length);
+      void this.scrollToLatest();
+    },
   });
 
   get started() { return this.messages.length > 0 || !!this.lookup.current || this.lookup.earlier.length > 0 || this.services.content.length > 0; }
