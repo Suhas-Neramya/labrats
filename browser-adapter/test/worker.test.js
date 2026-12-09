@@ -1,112 +1,136 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer as createFixtureServer } from 'node:http';
-import { chromium } from 'playwright';
-import { createHttpServer, createManager, mapScreenshotPoint, parseResult, parseOfficialResponse } from '../server.js';
+import { createHttpServer } from '../server.js';
+import { createWorker, desktopUserAgent } from '../worker.js';
+import { createStubSite, boomSite } from './stub-site.js';
 
+const userAgents = [];
+const page = `<!doctype html><body>
+  <input id="name"><input id="code"><div id="cap" style="width:200px;height:60px;background:#ccc">captcha</div><input id="cap-answer">
+  <button id="go" onclick="document.getElementById('out').textContent=['name','code','cap-answer'].map(i=>document.getElementById(i).value).join(':')">Go</button>
+  <p id="out"></p></body>`;
 const fixture = createFixtureServer((req, res) => {
+  userAgents.push(req.headers['user-agent']);
   res.writeHead(200, { 'content-type': 'text/html' });
-  res.end(`<!doctype html><html><body>
-    <select><option value="default">Exam</option><option value="al">A/L</option><option value="ol">O/L</option><option value="sc">Scholarship</option></select>
-    <select disabled><option value="default">Year</option></select>
-    <select disabled><option value="index">Index</option></select>
-    <input name="examIndexNo" placeholder="Enter Your AL index"><textarea name="h-captcha-response"></textarea>
-    <iframe title="Widget containing checkbox for hCaptcha security challenge" srcdoc="<button id='verify' style='width:280px;height:68px' onclick=\&quot;parent.document.querySelector('textarea').value='human-token'\&quot;>Local fixture CAPTCHA interaction</button>"></iframe>
-    <button class="search-submit-btn" onclick="location.search ? document.body.insertAdjacentHTML('beforeend','<p>No result found</p>') : document.body.insertAdjacentHTML('beforeend', '<section id=\&quot;official-result\&quot;><button class=\&quot;result-close\&quot;>Close</button><table><tr><td>Mathematics</td><td>A</td></tr><tr><td>Science</td><td>B</td></tr></table><p>Name: Sample Candidate</p></section>')">Submit</button>
-    <script>document.querySelectorAll('select')[0].addEventListener('change',()=>{let y=document.querySelectorAll('select')[1];y.disabled=false;y.innerHTML='<option value=\"2024\">2024</option><option value=\"2025\">2025</option>';});</script>
-  </body></html>`);
+  res.end(page);
 });
+let otherHits = 0;
+const other = createFixtureServer((req, res) => { otherHits++; res.end('other origin'); });
 
-async function waitForState(manager, id, accept) {
+let url, otherUrl;
+test.before(async () => {
+  await Promise.all([fixture, other].map(s => new Promise(r => s.listen(0, '127.0.0.1', r))));
+  url = `http://127.0.0.1:${fixture.address().port}/`;
+  otherUrl = `http://127.0.0.1:${other.address().port}/`;
+});
+test.after(() => { fixture.close(); other.close(); });
+
+async function until(worker, id, accept) {
   const deadline = Date.now() + 12_000;
   while (Date.now() < deadline) {
-    const state = await manager.get(id);
-    if (accept(state.status)) return state;
-    await new Promise(resolve => setTimeout(resolve, 20));
+    const state = await worker.get(id);
+    if (accept(state)) return state;
+    await new Promise(r => setTimeout(r, 20));
   }
-  throw new Error('Fixture workflow timed out');
+  throw new Error('timed out');
 }
 
-let fixtureUrl;
-test.before(async () => {
-  await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
-  fixtureUrl = `http://127.0.0.1:${fixture.address().port}/`;
-});
-test.after(async () => new Promise(resolve => fixture.close(resolve)));
-
-test('maps CAPTCHA image coordinates to the same browser rectangle', () => {
-  assert.deepEqual(mapScreenshotPoint({ x: 20, y: 30, width: 300, height: 80 }, 300, 80, 150, 40), { x: 170, y: 70 });
-  assert.throws(() => mapScreenshotPoint({ x: 20, y: 30, width: 300, height: 80 }, 300, 80, 300, 20), /outside/);
+test('desktop user agent hides the headless marker', () => {
+  assert.equal(desktopUserAgent('141.0.7390.37'), 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36');
 });
 
-test('parses only visible result fields and does not invent grades', () => {
-  const parsed = parseResult('G.C.E. (A/L)\n2024\nName: A Candidate', 'al', '2024');
-  assert.equal(parsed.candidateName, 'A Candidate');
-  assert.deepEqual(parsed.subjects, []);
-  assert.equal(parseResult('Invalid index number', 'ol', '2023'), null);
-});
+test('a second site runs a job through otp, captcha image and confirm without touching the core', async t => {
+  const worker = createWorker({ sites: { stub: createStubSite(url) } });
+  t.after(() => worker.close());
+  const started = await worker.start({ site: 'stub', input: { name: 'Nimal' } });
+  assert.equal(started.status, 'running');
 
-test('prepares form, captures CAPTCHA viewport, forwards human click, and extracts official fixture result', async t => {
-  const manager = createManager({ browserType: chromium, targetUrl: fixtureUrl, detailsApiUrl: null });
-  t.after(() => manager.close());
-  const initial = await manager.start({ exam: 'al', year: '2025', indexNumber: '1234567' });
-  assert.equal(initial.status, 'loading');
-  await waitForState(manager, initial.id, status => status !== 'loading');
-  const image = await manager.verification(initial.id);
+  let state = await until(worker, started.id, s => s.status === 'needs_input');
+  assert.deepEqual(state.pending, { kind: 'otp', prompt: 'Enter the code', image: false });
+  await assert.rejects(worker.answer(started.id, { type: 'text', text: '1' }), /type otp/);
+  await assert.rejects(worker.image(started.id), /not waiting/);
+  await worker.answer(started.id, { type: 'otp', text: '654321' });
+
+  state = await until(worker, started.id, s => s.pending?.kind === 'captcha_image');
+  assert.equal(state.pending.image, true);
+  const image = await worker.image(started.id);
   assert.ok(Buffer.from(image.image, 'base64').length > 100);
-  assert.ok(image.width >= 280 && image.height >= 68);
-  await assert.rejects(manager.input(initial.id, { type: 'key', key: 'Control+W' }), /not an allowed single key/);
-  await assert.rejects(manager.input(initial.id, { type: 'click', x: 140, y: 34, viewportId: 'stale' }), /view changed/);
-  await manager.input(initial.id, { type: 'click', x: 140, y: 34, viewportId: image.viewportId });
-  const click = await waitForState(manager, initial.id, status => status === 'complete' || status === 'failed');
-  assert.equal(click.status, 'complete');
-  const result = click;
-  assert.equal(result.status, 'complete');
-  assert.equal(result.result.year, '2025');
-  assert.deepEqual(result.result.subjects, [{ subject: 'Mathematics', grade: 'A' }, { subject: 'Science', grade: 'B' }]);
-  assert.equal(result.result.candidateName, 'Sample Candidate');
+  assert.deepEqual([image.width, image.height], [200, 60]);
+  await worker.answer(started.id, { type: 'text', text: 'xk7' });
+
+  state = await until(worker, started.id, s => s.pending?.kind === 'confirm');
+  await assert.rejects(worker.answer(started.id, { type: 'confirm' }), /confirm: boolean/);
+  await worker.answer(started.id, { type: 'confirm', confirm: true });
+
+  state = await until(worker, started.id, s => s.status === 'done');
+  assert.equal(state.result.echo, 'Nimal:654321:xk7');
+  assert.equal(state.pending, undefined);
+  assert.ok(userAgents.length > 0 && userAgents.every(ua => /^Mozilla\/5\.0 .*Chrome\/\d+/.test(ua) && !/Headless/.test(ua)), userAgents.join());
 });
 
-test('does not report a generic official page as a result', async t => {
-  const manager = createManager({ browserType: chromium, targetUrl: `${fixtureUrl}?empty`, detailsApiUrl: null });
-  t.after(() => manager.close());
-  const initial = await manager.start({ exam: 'al', year: '2025', indexNumber: '1234567' });
-  await waitForState(manager, initial.id, status => status === 'awaiting_verification');
-  const image = await manager.verification(initial.id);
-  await manager.input(initial.id, { type: 'click', x: 140, y: 34, viewportId: image.viewportId });
-  const status = await waitForState(manager, initial.id, status => status === 'complete' || status === 'failed');
-  assert.equal(status.status, 'failed');
-  assert.equal(status.result, undefined);
+test('declining the confirm step fails the job without submitting', async t => {
+  const worker = createWorker({ sites: { stub: createStubSite(url) } });
+  t.after(() => worker.close());
+  const { id } = await worker.start({ site: 'stub', input: { name: 'Nimal' } });
+  await until(worker, id, s => s.pending?.kind === 'otp');
+  await worker.answer(id, { type: 'otp', text: '1' });
+  await until(worker, id, s => s.pending?.kind === 'captcha_image');
+  await worker.answer(id, { type: 'text', text: 'a' });
+  await until(worker, id, s => s.pending?.kind === 'confirm');
+  await worker.answer(id, { type: 'confirm', confirm: false });
+  const state = await until(worker, id, s => s.status === 'failed');
+  assert.equal(state.message, 'Cancelled by the user.');
 });
 
-test('limits simultaneous browser contexts to four', async t => {
-  const manager = createManager({ browserType: chromium, targetUrl: fixtureUrl, detailsApiUrl: null });
-  t.after(() => manager.close());
-  const attempts = await Promise.allSettled(Array.from({ length: 5 }, (_, i) => manager.start({ exam: 'al', year: '2025', indexNumber: `123456${i}` })));
-  assert.equal(attempts.filter(r => r.status === 'fulfilled').length, 4);
-  const rejected = attempts.find(r => r.status === 'rejected');
-  assert.equal(rejected.reason.status, 429);
-  assert.equal(manager.size, 4);
+test('rejects unknown sites and bad input, and never leaks unsafe error text', async t => {
+  const worker = createWorker({ sites: { stub: createStubSite(url), boom: boomSite } });
+  t.after(() => worker.close());
+  await assert.rejects(worker.start({ site: 'https://example.com' }), { status: 404 });
+  await assert.rejects(worker.start({ site: 'toString' }), { status: 404 });
+  await assert.rejects(worker.start({ site: 'stub', input: {} }), { status: 400 });
+  const { id } = await worker.start({ site: 'boom', input: {} });
+  const state = await until(worker, id, s => s.status === 'failed');
+  assert.doesNotMatch(JSON.stringify(state), /1234567|secret/);
 });
 
-test('HTTP surface rejects invalid requests and unknown capability ids', async t => {
-  const manager = createManager({ browserType: chromium, targetUrl: fixtureUrl, detailsApiUrl: null });
-  const server = createHttpServer(manager);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(async () => { server.close(); await manager.close(); });
+test('the main frame may not leave the site origin', async t => {
+  const wander = { ...createStubSite(url), id: 'wander', async run({ page }) { await page.goto(otherUrl); return { text: await page.content() }; } };
+  const worker = createWorker({ sites: { wander } });
+  t.after(() => worker.close());
+  const { id } = await worker.start({ site: 'wander', input: { name: 'x' } });
+  const state = await until(worker, id, s => s.status !== 'running');
+  assert.equal(state.status, 'failed');
+  assert.equal(otherHits, 0);
+});
+
+test('a finished job frees its browser slot', async t => {
+  const done = { ...createStubSite(url), id: 'quick', async run() { return { ok: true }; } };
+  const worker = createWorker({ sites: { quick: done } });
+  t.after(() => worker.close());
+  for (let i = 0; i < 6; i++) {
+    const { id } = await worker.start({ site: 'quick', input: { name: 'x' } });
+    await until(worker, id, s => s.status === 'done');
+  }
+});
+
+test('/jobs HTTP surface starts, answers and deletes a job', async t => {
+  const worker = createWorker({ sites: { stub: createStubSite(url) } });
+  const server = createHttpServer(worker);
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  t.after(async () => { server.close(); await worker.close(); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  let response = await fetch(`${base}/lookups`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ exam: 'fake', year: '2025', indexNumber: '1234567' }) });
-  assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /exam must/);
-  response = await fetch(`${base}/lookups/not-a-capability`);
-  assert.equal(response.status, 404);
-});
-
-
-test('official response must match candidate and year, and preserves numeric scores', () => {
-  const data = { year: '2025', indexNo: '1234567', name: 'Fixture Candidate', subjectResults: [{ subjectName: 'Physics', subjectResult: 'A' }, { subjectName: 'Common General Test', subjectResult: '057' }] };
-  assert.deepEqual(parseOfficialResponse(data, 'al', '2025', '1234567').subjects, [{ subject: 'Physics', grade: 'A' }, { subject: 'Common General Test', grade: '057' }]);
-  assert.throws(() => parseOfficialResponse(data, 'al', '2024', '1234567'), /does not match/);
-  assert.throws(() => parseOfficialResponse(data, 'al', '2025', '7654321'), /does not match/);
-  assert.throws(() => parseOfficialResponse({ ...data, subjectResults: [] }, 'al', '2025', '1234567'), /recognized result/);
+  const send = (path, method, body) => fetch(`${base}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  assert.equal((await send('/jobs', 'POST', { site: 'nope' })).status, 404);
+  const created = await send('/jobs', 'POST', { site: 'stub', input: { name: 'Nimal' } });
+  assert.equal(created.status, 202);
+  const { id } = await created.json();
+  await until(worker, id, s => s.pending?.kind === 'otp');
+  assert.equal((await send(`/jobs/${id}/step`, 'POST', { type: 'otp', text: '1' })).status, 200);
+  await until(worker, id, s => s.pending?.kind === 'captcha_image');
+  const image = await (await send(`/jobs/${id}/step/image`, 'GET')).json();
+  assert.ok(image.viewportId && image.image);
+  assert.equal((await send(`/jobs/${id}/step`, 'POST', { type: 'text', text: '' })).status, 400);
+  assert.equal((await send(`/jobs/${id}`, 'DELETE')).status, 200);
+  assert.equal((await send(`/jobs/${id}`, 'GET')).status, 404);
 });
