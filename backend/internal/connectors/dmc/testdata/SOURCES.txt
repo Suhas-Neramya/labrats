@@ -1,0 +1,6 @@
+Real DMC RSS (Joomla 3) feeds, fetched once with a plain GET on 2026-12-09.
+warnings_en.xml.gz  https://www.dmc.gov.lk/index.php?option=com_content&view=category&layout=blog&id=16&Itemid=237&format=feed&type=rss&lang=en
+                    The Emergency Warnings feed. It had no items that day, so this is a valid empty channel.
+updates_en.xml.gz   https://www.dmc.gov.lk/index.php?option=com_content&view=category&layout=blog&id=8&Itemid=125&format=feed&type=rss&lang=en
+                    The News & Events feed (9 items, English and Sinhala titles).
+The warnings-with-items case is a small hand-written feed in dmc_test.go in the same Joomla item shape.

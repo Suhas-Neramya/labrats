@@ -1,12 +1,18 @@
 import type { Lookup, Message } from '../api/types.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { parseA2UI } from '../a2ui/parser.ts';
+import { maskForTitle } from './titleMask.ts';
 
 export const HISTORY_KEY = 'gov-ai.chats.v1';
 export type SavedChat = { id: string; messages: Message[]; lookup: Lookup | null; a2ui?: A2UIMessage[]; documentIds?: string[]; updatedAt: number };
 export type History = { activeId: string; chats: SavedChat[] };
 
 const MAX_SAVED_LOOKUPS = 5;
+
+/** The open form as it may be saved with a chat. Only the fixed exam and DoENETS surfaces are kept; a form generated from a tool schema is not, because it names protected fields. */
+export function savableSurface(form: A2UIMessage[]): A2UIMessage[] | undefined {
+  return form.length && ['exam', 'doenets'].includes(parseA2UI(form)?.profile ?? '') ? form : undefined;
+}
 
 function validateLookup(lookup: any, nested: boolean) {
   if (!lookup || typeof lookup.id !== 'string' || typeof lookup.message !== 'string' || !['loading', 'awaiting_verification', 'complete', 'failed'].includes(lookup.status)) throw new Error('Invalid saved lookup');
@@ -91,7 +97,8 @@ export function saveHistory(storage: Pick<Storage, 'setItem'>, history: History)
 }
 
 export function chatTitle(chat: SavedChat) {
-  return chat.messages[0]?.content.slice(0, 160) || 'Examination lookup';
+  // Masked before it is cut, so a value split by the limit cannot leave a readable prefix.
+  return maskForTitle(chat.messages[0]?.content ?? '').slice(0, 160) || 'Examination lookup';
 }
 
 export function mergeChats(local: SavedChat[], remote: SavedChat[]): SavedChat[] {

@@ -1,0 +1,11 @@
+<!-- trimmed from the public form page; token is a dummy -->
+<html><head><meta name="csrf-token" content="DUMMYTOKEN0000000000000000000000000000000"></head><body>
+<form id="query-form" method="POST" action="https://iwms.wbb.gov.lk/change-local">
+<input type="hidden" name="_token" value="OTHERFORMTOKEN">
+</form>
+<form data-parsley-validate method="POST" action="https://iwms.wbb.gov.lk/household/search">
+<input type="hidden" name="_token" value="DUMMYTOKEN0000000000000000000000000000000">
+<select id="type" name="type"><option value="nic">Applicant/Member NIC</option><option selected value="ref">Household Reference No</option></select>
+<input type="text" id="search" name="search">
+<button type="submit" name="action" value="search">Search Registry</button>
+</form></body></html>

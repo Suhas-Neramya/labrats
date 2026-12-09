@@ -33,7 +33,8 @@
   {#each cardsAtEnd(cards, count) as item (item.id)}{@render lookupCard(item)}{/each}
   {#each services.content as content (content.section)}<DoenetsCard {content} />{/each}
   {#if services.error}<p class="error" role="alert">{t(services.error)}</p>{/if}
+  {#if services.result.length}<A2UI messages={services.result} language={preferences.language} />{/if}
   {#if services.notice}<p class="service-notice" role="status">{t(services.notice)}</p>{/if}
-  {#if services.form.length && formVisible(!!session.submittedForm && surfaceIdOf(session.submittedForm) === surfaceIdOf(services.form) && !!session.lookup.current, session.lookup.current?.status)}<A2UI messages={services.form} updates={services.formUpdates} language={preferences.language} onsubmit={(data) => session.submitExamLookup(data)} onprepare={(data) => services.prepareExam(data)} onservice={(data) => services.read(data)} busy={services.busy} />{/if}
+  {#if services.form.length && formVisible(!!session.submittedForm && surfaceIdOf(session.submittedForm) === surfaceIdOf(services.form) && !!session.lookup.current, session.lookup.current?.status)}<A2UI messages={services.form} updates={services.formUpdates} language={preferences.language} onsubmit={(data) => session.submitExamLookup(data)} onprepare={(data) => services.prepareExam(data)} onservice={(data) => services.read(data)} onform={(event, values) => services.submitGeneratedForm(event, values)} busy={services.busy} />{/if}
   {#if session.busy}<ThinkingDots label={t('Thinking…')} />{/if}
 </div>
