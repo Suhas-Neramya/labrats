@@ -5,6 +5,7 @@
 | Agency | Catalog status | What works |
 | --- | --- | --- |
 | Department of Examinations | Connected | A/L, O/L and Grade 5 result lookup with human CAPTCHA; public content |
+| gov.lk (Government Information Centre) | Connected | Service categories, services by category and the e-services list, each with its official link. Read live from the public HTML pages at `https://www.gov.lk/` (`/`, `/services?service=<id>`, `/government/eservices`, with `lang=en`, `si` or `ta`). Only `https://www.gov.lk` is called; `https://gov.lk` fails the TLS name check. No login, captcha or personal data. Links are returned as gov.lk publishes them, so some are `http`; a link without a scheme is dropped |
 | Inland Revenue Department | Listed only | Generic guidance; credentials can be stored but nothing uses them |
 | Sri Lanka Police | Listed only | Same |
 | Registrar General's Department | Listed only | Same |
