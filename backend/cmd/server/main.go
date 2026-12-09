@@ -15,6 +15,7 @@ import (
 
 	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/chat"
+	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/documents"
 	"gov-ai/backend/internal/examoptions"
@@ -39,13 +40,31 @@ func sameOrigin(r *http.Request) bool {
 	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
 }
 
-// noTools is the form-action tool source until ticket T02's connector registry
-// exists; routes reads formTools so tests (and T02) can supply real tools.
-type noTools struct{}
+// formSource is the tool source of the form routes: the registry's form
+// allowlist, with a lookup tool's new id remembered for the session that started it.
+type formSource struct {
+	tools    a2ui.ToolLookup
+	remember func(ctx context.Context, id string)
+}
 
-func (noTools) Tool(string) (a2ui.Tool, bool) { return a2ui.Tool{}, false }
-
-var formTools a2ui.ToolLookup = noTools{}
+func (f formSource) Tool(name string) (contract.Tool, bool) {
+	tool, ok := f.tools.Tool(name)
+	if !ok || name != "doenets_start_exam_lookup" {
+		return tool, ok
+	}
+	handler := tool.Handler
+	tool.Handler = func(ctx context.Context, in map[string]any) (contract.Result, error) {
+		result, err := handler(ctx, in)
+		if err == nil {
+			if started, ok := result.Data.(lookups.Lookup); ok {
+				f.remember(ctx, started.ID)
+				result.Data = a2ui.Outcome{Summary: "Lookup started. The user completes human verification in the app.", LookupID: started.ID}
+			}
+		}
+		return result, err
+	}
+	return tool, true
+}
 
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store) http.Handler {
 	mux := http.NewServeMux()
@@ -64,7 +83,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	}
 	var ownershipMu sync.Mutex
 	ownership := make(map[string]lookupOwner)
-	rememberLookup := func(r *http.Request, id string) {
+	rememberLookup := func(ctx context.Context, id string) {
 		ownershipMu.Lock()
 		defer ownershipMu.Unlock()
 		for key, record := range ownership {
@@ -72,7 +91,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 				delete(ownership, key)
 			}
 		}
-		ownership[id] = lookupOwner{storage.OwnerID(r.Context()), time.Now().Add(10 * time.Minute)}
+		ownership[id] = lookupOwner{storage.OwnerID(ctx), time.Now().Add(10 * time.Minute)}
 	}
 	mux.Handle("/mcp", mcpSvc.HTTP)
 	mux.Handle("/mcp/", mcpSvc.HTTP)
@@ -140,16 +159,28 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		return true
 	}
-	formAction := a2ui.FormAction(formTools)
-	formStep := a2ui.FormStepAction(formTools)
-	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
+	forms := formSource{mcpSvc.Registry, rememberLookup}
+	formAction := a2ui.FormAction(forms)
+	formStep := a2ui.FormStepAction(forms)
+	// Forms run tools for the session that submits them, so a request without a session is refused.
+	formGuard := func(w http.ResponseWriter, r *http.Request) bool {
 		if !writeGuard(w, r) {
+			return false
+		}
+		if storage.OwnerID(r.Context()) == "" {
+			jsonResponse(w, 401, map[string]string{"error": "Start a session before using a form."})
+			return false
+		}
+		return true
+	}
+	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
+		if !formGuard(w, r) {
 			return
 		}
 		formStep.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("POST /api/forms/{tool}/submit", func(w http.ResponseWriter, r *http.Request) {
-		if !writeGuard(w, r) {
+		if !formGuard(w, r) {
 			return
 		}
 		formAction.ServeHTTP(w, r)
@@ -175,7 +206,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
-		rememberLookup(r, out.ID)
+		rememberLookup(r.Context(), out.ID)
 
 		log.Printf("exam lookup started: %s", out.ID)
 		jsonResponse(w, 200, out.WithResultSurface())
@@ -366,7 +397,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		response := map[string]any{"message": answer.Message, "mode": client.Mode()}
 		if answer.LookupID != "" {
-			rememberLookup(r, answer.LookupID)
+			rememberLookup(r.Context(), answer.LookupID)
 			response["lookupId"] = answer.LookupID
 		}
 		if len(answer.A2UI) > 0 {

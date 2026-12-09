@@ -1,46 +1,29 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/google/jsonschema-go/jsonschema"
-
-	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/chat"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
+	"gov-ai/backend/internal/testfixtures"
 )
 
-type oneTool struct{ tool a2ui.Tool }
-
-func (o oneTool) Tool(name string) (a2ui.Tool, bool) { return o.tool, name == o.tool.Name }
-
-// A submitted form reaches the tool through the real routes (session, origin
-// guard) and never goes through the chat client.
-func TestFormSubmitRunsToolThroughRoutesWithoutTheChatModel(t *testing.T) {
-	var schema jsonschema.Schema
-	if err := json.Unmarshal([]byte(`{"type":"object","properties":{"indexNumber":{"type":"string","pattern":"^\\d{7}$","x-govai-protected":"sensitive"}},"required":["indexNumber"]}`), &schema); err != nil {
-		t.Fatal(err)
-	}
-	var got map[string]any
-	previous := formTools
-	formTools = oneTool{a2ui.Tool{Name: "demo_lookup", InputSchema: &schema, Handler: func(_ context.Context, in map[string]any) (a2ui.Result, error) {
-		got = in
-		return a2ui.Result{Summary: "Lookup started."}, nil
-	}}}
-	t.Cleanup(func() { formTools = previous })
+// A submitted form reaches the DoENETS lookup tool through the real routes
+// (session, origin guard, allowlist) and never goes through the chat client.
+func TestFormSubmitRunsTheLookupToolWithoutTheChatModel(t *testing.T) {
 	client, err := chat.New(t.Context(), "", "unused")
 	if err != nil {
 		t.Fatal(err)
 	}
 	worker := lookups.NewNativeClient()
+	worker.Options = testfixtures.ExamOptionsClient()
 	handler := testRoutes(t, client, worker, mcpserver.New(worker))
-	call := func(origin, path string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", path, strings.NewReader(`{"values":{"indexNumber":"1234567"}}`))
+	call := func(origin, path, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", path, strings.NewReader(body))
 		r.Host = "gov-ai.local"
 		if origin != "" {
 			r.Header.Set("Origin", origin)
@@ -49,15 +32,48 @@ func TestFormSubmitRunsToolThroughRoutesWithoutTheChatModel(t *testing.T) {
 		handler.ServeHTTP(w, r)
 		return w
 	}
-	ok := call("http://gov-ai.local", "/api/forms/demo_lookup/submit")
-	if ok.Code != 200 || got["indexNumber"] != "1234567" || !strings.Contains(ok.Body.String(), "Lookup started.") || strings.Contains(ok.Body.String(), "1234567") {
-		t.Fatalf("submit: %d %s input=%v", ok.Code, ok.Body, got)
+	const submit = "/api/forms/doenets_start_exam_lookup/submit"
+	const values = `{"values":{"exam":"al","year":"2025","indexNumber":"1234567"}}`
+	ok := call("http://gov-ai.local", submit, values)
+	if ok.Code != 200 || !strings.Contains(ok.Body.String(), `"lookupId":"`) || !strings.Contains(ok.Body.String(), "Lookup started.") || strings.Contains(ok.Body.String(), "1234567") {
+		t.Fatalf("submit: %d %s", ok.Code, ok.Body)
 	}
-	got = nil
-	if denied := call("https://evil.example", "/api/forms/demo_lookup/submit"); denied.Code != 403 || got != nil {
+	var started struct {
+		LookupID string `json:"lookupId"`
+	}
+	_ = json.Unmarshal(ok.Body.Bytes(), &started)
+	get := httptest.NewRequest("GET", "/api/lookups/"+started.LookupID, nil)
+	get.Host = "gov-ai.local"
+	if w := httptest.NewRecorder(); func() int { handler.ServeHTTP(w, get); return w.Code }() != 200 {
+		t.Fatal("the session that submitted the form owns the lookup it started")
+	}
+	if denied := call("https://evil.example", submit, values); denied.Code != 403 {
 		t.Fatalf("cross-origin submit must be denied before the tool runs: %d", denied.Code)
 	}
-	if missing := call("http://gov-ai.local", "/api/forms/other_tool/submit"); missing.Code != 404 {
-		t.Fatalf("unknown tool: %d", missing.Code)
+	if invalid := call("http://gov-ai.local", submit, `{"values":{"exam":"al","year":"2025","indexNumber":"12"}}`); invalid.Code != 422 {
+		t.Fatalf("schema checks run on the server: %d", invalid.Code)
+	}
+}
+
+// Only allowlisted tools have form routes; every other connector tool is refused
+// on both the submit and the steps route.
+func TestFormRoutesRefuseToolsOutsideTheAllowlist(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := lookups.NewNativeClient()
+	worker.Options = testfixtures.ExamOptionsClient()
+	handler := testRoutes(t, client, worker, mcpserver.New(worker))
+	for _, tool := range []string{"doenets_get_exam_lookup", "doenets_read_content", "get_service_form", "nope"} {
+		for _, path := range []string{"/api/forms/" + tool + "/submit", "/api/forms/" + tool + "/steps/0"} {
+			r := httptest.NewRequest("POST", path, strings.NewReader(`{"values":{}}`))
+			r.Host = "gov-ai.local"
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			if w.Code != 404 {
+				t.Fatalf("%s: %d", path, w.Code)
+			}
+		}
 	}
 }
