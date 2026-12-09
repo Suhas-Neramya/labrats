@@ -5,6 +5,7 @@
 | Agency | Catalog status | What works |
 | --- | --- | --- |
 | Department of Examinations | Connected | A/L, O/L and Grade 5 result lookup with human CAPTCHA; public content |
+| Department for Registration of Persons | Connected | NIC requirements, fees and issuing rules per service; other services; forms |
 | Inland Revenue Department | Listed only | Generic guidance; credentials can be stored but nothing uses them |
 | Sri Lanka Police | Listed only | Same |
 | Registrar General's Department | Listed only | Same |
@@ -14,6 +15,14 @@ The 16 Department of Examinations sections:
 - **Readable (12):** calendar, downloads, gallery, procurement notices, services, news, articles, evaluation reports, past papers, statistics, applications called, results released.
 - **Protected lookup (1):** examination results.
 - **Link only (3):** contact, Tell the Commissioner, other examination results.
+
+The Department for Registration of Persons connector reads public pages of [drp.gov.lk](https://drp.gov.lk/) live, in English, Sinhala or Tamil:
+
+- **NIC services (5):** first NIC, lost NIC, amendment, dual citizens, one day service, from [normal.php](https://drp.gov.lk/en/normal.php). Tools `drp_list_nic_services` and `drp_get_nic_requirements`.
+- **Other services:** English translation of an NIC, number verification letters, NICs of deceased persons and similar, from [other_service.php](https://drp.gov.lk/en/other_service.php). Tool `drp_list_other_services`.
+- **Forms:** application forms, guidelines and acts, from [downloads.php](https://drp.gov.lk/en/downloads.php). Tool `drp_list_forms`.
+
+The pages need no login, captcha or OTP; they answered plain requests with a desktop browser User-Agent on 2026-12-09. Tools never take an NIC number or a URL, and nothing is submitted: applications go in person through a certifying officer. The plan for `drp-nic-info` lists the first-NIC requirements copied from the site on 2026-12-09; a test checks them against the saved page. NIC verification for institutions and NIC e-payments stay listed only.
 
 ## Candidates
 
@@ -27,7 +36,6 @@ The 16 Department of Examinations sections:
 | 1 | University Grants Commission | Admissions and cut-off marks, which follow A/L results | HTTP 500 |
 | 1 | Government portal (gov.lk) | Service directory and procedures | Responded |
 | 2 | Registrar General | Certificate requirements, fees and forms | Responded |
-| 2 | Registration of Persons | NIC requirements and forms | Responded |
 | 2 | Immigration and Emigration | Passport and visa requirements | Responded |
 | 2 | Motor Traffic | Licence and vehicle procedures | Responded |
 | 2 | Sri Lanka Police | Clearance certificate procedure | Responded |

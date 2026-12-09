@@ -1,0 +1,515 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>DRP</title>
+  <meta content="Department for Registration of persons" name="description">
+  <meta content="DRP, NIC, ID, Identity card, identy card, identy, identity, enic, id office, identy office, identity office" name="keywords">
+
+  <!-- Favicons -->
+  <link href="assets/img/favicon.png" rel="icon">
+  <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="assets/vendor/animate.css/animate.min.css" rel="stylesheet">
+  <link href="assets/vendor/aos/aos.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+  <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  </head>
+
+   <script type="text/javascript">
+   
+     $('#v-pills-audit a').click(function(){
+      var el = $(this).attr("href")
+      $(el).trigger('click');
+      });
+ </script>
+<body>
+
+
+ 
+  <!-- ======= Top Bar ======= -->
+ <section id="topbar" class="d-flex align-items-center">
+  <div class="container d-flex justify-content-between">
+    <div class="contact-info">
+            <div class="cta d-flex justify-content-center">
+        <a href="../si/other_service.php" class="scrollto">සිංහල</a>
+        <a href="../ta/other_service.php" class="scrollto">தமிழ்</a>
+        <button onclick="changeFontSize('increase')">A+</button>
+        <button onclick="changeFontSize('decrease')">A-</button>
+      </div>
+    </div>
+    <button type="button" class="button" data-bs-toggle="modal" data-bs-target="#searchModal"><i class="bi bi-search"></i></button>
+    <div class="modal fade" id="searchModal" tabindex="-1">
+        
+
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content" style="background: rgba(9, 10, 30, .7);">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn bg-white btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+               
+                     
+
+  <form action="search.php" method="POST">
+     <div class="modal-body d-flex align-items-center justify-content-center">
+                    <div class="input-group" style="max-width: 600px;">
+                        <input type="text" class="form-control bg-transparent border-warning p-3" placeholder="Type search keyword"  name="query" style="color: #fff;" >
+                        <button class="btn2 px-4" type="submit" value="Search"><i class="bi bi-search"></i></button> 
+                    </div>
+                </div>
+                    </form>
+                    </div>
+                </div>
+            </div>
+    <div class="social-links">
+      <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+      <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+      <a href="contact.php" ><i class="bi bi-telephone">&nbsp;0115226100</i></a>
+    </div>
+    
+  </div>
+</section>
+
+  <!-- ======= Header ======= -->
+     
+<header id="header" class="header">
+    <div class="container">
+      <div class="logo align-items-center">
+       <h1>
+          <a href='home.php'><img src='assets/img/logo5.png' title="Department logo" alt='department logo' class='img-responsive'></a></h1>
+          </div>
+        </div>
+<div class="container">
+<div id="navbar-right">
+      <nav id="navbar" class="navbar order-last order-lg-0 py-0">
+        <ul>
+          <li><a class="nav-link scrollto active" title="home" href="home.php">Home </a></li>
+          <li class="dropdown"><a href="#about"><span> About us </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="overview.php">Overview </a></li>
+             <li><a href="structure.php">Organization Structure </a></li>
+			  <li><a href="staff1.php">Cadre Details  </a></li>			
+             <li><a href="divisions.php">Divisions </a></li>
+			<!--<li><a href="vacancy.php">Vacancy </a></li>-->
+			
+			
+           </ul>
+</li>
+          <li class="dropdown"><a href="normal.php">Obtaining NIC <i class="bi bi-chevron-down"></i></a>
+            <ul>
+               <li><a href="normal.php#v-pills-home-tab"> Obtaining NIC for the first time</a></li>
+              <li><a href="normal.php#v-pills-profile-tab">Obtaining NIC for a Lost NIC </a></li>
+              <li><a href="normal.php#v-pills-operation-tab">Amendment of NIC </a></li>
+               <li><a href="normal.php#v-pills-development-tab">Obtaining NIC  for Dual Citizens</a></li>
+              <li><a href="normal.php#v-pills-audit-tab">  Obtaining NIC under the Oneday Service</a></li>
+            </ul>
+          </li>
+          <li><a class="nav-link scrollto" href="procurement.php">Procurement </a></li>
+          <li><a class="nav-link scrollto" href="downloads.php">Downloads </a></li>
+          <li><a class="nav-link scrollto" href="faq.php">FAQs </a></li>
+			<li><a class="nav-link scrollto" href="iau.php">I.A.U </a></li>
+           <li><a class="nav-link scrollto" href="rif.php">R.T.I </a></li>
+			<li><a class="nav-link scrollto" href="GN.php">Ad.Grama Niladhari </a></li>
+          <li class="dropdown"><a href="#"><span> Contact Us </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="inquire.php">Suggesions</a></li>
+			  <li><a href="contact.php">Contact Info </a></li>
+           </ul>
+</li>
+
+
+        </ul>
+        <i class ="bi bi-list mobile-nav-toggle"></i>
+      </nav><!-- .navbar -->
+
+      </div>
+    </div>
+  </header><!-- End Header -->
+<script>
+  function changeFontSize(action) {
+    var bodyElement = document.body;
+    var headerElement = document.getElementById('header');
+    var footerElement = document.getElementById('footer');
+    
+    var currentFontSize = parseInt(getComputedStyle(bodyElement).fontSize);
+    
+    if (action === 'increase') {
+      bodyElement.style.fontSize = (currentFontSize + 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize + 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize + 1) + 'px';
+    } else if (action === 'decrease') {
+      bodyElement.style.fontSize = (currentFontSize - 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize - 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize - 1) + 'px';
+    }
+  }
+</script>
+
+  <script>
+  function changeLang(){
+  document.getElementById('form_lang').submit();
+  }
+  </script>
+
+
+
+ 
+
+<body>
+
+
+  <main id="main">
+
+   <!-- ======= Breadcrumbs ======= -->
+       <section id="breadcrumbs" class="breadcrumbs">
+      <div class="container">
+        <ol>
+          <li><a href="home.php"> Home  </a></li>
+          <li>Other Services  </li>
+        </ol>
+        <h5>Other Services</h5>
+      </div>
+    </section>
+    <!-- End Breadcrumbs -->
+
+
+<!-- ======= service Section ======= -->
+<section id='portfolio-details' class='portfolio-details'>
+      <div class='container mb-5'>
+        <div class='row gy-6'>
+
+            <div class='col-lg-11'>
+           
+<!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"> <strong>Translation of National Identity cards into English </strong><i class="bi bi-hand-index"></i></button>
+ <div id="demo1" class="collapse">
+<div class="container mt-3">          
+<p align="justify"> 
+In the event that a holder of a National Identity card requests an English translation of the National Identity card
+confirming the information on the National Identity card issued by the Department for Registration of Persons, the
+information on the National Identity card will be translated and provided.</p>
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;">Documents to be submitted to obtain English translations of National Identity cards</p>
+ <UL align="justify">
+<i class='bi-arrow-right-circle text-warning '></i> National Identity card (undamaged clear National Identity card should be provided)<br>
+<i class='bi-arrow-right-circle text-warning '></i> <a href="assets/formats/english_translation.pdf">The form</a> in which the information of the National Identity card is recorded.<br>
+<i class='bi-arrow-right-circle text-warning '></i>
+Receipt obtained by paying Rs.2000/- to the cashier counter of the head office of the
+Department for Registration of Persons for translation of the National Identity card into English.<br>
+</UL>
+ <p align="justify">It is possible to obtain English translations of the National Identity card from the B Wing on the 09<sup>th </sup>floor of the Head Office of the Department for Registration of Persons, and it is mandatory for the
+holder of the National Identity card to be present for this purpose. In the event that the holder of
+the National Identity card is unable to come due to some special reason, the letter of English
+translation of the National Identity card could be obtained by providing a letter of authorization
+given to mother, father, spouse, siblings or the legal guardian.
+  </p>
+</div>
+
+</div>
+</div>
+
+<br>
+
+<!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo2"> <strong>Mobile Services </strong> <i class="bi bi-hand-index"></i></button>
+<div id="demo2" class="collapse">
+<div class="container mt-3">          
+<p align="justify">This opportunity is provided by the Department when a special request is made by any institution or
+Government Department or when a request is made from the Commissioner General by the Divisional
+Secretariats. </p>
+</div>
+</div>
+
+</div>
+<br>
+
+<!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo3"> <strong>Confirmation of National Identity card information through the online system</strong>
+  <i class="bi bi-hand-index"></i></button>
+<div id="demo3" class="collapse">
+<div class="container mt-3">          
+<p align="justify">The Department for Registration of Persons is delegated with the authority of confirming the accuracy of information in the National Identity Card by Section 39 of the Registration of Persons Act No. 32 of 1968, as amended by the Registration of Persons (Amendment) Act No. 8 of 2016. A written request must be made to the Commissioner General for the Registration of Persons, in order to obtain this service.
+<br><br> Accordingly, computerized National Identity Card information is provided through an online method to the authorities under agreement with the Department, upon the consent of the National Identity Card holder. In this process, the Department issues a monthly invoice to the relevant institution, including the fee payable based on the number of requests submitted for information confirmation. <br><br>
+In the event that an individual is informed by a financial institution or any other organization while providing service requirements that the relevant person’s National Identity Card information is not available in the departmental data system, an inquiry canbe made to the Department in this regard.<br><br>
+In this regard, to verify the accuracy of the National Identity Card issued to the individual, the National Identity Card issued by the Department to the applicant for the last time and the original copy of his/her birth certificate (bearing the signature and official seal of the Additional District Registrar), along with a contact telephone number, should be forwarded to the Number Confirmation Branch of the Department via the email address niclookup.ccu@drp.lk. In instances where forwarding through email is not possible, these documents may be submitted to the Provincial Offices of the Department for Registration of Persons or Regional Offices, established at the nearest Divisional Secretariat.<br><br>
+After checking the submitted identity cards and documents, subject to departmental criteria, and also taking into consideration the expected service, uploading those National Identity Cards into the system will be considered. The identity card must be physically presented for system uploading, and requests involving identity cards that are damaged, unclear, discoloured, or altered by the applicant will be rejected.<br><br>
+
+<strong>Inquiries</strong><br>
+Head of Branch - Number Confirmation Division<br>
+Telephone : 011 5226164<br>
+E-mail : niclookup.ccu@drp.lk<br>
+</p>
+</div>
+</div>
+
+</div>
+<br>
+<!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo4"><strong> Verification of National Identity Card Numbers </strong> <i class="bi bi-hand-index"></i></button>
+<div id="demo4" class="collapse">
+<div class="container mt-3">          
+<p style= align="justify"> 
+In the process of issuing National Identity cards to Sri Lankan citizens, when a person has
+applied to amend the National Identity card in possession or to obtain a duplicate of a lost
+National Identity card, or when receiving services using the National Identity card issued to the
+applicant, or when the following issues are detected, the relevant application will be dealt with
+promptly and correction will be done. </p>
+
+<UL align="justify">
+<i class='bi-arrow-right-circle text-warning '></i>The same National Identity card number issued to two persons<br>
+<i class='bi-arrow-right-circle text-warning '></i>National Identity card issued with a number that does not match the date of birth or gender, due to
+an error of the department.<br>
+<i class='bi-arrow-right-circle text-warning '></i>In cases where the applicant has been notified by a financial organization or any other institution to get
+the accuracy of the National Identity card checked. <br>
+<i class='bi-arrow-right-circle text-warning '></i> Whenever there is a requirement for verification of the National Identity card numbers of deceased persons, the relevant <a href="assets/formats/0008.pdf">number verification letter </a>is issued by the number verification branch of the Department for Registration of Persons.
+</UL>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> Documents required for obtaining National Identity card number verification letters</p>
+ <UL align="justify">
+<i class='bi-arrow-right-circle text-warning '></i>Request of the relevant person for a number verification letter from the Department.<br>
+<i class='bi-arrow-right-circle text-warning '></i>National Identity card issued for the last time.<br>
+<i class='bi-arrow-right-circle text-warning '></i>Birth Certificate<br>
+<i class='bi-arrow-right-circle text-warning '></i>Documents such as passport, driver’s license, bank passbook, employee provident fund records, etc. as acceptable written evidence for the use of the last issued national Identity card number.<br>
+<i class='bi-arrow-right-circle text-warning '></i>All the documents and records mentioned under the instructions for verification of National Identity card numbers of deceased persons, in the case of an inquiry made by the relatives after a death<br>
+</UL>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;">  Note:</p>
+<ol align="justify">
+<li> It is mandatory for the individual to have the last issued National Identity card, and if the
+National Identity card is lost, damaged, defaced or the information is unclear, the person
+should submit the request for number verification letter subsequent to obtaining a duplicate of
+the identity card.</li>
+<li> In cases where the National Identity card verification has to be submitted to foreign missions on
+requirements of individuals, since the letter of verification of National Identity card number has
+to be issued in a trilingual format as per the agreement with the Ministry of Foreign Affairs, the
+National Identity card should have been obtained as a smart card. </li>
+<li> Also, on all occasions, the holder of the National Identity card and, in cases of verification of
+National Identity card number of a deceased person, the next of kin of the deceased should
+submit a request for obtaining number verification letter to the department, and an authorized
+person with the recommendation of the relevant Grama Niladhari can come to the department
+for special reasons such as disability/sickness. </li>
+<li> A fee of Rs. 500/- should be paid to the government for confirmation of the National Identity
+card number of a deceased person.</li>
+</ol>
+
+</div>
+</div>
+
+</div>
+ <br>              
+
+
+ <!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo5"><strong> Receiving National Identity cards of deceased persons </strong><i class="bi bi-hand-index"></i></button>
+<div id="demo5" class="collapse">
+<div class="container mt-1">          
+<p align="justify"> Steps should be taken to handover the National Identity cards of deceased persons to the Department for Registration of Persons or the Divisional Secretariat.</p>
+
+  <p align='justify'>  It is stated in Registration of Persons Regulation No.16 of 2017 regarding the National Identity cards of deceased persons.<br>
+ 
+ National Identity cards of deceased persons should be surrendered to the department or to the
+Registration of Persons division at the Divisional Secretariat.<br>
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> Handing over the National Identity cards of deceased persons to the department</p>
+Following documents are required when handing over the National Identity cards of deceased persons
+to the Operations Division of the Head Office.
+<ul>
+<i class='bi-arrow-right-circle text-warning '></i>  National Identity card of the deceased along with 03 photocopies<br>
+<i class='bi-arrow-right-circle text-warning '></i>  Certified photocopy of death certificate <br>
+<i class='bi-arrow-right-circle text-warning '></i>  03 completed <a href='assets\formats\D format\Annexure.pdf'>forms of D.R.P./OP/01/3  </a></ul>
+<p style="background-color: #362419; padding-left: 5px; color: white;">Acceptance of National Identity cards of deceased persons by the Divisional Secretariat</p>
+ <p align="justify">
+  <h6 class="text-primary"><p align='justify'><strong>If the National Identity card is available,</strong></p></h6>
+<ul>
+<i class='bi-arrow-right-circle text-warning '></i> National Identity card of the deceased person<br>
+<i class='bi-arrow-right-circle text-warning '></i> <a href='assets\formats\E format\Annexure1.pdf'>Annexure 01 form</a>obtained from a relative of the deceased party. <br> 
+<i class='bi-arrow-right-circle text-warning '></i>The form referred to in 2 above, following certification by the Registrar of Deaths, also certified by the Grama Niladhari.
+ </ul></p>
+
+<p align="justify">
+<h6 class="text-primary"><strong>In cases where the National Identity card is lost,</strong></h6>
+Accordingly,<ul>
+<i class='bi-arrow-right-circle text-warning '></i>  Police report
+<br>
+<i class='bi-arrow-right-circle text-warning '></i> <a href='assets\formats\F format\annexure2.pdf'> Annexure Form 02 </a>obtained from a relative of the deceased party.<br>
+<i class='bi-arrow-right-circle text-warning '></i>  The form referred to in 2 above, following certification by the Registrar of Deaths, also certified by the Grama Niladhari.
+ </ul>
+ </p> 
+
+</div>
+</div>
+</div>
+<br>
+
+ <!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo6"><strong> Verification of Numbers of the Deceased Persons </strong><i class="bi bi-hand-index"></i></button>
+<div id="demo6" class="collapse">
+<div class="container mt-1">          
+<p align="justify"> Whenever there is a requirement to get the National Identity card numbers of deceased persons verified, the corresponding number verification letter is issued by the number verification branch of the Department for Registration of Persons.
+ </p>
+</div>
+</div>
+
+</div>
+<br>                 
+<!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo7"><strong> Legal Affairs </strong> <i class="bi bi-hand-index"></i></button>
+<div id="demo7" class="collapse">
+<div class="container mt-1">          
+<p align="justify"> Whenever there are complaints related to the issued National Identity cards or in cases where problems
+are observed in the applications entered into the system (cases where the date of birth is different, cases where there are different dates of birth and birth certificates, cases where different names are used, cases where the identity cards are tampered with), a formal investigation will be conducted and action will be taken to resolve the relevant issues.
+ </p>
+</div>
+</div>
+</div>
+<br>
+
+
+<!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo8"> <strong>Police Clearance </strong> <i class="bi bi-hand-index"></i></button>
+<div id="demo8" class="collapse">
+  <div class="container mt-1">
+  <p align="justify"> At present, the department’s data system is linked to the Sri Lanka Police; therefore, the Sri Lanka Police conducts police clearances, and applications with problems are forwarded to the department, and clearances are issued after solving the problems.
+ </p>
+ </div>
+
+</div>
+            
+  </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+</main><!-- End #main -->
+<!-- =======  Section ======= -->
+<script>
+function changeLang(){
+document.getElementById('form_lang').submit();
+}
+
+function openCity(evt, cityName) {
+  var i, tabcontent, tablinks;
+  tabcontent = document.getElementsByClassName("tabcontent");
+  for (i = 0; i < tabcontent.length; i++) {
+    tabcontent[i].style.display = "none";
+  }
+  tablinks = document.getElementsByClassName("tablinks");
+  for (i = 0; i < tablinks.length; i++) {
+    tablinks[i].className = tablinks[i].className.replace(" active", "");
+  }
+  document.getElementById(cityName).style.display = "block";
+  evt.currentTarget.className += " active";
+}
+</script>
+
+<!-- ======= Footer ======= -->
+  <footer id="footer">
+    <div class="footer-top">
+      <div class="container">
+        <div class="row">
+          <div class="col-lg-3 col-md-6">
+            <div class="footer-info">
+              <p>           
+               Department for Registration of Persons,<br>Suhurupaya,<br>Subuthipura rd,<br>Battaramulla. <br>
+               </p>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links">
+             <h4>Useful Links  </h4>
+            <ul>
+             <li><i class='bx bx-chevron-right'></i><a href='https://mode.gov.lk/'>Ministry of Digital Economy </a></li>
+              <li><i class='bx bx-chevron-right'></i><a href="https://www.immigration.gov.lk/index_e.php">Department of Immigration and Emigration</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://www.rgd.gov.lk/web/index.php/en/'>Registrar General's Department</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://apps.moha.gov.lk:8090/moha/'>State Ministry of Home Affairs</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='https://www.gov.lk/index.php'>Gov.lk</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='http://www.rticommission.lk/'>Right to Information Commission of Sri Lanka  </a></li>
+            </ul>
+   
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links" >
+         <h4>Our Services</h4>
+            <ul >
+              <li><i class='bx bx-chevron-right'></i> <a href='normal.php'>Obtaining NIC</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='nicverification.php'>Verification of information on NIC</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='icao.php'>ICAO Standard Studio Details</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='other_service.php'>Other services</a></li>
+              </ul>
+          </div>
+
+   <div class="col-lg-3 col-md-6 footer-links"> 
+      <h4>Contacts</h4>
+       <ul>
+      <li> <i class='bx bx-chevron-right'></i> Tel : (011) 5226100/(011) 5226126</li>
+      <li><i class='bx bx-chevron-right'></i> Fax : (011) 2862290 </li>
+      <li> <i class='bx bx-chevron-right'></i>  email :  info@drp.lk </li>
+    </ul></p>
+
+            <div class="footer-info">
+              <div class="social-links mt-3">
+                <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+                <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="copyright">
+        &copy; Copyright <strong><span>DRP</span></strong>. All Rights Reserved.
+<br>
+ Last update 09 December 2026           
+       </div>
+</div>
+     
+    </div>
+  </footer><!-- End Footer -->
+  
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Vendor JS Files -->
+  <script src="assets/vendor/aos/aos.js"></script>
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
+  <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+  <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="assets/vendor/php-email-form/validate.js"></script>
+<script src='https://code.jquery.com/jquery-3.6.0.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js'></script>
+
+  <!-- Template Main JS File -->
+  <script src="assets/js/main.js"></script>
+
+</body>
+</html>
