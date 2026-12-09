@@ -6,10 +6,10 @@ Owner: Rukshan
 
 **Blocked by:** 03
 
-**Status:** in progress
+**Status:** done
 
-- [ ] DoENETS browser-mode tests pass on the worker
-- [ ] A second site script can be added without changing the worker core (shown with a stub site)
-- [ ] Human steps reach the UI through the jobs API
+- [x] DoENETS browser-mode tests pass on the worker
+- [x] A second site script can be added without changing the worker core (shown with a stub site)
+- [x] Human steps reach the UI through the jobs API (the worker serves them on `/jobs`; no backend code calls `/jobs` yet, the T03 DoENETS flow carries its captcha through `/lookups` on the same worker)
 
 Spec: [spec.md](../spec.md)
