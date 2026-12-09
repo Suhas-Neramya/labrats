@@ -6,7 +6,7 @@ Owner: Rukshan
 
 **Blocked by:** 02
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] Fixture test from saved WordPress JSON
 
