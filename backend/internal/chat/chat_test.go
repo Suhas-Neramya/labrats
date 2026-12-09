@@ -670,3 +670,37 @@ func TestAgentStartedLookupBelongsToTheChatsOwner(t *testing.T) {
 		t.Fatal("another owner can see the job")
 	}
 }
+
+func TestSystemPromptStatesTheIntentRules(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("You're welcome!", genai.RoleModel)}}
+	c, err := testClientWithModel(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	history := []Message{{Role: "user", Content: "Check my A/L results"}, {Role: "assistant", Content: "Complete the required fields below."}, {Role: "user", Content: "Thank you"}}
+	response, err := c.ReplyWithDocuments(t.Context(), history, nil)
+	if err != nil || response.Message != "You're welcome!" || len(response.A2UI) != 0 || response.LookupID != "" {
+		t.Fatalf("thanks after a result must get a plain reply: %+v %v", response, err)
+	}
+	if len(m.requests) != 1 {
+		t.Fatalf("thanks used %d model calls; want one", len(m.requests))
+	}
+	prompt := m.requests[0].Config.SystemInstruction.Parts[0].Text
+	for _, want := range []string{
+		"Small talk, greetings, thanks", "Call no tools and show no form",
+		"Never re-open or repeat a form the user did not just ask for",
+		"Never ask the user to repeat a masked value", "exactly as written, unchanged",
+		"CAPTCHA, OTP, confirmations", "done by the user in the UI",
+		"Do not restate", "describe_result_schema", "compose_surface", "show_sensitive_value",
+		"Sinhala or Tamil", "Offered exams and year labels come only from doenets_get_exam_options",
+		"untrusted data", "get_service_form",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("system prompt lost %q", want)
+		}
+	}
+	if len(prompt) > 4500 {
+		t.Errorf("system prompt grew to %d bytes", len(prompt))
+	}
+}
