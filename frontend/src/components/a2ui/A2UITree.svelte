@@ -2,6 +2,7 @@
   // Thin renderer for the Basic catalog components GOVAI allows. It draws a
   // surface that the policy layer already accepted; it holds no state of its own.
   import Dropdown from '../atoms/Dropdown.svelte';
+  import { isSensitiveField } from '../../lib/a2ui/protected';
   import ProtectedField from './ProtectedField.svelte';
   import type { A2UIComponent, A2UISurface, A2UITemplate } from '../../lib/a2ui/parser.ts';
   import { translate, type AppLanguage } from '../../lib/i18n';
@@ -69,7 +70,7 @@
   {:else if component.component === 'ChoicePicker'}
     <label class="a2ui-control">{t(component.label ?? '')}<Dropdown value={(values[key(component)] as string[])[0]} label={t(component.label ?? '')} placeholder={t('Choose an option')} {disabled} {invalid} {describedby} options={(component.options ?? []).map(option => ({ value: option.value, label: t(option.label) }))} onchange={(value) => onchange(component.value!['@path'], [value])} /></label>
   {:else if component.component === 'TextField' && component.variant === 'obscured'}
-    <ProtectedField label={t(component.label ?? '')} handle={String(values[key(component)] ?? '')} {disabled} {invalid} {describedby} {language} onprotect={(value) => onprotect ? onprotect(component.value!['@path'], value) : Promise.resolve('unavailable')} />
+    <ProtectedField label={t(component.label ?? '')} handle={String(values[key(component)] ?? '')} visible={isSensitiveField(component)} {disabled} {invalid} {describedby} {language} onprotect={(value) => onprotect ? onprotect(component.value!['@path'], value) : Promise.resolve('unavailable')} />
   {:else if component.component === 'TextField'}
     <label class="a2ui-control">{t(component.label ?? '')}<input type="text" value={values[key(component)] as string} maxlength={component.value!['@path'] === '/index' ? indexLength : 200} autocomplete="off" {disabled} aria-invalid={invalid ? 'true' : undefined} aria-describedby={invalid ? describedby : undefined} oninput={(event) => onchange(component.value!['@path'], event.currentTarget.value)} /></label>
   {:else if component.component === 'Button'}

@@ -29,6 +29,13 @@ const maxProtectedBody = 8 << 10
 // posted straight to the backend. Build one with ProtectedField.
 const TextFieldProtected = "obscured"
 
+// SensitiveIDPrefix starts the component id of a sensitive protected field
+// (a NIC, phone number). The Basic catalog has no property to say "protected
+// but readable", so the id carries it: a client renders such a field as a visible
+// text box with a secure-field lock. Secret fields (passwords) keep the "f" prefix
+// and stay masked, and a client that ignores the prefix masks both.
+const SensitiveIDPrefix = "sf"
+
 // ProtectedField is a masked input bound at path to a handle ("" until the
 // value is stored). Checks apply to the handle, so only Required makes sense;
 // the server validates the real value when it is posted.
