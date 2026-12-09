@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -48,12 +49,20 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Tools) != 10 {
-		t.Fatalf("listed %d tools", len(listed.Tools))
+	connectorTools := map[string]bool{}
+	for _, tool := range svc.Registry.Tools() {
+		connectorTools[tool.Name] = true
 	}
+	if len(listed.Tools) != 4+len(connectorTools) {
+		t.Fatalf("listed %d tools, want 4 core tools plus %d connector tools", len(listed.Tools), len(connectorTools))
+	}
+	core := map[string]bool{"discover_government_services": true, "plan_service_task": true, "get_service_form": true, "show_sensitive_value": true}
 	toolNames := map[string]bool{}
 	for _, item := range listed.Tools {
 		toolNames[item.Name] = true
+		if !core[item.Name] && !connectorTools[item.Name] {
+			t.Fatalf("tool %q is neither a core tool nor a registered connector tool", item.Name)
+		}
 		if item.Name == "get_service_form" {
 			schema, _ := json.Marshal(item.InputSchema)
 			if !strings.Contains(string(schema), `"serviceId"`) || !strings.Contains(string(schema), `"exam"`) || !strings.Contains(string(schema), `"year"`) || strings.Contains(string(schema), `"indexNumber"`) {
@@ -61,18 +70,23 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 			}
 		}
 	}
-	if !toolNames["list_doenets_sections"] || !toolNames["read_doenets_content"] {
+	for name := range core {
+		if !toolNames[name] {
+			t.Fatalf("core tool %s missing: %v", name, toolNames)
+		}
+	}
+	if !toolNames["doenets_list_sections"] || !toolNames["doenets_read_content"] {
 		t.Fatalf("DoE tools missing: %v", toolNames)
 	}
-	sections, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "list_doenets_sections"})
+	sections, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "doenets_list_sections"})
 	if err != nil || sections.IsError || sections.StructuredContent == nil {
 		t.Fatalf("DoE section catalog: %#v %v", sections, err)
 	}
-	external, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "read_doenets_content", Arguments: map[string]any{"section": "tellcommissioner"}})
+	external, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "doenets_read_content", Arguments: map[string]any{"section": "tellcommissioner"}})
 	if err != nil || external.IsError || external.StructuredContent == nil {
 		t.Fatalf("DoE external-only response: %#v %v", external, err)
 	}
-	guide, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_exam_service", Arguments: map[string]any{"exam": "ol"}})
+	guide, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "doenets_get_exam_service", Arguments: map[string]any{"exam": "ol"}})
 	if err != nil || guide.IsError {
 		t.Fatalf("guide call: %#v %v", guide, err)
 	}
@@ -82,6 +96,35 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	discovery, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "discover_government_services"})
 	if err != nil || discovery.IsError {
 		t.Fatalf("discovery: %#v %v", discovery, err)
+	}
+	discovery, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "discover_government_services", Arguments: map[string]any{"need": "my O/L exam results"}})
+	if err != nil || discovery.IsError {
+		t.Fatalf("discovery by need: %#v %v", discovery, err)
+	}
+	var found struct {
+		Services []struct {
+			ID          string `json:"id"`
+			Connected   bool   `json:"connected"`
+			OfficialURL string `json:"officialUrl"`
+		} `json:"services"`
+	}
+	raw, _ := json.Marshal(discovery.StructuredContent)
+	if err := json.Unmarshal(raw, &found); err != nil || len(found.Services) == 0 || found.Services[0].ID != "exams" || !found.Services[0].Connected {
+		t.Fatalf("exam results need should find the connected exams service first: %s", raw)
+	}
+	// Passports stay guidance-only in the PoC, so this holds as connectors are added.
+	discovery, err = s.CallTool(t.Context(), &mcp.CallToolParams{Name: "discover_government_services", Arguments: map[string]any{"need": "passport appointment", "category": "travel"}})
+	raw, _ = json.Marshal(discovery.StructuredContent)
+	if err != nil || discovery.IsError || json.Unmarshal(raw, &found) != nil || len(found.Services) == 0 || found.Services[0].ID != "passport-appointments" || found.Services[0].Connected || found.Services[0].OfficialURL == "" {
+		t.Fatalf("passport need should return guidance with an official link: %s %v", raw, err)
+	}
+	plan, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "plan_service_task", Arguments: map[string]any{"serviceId": "exams", "task": "check my results"}})
+	if err != nil || plan.IsError || !strings.Contains(fmt.Sprint(plan.StructuredContent), "Complete the official portal's human verification.") {
+		t.Fatalf("exam plan should come from connector metadata: %#v %v", plan, err)
+	}
+	shown, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "show_sensitive_value", Arguments: map[string]any{"handle": "x"}})
+	if err != nil || !shown.IsError {
+		t.Fatalf("show_sensitive_value must report that it is not available yet: %#v %v", shown, err)
 	}
 	form, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "exams"}})
 	if err != nil || form.IsError || form.StructuredContent == nil {
@@ -111,11 +154,11 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if !strings.Contains(string(formJSON), "doenets_services_") || !strings.Contains(string(formJSON), "readDoenetsService") {
 		t.Fatalf("Department form missing A2UI service browser: %s", formJSON)
 	}
-	started, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "start_exam_lookup", Arguments: map[string]any{"exam": "al", "year": "2025", "indexNumber": "1234567"}})
+	started, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "doenets_start_exam_lookup", Arguments: map[string]any{"exam": "al", "year": "2025", "indexNumber": "1234567"}})
 	if err != nil || started.IsError {
 		t.Fatalf("start call: %#v %v", started, err)
 	}
-	status, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_exam_lookup", Arguments: map[string]any{"id": "012345676789abcdef012345676789abcdef"}})
+	status, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "doenets_get_exam_lookup", Arguments: map[string]any{"id": "012345676789abcdef012345676789abcdef"}})
 	if err != nil || status.IsError {
 		t.Fatalf("status: %v %v", status, err)
 	}

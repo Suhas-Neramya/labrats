@@ -122,44 +122,6 @@ func ExamGuide(id string, options examoptions.Options) (Guide, error) {
 	return Guide{Status: "interactive_lookup_available", Exam: exam.Name, Steps: []string{"Select an exact offered year label in the protected form.", "Enter your index number in the secure lookup form.", "Complete human verification in the chat window.", "Review the result returned by the Department of Examinations."}, Notice: "Your index number is sent directly to the official results portal. It is not included in the model conversation.", YearAvailability: "Currently offered by the official service at " + options.Source + ": " + strings.Join(labels, ", ") + ". Historical availability is not implied."}, nil
 }
 
-type Service struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Connected   bool   `json:"connected"`
-	Description string `json:"description"`
-}
-type ServicePlan struct {
-	ServiceID string   `json:"serviceId"`
-	Connected bool     `json:"connected"`
-	Steps     []string `json:"steps"`
-	Notice    string   `json:"notice"`
-}
-
-func Catalog() []Service {
-	return []Service{
-		{"exams", "Department of Examinations", true, "Interactive results lookup with native human verification."},
-		{"ird", "Inland Revenue Department", false, "Service discovery only; no verified integration is configured."},
-		{"police", "Sri Lanka Police", false, "Service discovery only; no verified integration is configured."},
-		{"registrar", "Registrar General's Department", false, "Service discovery only; no verified integration is configured."},
-	}
-}
-func Plan(serviceID, task string) (ServicePlan, error) {
-	serviceID = strings.ToLower(strings.TrimSpace(serviceID))
-	task = strings.TrimSpace(task)
-	if task == "" || len(task) > 500 {
-		return ServicePlan{}, errors.New("task must contain 1 to 500 characters")
-	}
-	for _, s := range Catalog() {
-		if s.ID == serviceID {
-			if s.ID == "exams" {
-				return ServicePlan{ServiceID: s.ID, Connected: true, Steps: []string{"Choose examination and year.", "Submit index number through the in-chat secure form.", "Complete the official portal's human verification.", "Review the returned result."}, Notice: "Only the connected examinations workflow can perform the requested action."}, nil
-			}
-			return ServicePlan{ServiceID: s.ID, Connected: false, Steps: []string{"Review the official department's service information.", "Contact or visit the department through its official channel."}, Notice: s.Description}, nil
-		}
-	}
-	return ServicePlan{}, errors.New("unknown service id")
-}
-
 func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
 	var optionClient *examoptions.Client
 	if len(optionClients) > 0 {
@@ -175,15 +137,6 @@ func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
 			return
 		}
 		writeJSON(w, http.StatusOK, options)
-	})
-	mux.HandleFunc("GET /api/services", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, Catalog()) })
-	mux.HandleFunc("GET /api/services/{serviceId}/plan", func(w http.ResponseWriter, r *http.Request) {
-		p, err := Plan(r.PathValue("serviceId"), r.URL.Query().Get("task"))
-		if err != nil {
-			writeJSON(w, 400, map[string]string{"error": err.Error()})
-			return
-		}
-		writeJSON(w, 200, p)
 	})
 	mux.HandleFunc("POST /api/services/{serviceId}/form", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+r.Host && r.Header.Get("Origin") != "https://"+r.Host {

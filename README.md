@@ -67,14 +67,18 @@ Available tools:
 
 | Tool | Behavior |
 | --- | --- |
-| `get_exam_options` | Current official exam names and exact offered year labels |
-| `list_exam_services` | Exam categories currently offered by the official metadata |
-| `get_exam_service` | Instructions for an exam |
-| `start_exam_lookup` | Start the configured native/browser workflow with `exam`, `year`, and `indexNumber` |
-| `get_exam_lookup` | Read lookup state using the returned capability `id` |
-| `discover_government_services` | Discover services and adapter availability |
-| `plan_service_task` | Get a deterministic plan and required inputs |
-| `get_service_form` | Request the validated examination A2UI surface |
+| `discover_government_services` | Find services by need (free text), category and language; connected services first, guidance-only services with their official link |
+| `plan_service_task` | Steps, inputs, human steps and official link from the service's metadata |
+| `get_service_form` | Request the validated A2UI surface of a connected service |
+| `show_sensitive_value` | Not available yet; always reports that the value cannot be shown |
+| `doenets_get_exam_options` | Current official exam names and exact offered year labels |
+| `doenets_list_exam_services` | Exam categories currently offered by the official metadata |
+| `doenets_get_exam_service` | Instructions for an exam |
+| `doenets_start_exam_lookup` | Start the configured native/browser workflow with `exam`, `year`, and `indexNumber` |
+| `doenets_get_exam_lookup` | Read lookup state using the returned capability `id` |
+| `doenets_list_sections`, `doenets_read_content` | Public Department content |
+
+The first four are core tools. Every other tool belongs to a connector and is named `<agency>_<action>`; see [backend/internal/connectors/README.md](backend/internal/connectors/README.md) to add one.
 
 ADK consumes this same MCP server using the official Go SDK's in-memory transport. Its tool definitions and handlers are not duplicated as separate function tools. The browser registers no agent tools: the agent reaches government sites only through this server.
 
@@ -86,8 +90,8 @@ Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) 
 | --- | --- |
 | `GET /api/health` | Configured provider mode; not a provider connectivity check |
 | `POST /api/chat` | Alternating `messages` and optional selected `documentIds`; returns `message`, `mode`, optional `lookupId` and `a2ui` |
-| `GET /api/services` | Service discovery and adapter availability |
-| `GET /api/services/{id}/plan` | Task planning |
+| `GET /api/services?need=&category=&language=` | Service discovery: connected and guidance-only services |
+| `GET /api/services/{id}/plan?task=&language=` | Task planning |
 | `POST /api/services/{id}/form` | Examination A2UI form |
 | `GET/PUT/DELETE /api/chats[/id]` | Owner-scoped history |
 | `GET/POST /api/documents`, `GET/DELETE /api/documents/{id}` | Private documents and extraction |

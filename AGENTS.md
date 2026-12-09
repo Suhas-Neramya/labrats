@@ -22,7 +22,7 @@ On Windows, two tests in `internal/storage` fail because they assert Unix file m
 
 ## Rules that must not break
 
-1. **Private values never reach the model.** Collect index numbers, NICs, passwords and CAPTCHA tokens in the protected UI and send them straight to the API. Never put them in tool arguments the model writes, logs, caches or saved A2UI. The legacy MCP tool `start_exam_lookup` accepts an index number; do not add others like it.
+1. **Private values never reach the model.** Collect index numbers, NICs, passwords and CAPTCHA tokens in the protected UI and send them straight to the API. Never put them in tool arguments the model writes, logs, caches or saved A2UI. The legacy MCP tool `doenets_start_exam_lookup` accepts an index number; do not add others like it.
 2. **Humans complete CAPTCHA.** Never solve, bypass or automate it, including in tests.
 3. **Never invent official data.** Options come from the official service. Report failures instead of guessing. Copy year labels exactly, such as `2025(2026)`.
 4. **Fixed upstreams only.** Adapters call allowlisted HTTPS hosts with size, time and redirect limits. No tool accepts an arbitrary URL; the file relay accepts only validated resource paths.
