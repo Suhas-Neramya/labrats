@@ -15,6 +15,8 @@ import (
 
 	"google.golang.org/adk/v2/model"
 	"google.golang.org/genai"
+	"gov-ai/backend/internal/connectors"
+	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
@@ -400,4 +402,188 @@ type failingMasker struct{ masking.Masker }
 
 func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error) {
 	return "", errors.New("store unavailable")
+}
+
+func TestComposeSurfaceKeepsOnlyAServerAcceptedLayout(t *testing.T) {
+	good := []any{
+		map[string]any{"id": "root", "component": "Column", "children": []any{"t"}},
+		map[string]any{"id": "t", "component": "Text", "text": map[string]any{"@path": "/result/exam"}},
+	}
+	bad := []any{map[string]any{"id": "root", "component": "Column", "children": []any{"t"}}, map[string]any{"id": "t", "component": "Text", "text": "Index 12345678"}}
+	for name, tc := range map[string]struct {
+		components []any
+		keep       bool
+	}{"accepted": {good, true}, "rejected": {bad, false}} {
+		t.Run(name, func(t *testing.T) {
+			m := &scriptedModel{responses: []*genai.Content{
+				{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "compose_surface", Args: map[string]any{"components": tc.components}}}}},
+				genai.NewContentFromText("Done", genai.RoleModel),
+			}}
+			c, err := testClientWithModel(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+			response, err := c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Show my results compactly"}}, nil)
+			if err != nil || (response.Layout != nil) != tc.keep {
+				t.Fatalf("layout kept=%v want %v err=%v", response.Layout != nil, tc.keep, err)
+			}
+		})
+	}
+}
+
+type idCheckConnector struct{ got *[]string }
+
+func (idCheckConnector) Agency() contract.Agency {
+	return contract.Agency{ID: "idcheck", Name: contract.I18n{En: "ID check"}, HomeURL: "https://example.gov.lk/"}
+}
+func (idCheckConnector) Services() []contract.Service { return nil }
+func (c idCheckConnector) Tools() []contract.Tool {
+	return []contract.Tool{contract.NewTool("idcheck_lookup", "Look up a record by NIC.", func(_ context.Context, in struct {
+		Nic string `json:"nic"`
+	}) (any, error) {
+		*c.got = append(*c.got, in.Nic)
+		if in.Nic == "000000000V" {
+			return nil, fmt.Errorf("no record for %s", in.Nic)
+		}
+		return map[string]string{"status": "record found for " + in.Nic}, nil
+	})}
+}
+
+func unmaskingClient(t *testing.T, m model.LLM, got *[]string) *Client {
+	t.Helper()
+	store, err := storage.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	registry := connectors.MustNew(idCheckConnector{got})
+	registry.SetMasker(store.Masker())
+	c, err := NewWithMCPServer(m, mcpserver.NewFromRegistry(registry))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Close)
+	c.SetMasker(store.Masker())
+	return c
+}
+
+var nicPlaceholder = regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`)
+
+type placeholderCopier struct {
+	scriptedModel
+	tool string
+	arg  string
+}
+
+func (m *placeholderCopier) GenerateContent(ctx context.Context, req *model.LLMRequest, stream bool) iter.Seq2[*model.LLMResponse, error] {
+	if len(m.requests) == 0 {
+		var seen strings.Builder
+		for _, c := range req.Contents {
+			for _, p := range c.Parts {
+				seen.WriteString(p.Text)
+			}
+		}
+		m.responses = []*genai.Content{
+			{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: m.tool, Args: map[string]any{m.arg: nicPlaceholder.FindString(seen.String())}}}}},
+			genai.NewContentFromText("Done.", genai.RoleModel),
+		}
+	}
+	return m.scriptedModel.GenerateContent(ctx, req, stream)
+}
+
+func TestToolCallsGetRealValuesWhileTheModelOnlySeesPlaceholders(t *testing.T) {
+	var got []string
+	m := &placeholderCopier{tool: "idcheck_lookup", arg: "nic"}
+	c := unmaskingClient(t, m, &got)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	answer, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Look up NIC 912345678V"}}, nil, "en")
+	if err != nil || answer.Message != "Done." {
+		t.Fatalf("answer=%+v err=%v", answer, err)
+	}
+	if strings.Contains(fmt.Sprint(m.requests[1].Contents), "912345678") {
+		t.Fatalf("an echoed value reached the model: %v", m.requests[1].Contents)
+	}
+	if len(got) != 1 || got[0] != "912345678V" {
+		t.Fatalf("the connector handler received %v; want the real NIC", got)
+	}
+	if seen := modelSaw(&m.scriptedModel); strings.Contains(seen, "912345678") || !nicPlaceholder.MatchString(seen) {
+		t.Fatalf("model requests must hold the placeholder only:\n%s", seen)
+	}
+	for _, req := range m.requests {
+		for _, content := range req.Contents {
+			for _, p := range content.Parts {
+				if p.FunctionCall != nil && strings.Contains(fmt.Sprint(p.FunctionCall.Args), "912345678") {
+					t.Fatalf("model tool call holds the raw value: %v", p.FunctionCall.Args)
+				}
+				if p.FunctionResponse != nil && strings.Contains(fmt.Sprint(p.FunctionResponse.Response), "912345678") {
+					t.Fatalf("tool result shown to the model holds the raw value: %v", p.FunctionResponse.Response)
+				}
+			}
+		}
+	}
+}
+
+func TestShowSensitiveValueReachesTheUserNotTheModel(t *testing.T) {
+	var got []string
+	m := &placeholderCopier{tool: "show_sensitive_value", arg: "handle"}
+	c := unmaskingClient(t, m, &got)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	answer, err := c.ReplyWithDocumentsLanguage(ctx, []Message{
+		{Role: "user", Content: "My NIC is 912345678V"}, {Role: "assistant", Content: "Noted."}, {Role: "user", Content: "What is my NIC?"},
+	}, nil, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(answer.A2UI) != 1 || !nicPlaceholder.Match(answer.A2UI[0]) || strings.Contains(string(answer.A2UI[0]), "912345678") {
+		t.Fatalf("want one surface that holds the handle and not the value: %s", answer.A2UI)
+	}
+	if seen := modelSaw(&m.scriptedModel); strings.Contains(seen, "912345678") {
+		t.Fatalf("model saw the raw value:\n%s", seen)
+	}
+	if len(m.requests) != 1 {
+		t.Fatalf("the surface is returned without another model call; got %d calls", len(m.requests))
+	}
+}
+
+func TestDocumentWithNICReachesModelMasked(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	docs := []DocumentContext{{ID: "d1", Name: "0771234567.txt", Text: "Holder NIC 912345678V"}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Summarize"}}, docs, "en"); err != nil {
+		t.Fatal(err)
+	}
+	seen := modelSaw(m)
+	if strings.Contains(seen, "912345678") || strings.Contains(seen, "0771234567") || !regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`).MatchString(seen) {
+		t.Fatalf("document not masked:\n%s", seen)
+	}
+}
+
+func TestDocumentMaskingFailureRefusesAndNothingReachesModel(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("never", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	c.SetMasker(failingMasker{})
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o", ChatID: "c"})
+	docs := []DocumentContext{{ID: "d1", Name: "id.txt", Text: "NIC 912345678V"}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "hi"}}, docs, "en"); err == nil || len(m.requests) != 0 {
+		t.Fatalf("err=%v model calls=%d", err, len(m.requests))
+	}
+}
+
+func TestAlreadyMaskedDocumentIsNotMaskedTwice(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	masked, err := c.masker.Mask(ctx, masking.Scope{OwnerID: "o1", ChatID: "documents"}, "NIC 912345678V")
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := []DocumentContext{{ID: "d1", Name: "id.txt", Text: masked}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Summarize"}}, docs, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(modelSaw(m), masked) {
+		t.Fatalf("masked document text changed:\n%s", modelSaw(m))
+	}
 }
