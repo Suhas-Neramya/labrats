@@ -6,7 +6,7 @@ Owner: Akindu
 
 **Blocked by:** None (can start immediately)
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] Chat-seam test: a message with an NIC reaches the fake model only as a placeholder
 - [ ] The same value in one chat reuses its placeholder, and old and new NIC forms share one
