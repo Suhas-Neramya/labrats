@@ -59,6 +59,7 @@ func seam(t *testing.T) (masker *masking.Service, session *mcp.ClientSession, po
 		t.Fatal(err)
 	}
 	var searches []string
+	var mu sync.Mutex
 	gets = &atomic.Int32{}
 	portal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
@@ -67,7 +68,9 @@ func seam(t *testing.T) (masker *masking.Service, session *mcp.ClientSession, po
 			return
 		}
 		r.ParseForm()
+		mu.Lock()
 		searches = append(searches, r.PostForm.Get("search"))
+		mu.Unlock()
 		w.Write(found)
 	}))
 	t.Cleanup(portal.Close)
@@ -145,5 +148,32 @@ func TestARawNICWithNoOwnerNeverReachesThePortal(t *testing.T) {
 	}
 	if gets.Load() != 0 {
 		t.Fatal("portal was called")
+	}
+}
+
+func TestRawNICWithAStrayPlaceholderIsRefusedBySchema(t *testing.T) {
+	masker, session, searches, gets := seam(t)
+	masked, _ := masker.Mask(t.Context(), masking.Scope{OwnerID: "owner-1", ChatID: "c"}, "NIC "+realNIC)
+	placeholder := masked[strings.Index(masked, "⟦"):]
+	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "aswesuma_check_status", Arguments: map[string]any{"lookup_by": "nic", "nic": "199012345678", "note": placeholder},
+	})
+	if err == nil && !res.IsError {
+		t.Fatalf("raw NIC with a stray placeholder was accepted: %+v", res)
+	}
+	if len(*searches) != 0 || gets.Load() != 0 {
+		t.Fatal("portal was called")
+	}
+}
+
+func TestPlaceholdersFromTwoOwnersAreRefused(t *testing.T) {
+	masker, session, searches, _ := seam(t)
+	a, _ := masker.Mask(t.Context(), masking.Scope{OwnerID: "owner-1", ChatID: "c"}, "NIC "+realNIC)
+	b, _ := masker.Mask(t.Context(), masking.Scope{OwnerID: "owner-2", ChatID: "c"}, "NIC "+realNIC)
+	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "aswesuma_check_status", Arguments: map[string]any{"lookup_by": "nic", "nic": a[strings.Index(a, "⟦"):], "household_reference": b[strings.Index(b, "⟦"):]},
+	})
+	if err == nil && !res.IsError || len(*searches) != 0 {
+		t.Fatalf("mixed owners accepted: %+v", res)
 	}
 }

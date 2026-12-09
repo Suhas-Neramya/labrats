@@ -18,13 +18,13 @@ const (
 	statusURL  = "https://iwms.wbb.gov.lk/household/search"
 	nicPattern = `^(?:[0-9]{9}[VvXx]|[0-9]{12})$`
 	refPattern = `^(?:HH-)?[0-9]{1,2}-[0-9]{1,2}-[0-9]{2}-[0-9]{2}-[0-9]{3}-[0-9]{5}$`
-	// placeholder is what the agent passes; the registry unmasks it before the handler,
-	// which still validates the real value against nicPattern and refPattern.
-	placeholder = `⟦pii:[a-z_]+:[0-9a-f]{32}⟧`
-	toolStatus  = "aswesuma_check_status"
-	toolInfo    = "aswesuma_get_guidance"
-	statusFound = "An Aswesuma record was found. Its details are private and are not available to you."
-	statusNone  = "No Aswesuma record was found for that number."
+	// The agent passes the NIC as a placeholder; the registry unmasks it before the handler,
+	// which validates the real value against nicPattern. A raw NIC never passes the schema.
+	nicHandlePattern = `^⟦pii:nic:[0-9a-f]{32}⟧$`
+	toolStatus       = "aswesuma_check_status"
+	toolInfo         = "aswesuma_get_guidance"
+	statusFound      = "An Aswesuma record was found. Its details are private and are not available to you."
+	statusNone       = "No Aswesuma record was found for that number."
 )
 
 var (
@@ -98,13 +98,14 @@ func (c *Adapter) Tools() []contract.Tool {
 
 func statusSchema() *jsonschema.Schema {
 	return &jsonschema.Schema{
-		Type:     "object",
-		Required: []string{"lookup_by"},
+		Type:                 "object",
+		AdditionalProperties: &jsonschema.Schema{Not: &jsonschema.Schema{}},
+		Required:             []string{"lookup_by"},
 		Properties: map[string]*jsonschema.Schema{
 			"lookup_by": {Type: "string", Enum: []any{"household_reference", "nic"}},
-			"household_reference": {Type: "string", Pattern: "^(?:" + refPattern[1:len(refPattern)-1] + "|" + placeholder + ")$",
+			"household_reference": {Type: "string", Pattern: refPattern,
 				Extra: map[string]any{"x-govai-protected": "sensitive"}},
-			"nic": {Type: "string", Pattern: "^(?:" + nicPattern[1:len(nicPattern)-1] + "|" + placeholder + ")$",
+			"nic": {Type: "string", Pattern: nicHandlePattern,
 				Extra: map[string]any{"x-govai-protected": "sensitive"}},
 		},
 	}
