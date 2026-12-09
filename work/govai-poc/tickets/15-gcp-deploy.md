@@ -6,7 +6,7 @@ Owner: Rukshan
 
 **Blocked by:** 06, 07
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] A public URL serves the app and the chat works
 - [ ] Data persists across a redeploy
