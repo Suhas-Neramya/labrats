@@ -53,10 +53,10 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	for _, tool := range svc.Registry.Tools() {
 		connectorTools[tool.Name] = true
 	}
-	if len(listed.Tools) != 5+len(connectorTools) {
-		t.Fatalf("listed %d tools, want 5 core tools plus %d connector tools", len(listed.Tools), len(connectorTools))
+	if len(listed.Tools) != 7+len(connectorTools) {
+		t.Fatalf("listed %d tools, want 7 core tools plus %d connector tools", len(listed.Tools), len(connectorTools))
 	}
-	core := map[string]bool{"discover_government_services": true, "plan_service_task": true, "get_service_form": true, "show_sensitive_value": true, "get_job_status": true}
+	core := map[string]bool{"discover_government_services": true, "plan_service_task": true, "get_service_form": true, "show_sensitive_value": true, "get_job_status": true, "describe_result_schema": true, "compose_surface": true}
 	toolNames := map[string]bool{}
 	for _, item := range listed.Tools {
 		toolNames[item.Name] = true

@@ -1,11 +1,14 @@
 import { isUpdateBatch, parseA2UI } from '../a2ui/parser.ts';
 import { foldUpdates } from '../a2ui/updates.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
+import { advanceForm, fetchFormStep, submitForm } from '../a2ui/forms.ts';
+import type { FormEvent, FormProgress } from '../a2ui/forms.ts';
+import { isProtectedGone } from '../a2ui/protected.ts';
 import { readDoenetsContent } from '../api/doenets.ts';
 import { requestExamLookupForm } from '../api/exams.ts';
 import type { DoenetsContent } from '../api/types.ts';
 
-type Host = { epoch: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; formChanged: () => void; contentShown: () => void };
+type Host = { epoch: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; formChanged: () => void; contentShown: () => void; formSubmitted: (note: string, lookupId?: string) => void };
 type ExamContext = { exam?: 'al' | 'ol' | 'scholarship'; year?: string; surfaceId?: string };
 
 /** Official service forms and the public information retrieved through them. */
@@ -15,6 +18,10 @@ export class Services {
   /** Updates applied to the open surface since it was created; the mounted renderer applies them in place. */
   formUpdates = $state<A2UIMessage[]>([]);
   content = $state<DoenetsContent[]>([]);
+  /** The private result surface a submitted form returned; it is shown to the user and never saved. */
+  result = $state<A2UIMessage[]>([]);
+  /** Values kept between the steps of a generated form; they stay in the browser until the last step submits. */
+  #progress: FormProgress = { step: 0, values: {} };
   busy = $state(false);
   error = $state('');
   notice = $state('');
@@ -28,15 +35,17 @@ export class Services {
     this.abort();
     this.#request = undefined;
     this.busy = false; this.error = ''; this.notice = '';
-    this.form = form; this.formUpdates = []; this.content = [];
+    this.form = form; this.formUpdates = []; this.content = []; this.result = [];
+    this.#progress = { step: 0, values: {} };
   }
 
   abort() { this.#request?.abort(); }
 
   async showForm(form: A2UIMessage[]) {
     const profile = parseA2UI(form)?.profile;
-    if (profile !== 'exam' && profile !== 'doenets') { this.error = 'This form could not be displayed safely.'; return; }
-    this.form = form; this.formUpdates = [];
+    if (profile !== 'exam' && profile !== 'doenets' && profile !== 'form') { this.error = 'This form could not be displayed safely.'; return; }
+    this.form = form; this.formUpdates = []; this.result = [];
+    if (profile === 'form') { this.#progress = { step: 0, values: {} }; return; }
     await this.#host.formShown(profile);
   }
 
@@ -48,7 +57,7 @@ export class Services {
   async accept(messages: A2UIMessage[]): Promise<'created' | 'updated' | 'deleted' | 'rejected'> {
     if (!isUpdateBatch(messages)) {
       const profile = parseA2UI(messages)?.profile;
-      if (profile === 'exam' || profile === 'doenets') { await this.showForm(messages); return 'created'; }
+      if (profile === 'exam' || profile === 'doenets' || profile === 'form') { await this.showForm(messages); return 'created'; }
       this.form = []; this.formUpdates = [];
       return 'rejected';
     }
@@ -57,7 +66,8 @@ export class Services {
     if (outcome.kind === 'deleted') { this.form = []; this.formUpdates = []; this.#host.formChanged(); return 'deleted'; }
     this.form = outcome.snapshot;
     this.formUpdates = [...this.formUpdates, ...messages];
-    await this.#host.formShown(parseA2UI(outcome.snapshot)?.profile === 'doenets' ? 'doenets' : 'exam');
+    const shown = parseA2UI(outcome.snapshot)?.profile;
+    if (shown !== 'form') await this.#host.formShown(shown === 'doenets' ? 'doenets' : 'exam');
     return 'updated';
   }
 
@@ -66,6 +76,45 @@ export class Services {
     const open = parseA2UI(this.form);
     const surfaceId = open?.profile === 'exam' ? open.surfaceId : undefined;
     await this.#run('The protected examination form is unavailable.', signal => this.#examForm(signal, { ...(data as ExamContext), ...(surfaceId ? { surfaceId } : {}) }));
+  }
+
+  /** A generated form's button: keep the step's values, and on the last step post them straight to the API (no model). */
+  async submitGeneratedForm(event: FormEvent, values: Record<string, string>): Promise<'reset' | undefined> {
+    if (this.#host.busy() || this.busy) return;
+    const step = advanceForm(this.#progress, values, event);
+    if (!step.submit) {
+      await this.#run('The next step of the form could not be loaded.', async (signal, isCurrent) => {
+        const messages = await fetchFormStep(event.tool, step.progress.step, signal);
+        if (!isCurrent()) return;
+        if (await this.accept(messages) !== 'created') throw new Error('The next step of the form could not be displayed safely.');
+        this.#progress = step.progress;
+      });
+      return;
+    }
+    this.#progress = step.progress;
+    let outcome: 'reset' | undefined;
+    await this.#run('The form could not be submitted.', async (signal, isCurrent) => {
+      let response;
+      try { response = await submitForm(event.tool, step.submit!, signal); }
+      catch (error) {
+        // The server no longer holds a protected value (expired, used or not for this field): the form must clear them so the user enters them again.
+        if (isProtectedGone(error)) outcome = 'reset';
+        throw error;
+      }
+      if (!isCurrent()) return;
+      this.form = []; this.formUpdates = [];
+      this.#progress = { step: 0, values: {} };
+      this.result = response.a2ui && parseA2UI(response.a2ui)?.profile === 'result' ? response.a2ui : [];
+      this.#host.formSubmitted(response.note, response.lookupId);
+    });
+    // Handles from earlier steps went stale too, and only this step's fields can be cleared in place: start again from the first step.
+    if (outcome === 'reset' && step.progress.step > 0) {
+      await this.#run('The form could not be restarted.', async (signal, isCurrent) => {
+        const messages = await fetchFormStep(event.tool, 0, signal);
+        if (isCurrent() && await this.accept(messages) !== 'created') throw new Error('The form could not be displayed safely.');
+      });
+    }
+    return outcome;
   }
 
   async read(data: { section: string; query: string; language: string }) {

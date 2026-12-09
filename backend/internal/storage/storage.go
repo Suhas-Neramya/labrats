@@ -72,7 +72,9 @@ type SavedChat struct {
 }
 
 type Credential struct {
-	ID        string `json:"id"`
+	ID string `json:"id"`
+	// Handle is the unguessable reference connectors resolve (see credential_handles.go).
+	Handle    string `json:"handle"`
 	ServiceID string `json:"serviceId"`
 	Label     string `json:"label"`
 	CreatedAt int64  `json:"createdAt"`
@@ -517,6 +519,10 @@ type credentialInput struct {
 	Password  string `json:"password"`
 }
 
+func (in credentialInput) valid() bool {
+	return serviceIDs[in.ServiceID] && in.Label != "" && len(in.Label) <= 100 && in.Username != "" && len(in.Username) <= 1024 && in.Password != "" && len(in.Password) <= 4096
+}
+
 func (s *Store) handleCredentials(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/api/credentials" {
 		http.NotFound(w, r)
@@ -542,6 +548,7 @@ func (s *Store) handleCredentials(w http.ResponseWriter, r *http.Request) {
 				fail(w, 500, "storage unavailable")
 				return
 			}
+			c.Handle = handleFor(c.ID)
 			list = append(list, c)
 		}
 		if rows.Err() != nil {
@@ -561,7 +568,7 @@ func (s *Store) handleCredentials(w http.ResponseWriter, r *http.Request) {
 		}
 		in.ServiceID = strings.TrimSpace(in.ServiceID)
 		in.Label = strings.TrimSpace(in.Label)
-		if !serviceIDs[in.ServiceID] || in.Label == "" || len(in.Label) > 100 || in.Username == "" || len(in.Username) > 1024 || in.Password == "" || len(in.Password) > 4096 {
+		if !in.valid() {
 			fail(w, 400, "service, label, username and password are required")
 			return
 		}
@@ -600,14 +607,12 @@ func (s *Store) handleCredential(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "same-origin request required")
 		return
 	}
-	res, e := s.db.Exec(`DELETE FROM credentials WHERE owner=? AND id=?`, ownerID, id)
-	if e != nil {
-		fail(w, 500, "protected storage unavailable")
-		return
-	}
-	n, _ := res.RowsAffected()
-	if n == 0 {
+	switch e = s.DeleteSecret(r.Context(), ownerID, secretHandlePrefix+id); {
+	case errors.Is(e, ErrNotFound):
 		http.NotFound(w, r)
+		return
+	case e != nil:
+		fail(w, 500, "protected storage unavailable")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -621,6 +626,7 @@ func (s *Store) createCredential(ownerID string, in credentialInput) (Credential
 	if c.ID == "" {
 		return Credential{}, errors.New("random source unavailable")
 	}
+	c.Handle = handleFor(c.ID)
 	block, e := aes.NewCipher(s.key)
 	if e != nil {
 		return Credential{}, e

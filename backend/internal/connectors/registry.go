@@ -4,13 +4,16 @@ package connectors
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/jobs"
+	"gov-ai/backend/internal/masking"
 )
 
 // Registry holds the registered connectors. It is read-only after New.
@@ -21,6 +24,7 @@ type Registry struct {
 	owner      map[string]contract.Connector // service ID -> connector, connected services only
 	tools      []contract.Tool
 	byName     map[string]contract.Tool
+	masker     masking.Masker
 	jobs       *jobs.Manager
 }
 
@@ -95,14 +99,72 @@ func MustNew(connectors ...contract.Connector) *Registry {
 // Tools returns every connector tool, in registration order.
 func (r *Registry) Tools() []contract.Tool { return slices.Clone(r.tools) }
 
-// Call runs a connector tool. Every connector call goes through here, so this is
-// where arguments will be unmasked before the handler sees them (Contract 3).
+// SetMasker turns on unmasking; call it once before serving.
+func (r *Registry) SetMasker(m masking.Masker) { r.masker = m }
+
+var handleRE = regexp.MustCompile(`⟦pii:[a-z_]+:[0-9a-f]{32}⟧`)
+
+// Call runs a connector tool. Placeholders in args are unmasked before the handler runs, and values it echoes are swapped back so the model never sees them.
 func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (contract.Result, error) {
 	t, ok := r.byName[name]
 	if !ok || t.Handler == nil {
 		return contract.Result{}, fmt.Errorf("unknown tool %q", name)
 	}
-	return t.Handler(ctx, args)
+	if r.masker == nil {
+		return t.Handler(ctx, args)
+	}
+	real, err := r.masker.UnmaskArgs(ctx, args)
+	if err != nil {
+		return contract.Result{}, errors.New("a protected value in the request could not be used")
+	}
+	result, err := t.Handler(ctx, real)
+	if encoded, marshalErr := json.Marshal(args); marshalErr == nil {
+		pairs := map[string]string{}
+		for _, h := range handleRE.FindAllString(string(encoded), -1) {
+			if v, e := r.masker.Unmask(ctx, h); e == nil && v.Text != "" {
+				pairs[v.Text] = h
+			}
+		}
+		result, err = scrub(result, err, pairs)
+	}
+	return result, err
+}
+
+func scrub(result contract.Result, err error, pairs map[string]string) (contract.Result, error) {
+	if len(pairs) == 0 {
+		return result, err
+	}
+	swap := func(s string) string {
+		for value, handle := range pairs {
+			s = strings.ReplaceAll(s, value, handle)
+		}
+		return s
+	}
+	if err != nil {
+		err = errors.New(swap(err.Error()))
+	}
+	if result.Data != nil {
+		if encoded, e := json.Marshal(result.Data); e == nil {
+			var clean any
+			if json.Unmarshal([]byte(swap(string(encoded))), &clean) == nil {
+				result.Data = clean
+			}
+		}
+	}
+	return result, err
+}
+
+var formToolNames = []string{"doenets_start_exam_lookup"}
+
+// Tool implements a2ui.ToolLookup: it returns a connector tool that has a
+// schema-driven form, and no other. It is the one allowlist behind both get_service_form and the form submit route, so a
+// tool that is not listed can be neither shown as a form nor run from one.
+func (r *Registry) Tool(name string) (contract.Tool, bool) {
+	if !slices.Contains(formToolNames, name) {
+		return contract.Tool{}, false
+	}
+	t, ok := r.byName[name]
+	return t, ok && t.Handler != nil
 }
 
 // ServiceView is a service as discovery and the HTTP catalog show it, in one language.
