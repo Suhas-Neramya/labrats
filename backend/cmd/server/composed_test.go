@@ -97,7 +97,7 @@ func TestAgentComposedLayoutIsBoundServerSideAndModelNeverSeesValues(t *testing.
 		call("get_service_form", map[string]any{"serviceId": "exams"}),
 	}}
 	do := composedHarness(t, llm)
-	chatResponse := do("POST", "/api/chat", `{"messages":[{"role":"user","content":"Check my A/L results, show grades clearly"}]}`)
+	chatResponse := do("POST", "/api/chat", `{"messages":[{"role":"user","content":"Check my A/L results, show grades clearly"}],"chatId":"c1"}`)
 	if chatResponse.Code != 200 || strings.Contains(chatResponse.Body.String(), "/result/") {
 		t.Fatalf("chat: %d %s", chatResponse.Code, chatResponse.Body)
 	}
@@ -127,7 +127,7 @@ func TestInvalidComposedLayoutFallsBackToStandardCard(t *testing.T) {
 		call("get_service_form", map[string]any{"serviceId": "exams"}),
 	}}
 	do := composedHarness(t, llm)
-	if w := do("POST", "/api/chat", `{"messages":[{"role":"user","content":"Check my A/L results"}]}`); w.Code != 200 {
+	if w := do("POST", "/api/chat", `{"messages":[{"role":"user","content":"Check my A/L results"}],"chatId":"c1"}`); w.Code != 200 {
 		t.Fatal(w.Body)
 	}
 	result := finish(t, do)
@@ -143,7 +143,7 @@ func TestLayoutRepeatingResultValueFallsBack(t *testing.T) {
 		call("get_service_form", map[string]any{"serviceId": "exams"}),
 	}}
 	do := composedHarness(t, llm)
-	do("POST", "/api/chat", `{"messages":[{"role":"user","content":"Check my A/L results"}]}`)
+	do("POST", "/api/chat", `{"messages":[{"role":"user","content":"Check my A/L results"}],"chatId":"c1"}`)
 	result := finish(t, do)
 	if strings.Contains(result, "Top subject") {
 		t.Fatalf("layout that repeats a value was shown: %s", result)
