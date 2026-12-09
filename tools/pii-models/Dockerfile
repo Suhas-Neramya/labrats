@@ -6,3 +6,4 @@ RUN echo "torch==2.5.1" > /constraints.txt
 ENV PIP_CONSTRAINT=/constraints.txt
 RUN pip install --no-cache-dir "transformers==4.46.3" "optimum[onnxruntime]==1.23.3" onnxruntime==1.20.1 \
     huggingface_hub sentencepiece protobuf accelerate "numpy<2" onnx
+RUN pip install --no-cache-dir "pyarrow==19.0.1"

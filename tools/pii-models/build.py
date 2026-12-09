@@ -71,16 +71,28 @@ def build_gate():
     dst = OUT / "gate"
     if (dst / "model.onnx").exists() and not FORCE:
         print("gate: present, skipping"); return
-    from optimum.onnxruntime import ORTModelForSequenceClassification
     base, tr = PINS["gate_base"], PINS["gate_training"]
     data = REPO / tr["data"]
     if sha256(data) != tr["data_sha256"]:
         sys.exit("training data changed: update pins.json deliberately")
-    pt = WORK / "gate-pt"
+    pt = WORK / "gate-pt"  # kept in a volume, so a failed export does not repeat 30 minutes of training
+    if FORCE or not (pt / "threshold.json").exists():
+        shutil.rmtree(pt, ignore_errors=True)
+        train(base, tr, data, pt)
+    else:
+        print("gate: reusing trained weights in", pt)
+    export_gate(pt, dst, base, tr)
+
+
+def train(base, tr, data, pt):
     subprocess.run([sys.executable, str(REPO / "tools/pii-bench/train_binary.py"), "--base", base["repo"],
                     "--revision", base["revision"], "--out", str(pt), "--epochs", str(tr["epochs"]),
                     "--max-len", str(tr["max_len"]), "--seed", str(tr["seed"]),
                     "--train", str(data)], check=True)
+
+
+def export_gate(pt, dst, base, tr):
+    from optimum.onnxruntime import ORTModelForSequenceClassification
     fp = WORK / "gate-fp32"
     ORTModelForSequenceClassification.from_pretrained(pt, export=True).save_pretrained(fp)
     quantize(fp, "model.onnx", WORK / "gate-q", per_channel=False)

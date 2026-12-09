@@ -185,6 +185,7 @@ def load(models: Path):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    wbufsize = 1 << 16  # send headers and body in one packet; separate writes cost 40 ms of delayed ACK
 
     def log_message(self, fmt, *args):  # never log request bodies or text
         pass
