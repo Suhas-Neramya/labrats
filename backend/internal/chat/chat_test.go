@@ -706,6 +706,9 @@ func TestSystemPromptStatesTheIntentRules(t *testing.T) {
 			t.Errorf("system prompt lost %q", want)
 		}
 	}
+	if len(req.Tools) == 0 {
+		t.Fatal("request carries no tools")
+	}
 	registered := map[string]bool{}
 	for name := range req.Tools {
 		registered[name] = true
