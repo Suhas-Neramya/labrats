@@ -16,9 +16,9 @@ Go 1.26, standard `net/http`, SQLite (pure Go, no CGO), Google ADK, MCP Go SDK.
 | `internal/storage` | Sessions, chats, documents, credential vault |
 | `internal/cache` | Bounded TTL cache |
 
-## Chat behaviour is frozen
+## Changing chat behaviour
 
-Do not change the system prompt (`chat/instructions.go`), language instructions, conversation history, agent tool names, descriptions, limits or results without the maintainers' explicit request. This includes changes meant only to save tokens.
+The system prompt (`chat/instructions.go`), language instructions, conversation history, agent tool names, descriptions, limits and results may change when the chat tests pass and one teammate reviews the PR. Say in the PR what the model now sees differently.
 
 ## Caching
 
@@ -28,7 +28,6 @@ Cache only successful public upstream responses: one minute for exam options, fi
 
 1. Confirm an official, permitted data source and record it in `docs/agencies.md`.
 2. Create `internal/<agency>` modelled on `internal/doenets`: fixed hosts, body cap, timeout, redirect check, cache.
-3. Register HTTP routes in `cmd/server` and MCP tools in `mcpserver`. MCP tools also reach the built-in agent, so get the maintainers' agreement first.
+3. Register HTTP routes in `cmd/server` and MCP tools in `mcpserver`. MCP tools also reach the built-in agent, so the chat tests must pass and a teammate must review the PR.
 4. Add it to `services.Catalog()`, with `Connected: true` once the adapter works.
-5. Add WebMCP tools in `frontend/src/lib/webmcp/` calling the same HTTP routes.
-6. Add fixture tests, including malformed, oversized, redirected and unavailable upstreams.
+5. Add fixture tests, including malformed, oversized, redirected and unavailable upstreams.

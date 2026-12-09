@@ -6,8 +6,6 @@ import { deleteLookup, getLookup } from '../api/lookups.ts';
 import type { Message } from '../api/types.ts';
 import { renderer } from '../content/renderer.svelte.ts';
 import { preferences } from '../preferences/preferences.svelte.ts';
-import { registerExamTools } from '../webmcp/index.ts';
-import type { ModelContext } from '../webmcp/index.ts';
 import { Conversations } from './conversations.svelte.ts';
 import { Documents } from './documents.svelte.ts';
 import { restoreHistory } from './history.ts';
@@ -64,7 +62,7 @@ export class ChatSession {
 
   get started() { return this.messages.length > 0 || !!this.lookup.current || this.lookup.earlier.length > 0 || this.services.content.length > 0; }
 
-  /** Restores saved state and registers WebMCP tools until the returned cleanup runs. */
+  /** Restores saved state; the returned cleanup cancels open requests. */
   start() {
     const { conversations } = this;
     try {
@@ -86,13 +84,7 @@ export class ChatSession {
     });
     this.documents.load();
 
-    const controller = new AbortController();
-    const context = (document as Document & { modelContext?: ModelContext }).modelContext
-      ?? (navigator as Navigator & { modelContext?: ModelContext }).modelContext;
-    void registerExamTools(context, controller.signal, content => this.services.showContent(content), form => { void this.services.showForm(form); })
-      .catch(() => { controller.abort(); });
     return () => {
-      controller.abort();
       this.#request?.abort();
       this.services.abort();
       this.lookup.clear(false);

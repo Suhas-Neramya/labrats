@@ -6,10 +6,10 @@ Owner: Ashen
 
 **Blocked by:** None (can start immediately)
 
-**Status:** todo
+**Status:** done
 
-- [ ] Nothing in the repo mentions WebMCP or `navigator.modelContext` (case-insensitive search)
-- [ ] AGENTS.md rule 8 reads as decided in the spec
-- [ ] Chat still answers exam questions; `make check` passes
+- [x] Nothing in the repo mentions WebMCP or `navigator.modelContext` (case-insensitive search)
+- [x] AGENTS.md rule 8 reads as decided in the spec
+- [x] Chat still answers exam questions; `make check` passes
 
 Spec: [spec.md](../spec.md)

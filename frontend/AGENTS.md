@@ -20,7 +20,6 @@ src/
     i18n/               English keys; si.ts and ta.ts load on demand
     preferences/        theme and language
     verification/       hCaptcha loader, pointer mapping
-    webmcp/             browser tools for AI agents
   styles/               index.css imports in cascade order
 ```
 

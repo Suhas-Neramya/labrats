@@ -15,17 +15,6 @@ The 16 Department of Examinations sections:
 - **Protected lookup (1):** examination results.
 - **Link only (3):** contact, Tell the Commissioner, other examination results.
 
-## WebMCP tools in the browser
-
-| Tool | Reads or opens |
-| --- | --- |
-| `get_exam_options`, `list_exam_services`, `get_exam_service` | Official exams, years, guidance |
-| `list_doenets_sections`, `read_doenets_content` | Public Department content |
-| `start_exam_lookup`, `show_exam_lookup_form` | Protected form in chat; no index number accepted |
-| `show_doenets_services` | Service browser form |
-
-All eight serve the Department of Examinations. WebMCP needs browser support; the ordinary UI and the server's MCP endpoint do not.
-
 ## Candidates
 
 "Responded" means the homepage returned HTTP 200 to one request on 2026-11-30. It does not show that an API exists or that automated use is permitted. Confirm both with the agency before building.
