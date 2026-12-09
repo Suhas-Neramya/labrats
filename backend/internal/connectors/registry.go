@@ -154,7 +154,7 @@ func scrub(result contract.Result, err error, pairs map[string]string) (contract
 	return result, err
 }
 
-var formToolNames = []string{"doenets_start_exam_lookup"}
+var formToolNames = []string{"doenets_start_exam_lookup", "ebmd_request_certificate"}
 
 // Tool implements a2ui.ToolLookup: it returns a connector tool that has a
 // schema-driven form, and no other. It is the one allowlist behind both get_service_form and the form submit route, so a

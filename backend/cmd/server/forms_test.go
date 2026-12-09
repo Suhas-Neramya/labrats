@@ -179,3 +179,38 @@ func (demoConnector) Agency() contract.Agency {
 }
 func (demoConnector) Services() []contract.Service { return nil }
 func (d demoConnector) Tools() []contract.Tool     { return []contract.Tool{d.tool} }
+
+// With no browser worker running, a valid certificate request fails as "worker unavailable".
+// That answer, and not "a session is required", shows the form route put the
+// session's owner in the tool's context; and no PIN was requested.
+func TestEBMDFormSubmitReachesTheConnectorWithTheSessionOwner(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := lookups.NewNativeClient()
+	worker.Options = testfixtures.ExamOptionsClient()
+	handler, _ := testRoutes(t, client, worker, t.TempDir())
+	call := func(path, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", path, strings.NewReader(body))
+		r.Host = "gov-ai.local"
+		r.Header.Set("Origin", "http://gov-ai.local")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w
+	}
+	handle := func(field, value string) string {
+		rec := call("/api/protected/ebmd_request_certificate/"+field, `{"value":"`+value+`"}`)
+		var out struct{ Handle string }
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		if rec.Code != 200 || out.Handle == "" {
+			t.Fatalf("protected post %s: %d %s", field, rec.Code, rec.Body)
+		}
+		return out.Handle
+	}
+	values := `{"values":{"requester_name":"Test Person","nic":"` + handle("nic", "199012345678") + `","phone_number":"` + handle("phone_number", "0771234567") + `","certificate_type":"Birth","registered_district":"Colombo","event_date":"1990-05-01","person_name":"Child Name","gender":"Female","delivery_type":"Collect","collection_district":"Colombo","collection_ds":"Colombo"}}`
+	rec := call("/api/forms/ebmd_request_certificate/submit", values)
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "browser worker") {
+		t.Fatalf("submit: %d %s", rec.Code, rec.Body)
+	}
+}
