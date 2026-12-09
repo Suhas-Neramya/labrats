@@ -186,7 +186,6 @@ func TestCatalogRoutes(t *testing.T) {
 	}
 }
 
-// stubMasker swaps "⟦pii:x:1⟧" for a real value, as the placeholder store does.
 type stubMasker struct{ masking.Masker }
 
 func (stubMasker) UnmaskArgs(_ context.Context, args map[string]any) (map[string]any, error) {

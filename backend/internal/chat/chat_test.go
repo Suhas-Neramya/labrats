@@ -403,7 +403,6 @@ func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error
 	return "", errors.New("store unavailable")
 }
 
-// idCheckConnector records what its handler receives and answers with a status line.
 type idCheckConnector struct{ got *[]string }
 
 func (idCheckConnector) Agency() contract.Agency {
@@ -415,7 +414,10 @@ func (c idCheckConnector) Tools() []contract.Tool {
 		Nic string `json:"nic"`
 	}) (any, error) {
 		*c.got = append(*c.got, in.Nic)
-		return map[string]string{"status": "record found"}, nil
+		if in.Nic == "000000000V" {
+			return nil, fmt.Errorf("no record for %s", in.Nic)
+		}
+		return map[string]string{"status": "record found for " + in.Nic}, nil
 	})}
 }
 
@@ -471,6 +473,9 @@ func TestToolCallsGetRealValuesWhileTheModelOnlySeesPlaceholders(t *testing.T) {
 	answer, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Look up NIC 912345678V"}}, nil, "en")
 	if err != nil || answer.Message != "Done." {
 		t.Fatalf("answer=%+v err=%v", answer, err)
+	}
+	if strings.Contains(fmt.Sprint(m.requests[1].Contents), "912345678") {
+		t.Fatalf("an echoed value reached the model: %v", m.requests[1].Contents)
 	}
 	if len(got) != 1 || got[0] != "912345678V" {
 		t.Fatalf("the connector handler received %v; want the real NIC", got)

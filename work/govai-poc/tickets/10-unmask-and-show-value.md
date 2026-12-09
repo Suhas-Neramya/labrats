@@ -6,10 +6,10 @@ Owner: Akindu
 
 **Blocked by:** 02, 04, 05
 
-**Status:** in progress
+**Status:** done
 
-- [ ] An exam lookup with a masked index number works end to end
-- [ ] "What is my student ID?" shows the value, and the fake model's requests never contain it
-- [ ] The value endpoint refuses other owners
+- [x] An exam lookup with a masked index number works end to end
+- [x] "What is my student ID?" shows the value, and the fake model's requests never contain it
+- [x] The value endpoint refuses other owners
 
 Spec: [spec.md](../spec.md)

@@ -4,8 +4,10 @@ package connectors
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -98,23 +100,60 @@ func (r *Registry) Tools() []contract.Tool { return slices.Clone(r.tools) }
 // SetMasker turns on unmasking. Call it once at startup, before serving.
 func (r *Registry) SetMasker(m masking.Masker) { r.masker = m }
 
-// Call runs a connector tool. Every connector call goes through here: with a
-// masker set, placeholders in the arguments are replaced by their values first,
-// so a handler never sees a placeholder (Contract 3). A placeholder that cannot
-// be resolved stops the call; the handler never runs with a placeholder left in.
+var handleRE = regexp.MustCompile(`⟦pii:[a-z_]+:[0-9a-f]{32}⟧`)
+
+// Call runs a connector tool. With a masker set, placeholders in the arguments are
+// replaced by their values before the handler runs (Contract 3), and any of those
+// values the handler echoes in its result or error go back as the placeholder, so
+// they never reach the model. An unresolvable placeholder stops the call.
 func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (contract.Result, error) {
 	t, ok := r.byName[name]
 	if !ok || t.Handler == nil {
 		return contract.Result{}, fmt.Errorf("unknown tool %q", name)
 	}
-	if r.masker != nil {
-		real, err := r.masker.UnmaskArgs(ctx, args)
-		if err != nil {
-			return contract.Result{}, errors.New("a protected value in the request could not be used; ask the user to try again")
-		}
-		args = real
+	if r.masker == nil {
+		return t.Handler(ctx, args)
 	}
-	return t.Handler(ctx, args)
+	real, err := r.masker.UnmaskArgs(ctx, args)
+	if err != nil {
+		return contract.Result{}, errors.New("a protected value in the request could not be used")
+	}
+	result, err := t.Handler(ctx, real)
+	if encoded, marshalErr := json.Marshal(args); marshalErr == nil {
+		pairs := map[string]string{}
+		for _, h := range handleRE.FindAllString(string(encoded), -1) {
+			if v, e := r.masker.Unmask(ctx, h); e == nil && v.Text != "" {
+				pairs[v.Text] = h
+			}
+		}
+		result, err = scrub(result, err, pairs)
+	}
+	return result, err
+}
+
+// scrub puts placeholders back in place of the values they stand for.
+func scrub(result contract.Result, err error, pairs map[string]string) (contract.Result, error) {
+	if len(pairs) == 0 {
+		return result, err
+	}
+	swap := func(s string) string {
+		for value, handle := range pairs {
+			s = strings.ReplaceAll(s, value, handle)
+		}
+		return s
+	}
+	if err != nil {
+		err = errors.New(swap(err.Error()))
+	}
+	if result.Data != nil {
+		if encoded, e := json.Marshal(result.Data); e == nil {
+			var clean any
+			if json.Unmarshal([]byte(swap(string(encoded))), &clean) == nil {
+				result.Data = clean
+			}
+		}
+	}
+	return result, err
 }
 
 // ServiceView is a service as discovery and the HTTP catalog show it, in one language.

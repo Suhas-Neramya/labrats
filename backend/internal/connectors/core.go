@@ -50,7 +50,7 @@ func (r *Registry) showSensitiveValue(ctx context.Context, handle, label string)
 		return nil, errors.New("showing saved sensitive values is not available")
 	}
 	if _, err := r.masker.Unmask(ctx, handle); err != nil {
-		return nil, errors.New("that value is unknown; ask the user to give it again if they still need it")
+		return nil, errors.New("that value is not available to show")
 	}
 	if label = strings.TrimSpace(label); label == "" || len(label) > 80 {
 		label = "Your saved value"
