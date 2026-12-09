@@ -1,0 +1,172 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "f1",
+            "f2",
+            "f3",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Doenets start lookup",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "Start a results lookup.",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/exam"
+                  }
+                }
+              },
+              "message": "Examination is required."
+            }
+          ],
+          "component": "ChoicePicker",
+          "id": "f1",
+          "label": "Examination",
+          "options": [
+            {
+              "label": "al",
+              "value": "al"
+            },
+            {
+              "label": "ol",
+              "value": "ol"
+            },
+            {
+              "label": "scholarship",
+              "value": "scholarship"
+            }
+          ],
+          "value": {
+            "@path": "/exam"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/year"
+                  }
+                }
+              },
+              "message": "Year is required."
+            },
+            {
+              "condition": {
+                "@call": "regex",
+                "args": {
+                  "pattern": "^\\d{4}(\\(\\d{4}\\))?$",
+                  "value": {
+                    "@path": "/year"
+                  }
+                }
+              },
+              "message": "Enter a valid year."
+            }
+          ],
+          "component": "TextField",
+          "id": "f2",
+          "label": "Year",
+          "value": {
+            "@path": "/year"
+          },
+          "variant": "shortText"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/indexNumber"
+                  }
+                }
+              },
+              "message": "Index number is required."
+            },
+            {
+              "condition": {
+                "@call": "regex",
+                "args": {
+                  "pattern": "^\\d{7,8}$",
+                  "value": {
+                    "@path": "/indexNumber"
+                  }
+                }
+              },
+              "message": "Enter a valid index number."
+            }
+          ],
+          "component": "TextField",
+          "id": "f3",
+          "label": "Index number",
+          "value": {
+            "@path": "/indexNumber"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "exam": {
+                  "@path": "/exam"
+                },
+                "indexNumber": {
+                  "@path": "/indexNumber"
+                },
+                "year": {
+                  "@path": "/year"
+                }
+              },
+              "name": "submit:doenets_start_lookup"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "exam": [],
+        "indexNumber": "",
+        "year": ""
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]
