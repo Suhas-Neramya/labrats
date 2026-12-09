@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -91,7 +92,7 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 		t.Fatalf("contextual trusted form: %#v %v", form, err)
 	}
 	formJSON, _ := json.Marshal(form.StructuredContent)
-	if !strings.Contains(string(formJSON), `"missingFields":["indexNumber"]`) || strings.Contains(string(formJSON), `"indexNumber":"`) {
+	if !strings.Contains(string(formJSON), `"missingFields":["indexNumber"]`) || regexp.MustCompile(`"indexNumber":"[^"]`).Match(formJSON) {
 		t.Fatalf("contextual form metadata/model invalid: %s", formJSON)
 	}
 	invalidForm, invalidErr := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_service_form", Arguments: map[string]any{"serviceId": "exams", "exam": "ol", "year": "2025"}})

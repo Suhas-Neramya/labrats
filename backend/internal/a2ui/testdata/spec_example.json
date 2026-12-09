@@ -1,0 +1,8 @@
+[{"version":"1.0","createSurface":{"surfaceId":"nic_form_0123456789abcdef01234567","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+ "dataModel":{"nic":""},
+ "components":[
+  {"id":"root","component":"Column","children":["nic","go"]},
+  {"id":"nic","component":"TextField","label":"NIC number","value":{"@path":"/nic"},
+   "@checks":[{"condition":{"@call":"regex","args":{"value":{"@path":"/nic"},"pattern":"^([0-9]{9}[vVxX]|[0-9]{12})$"}},"message":"Enter a valid NIC"}]},
+  {"id":"go","component":"Button","child":"go_l","action":{"event":{"name":"submit","context":{"nic":{"@path":"/nic"}}}}},
+  {"id":"go_l","component":"Text","text":"Continue"}]}}]

@@ -8,6 +8,7 @@ import (
 	"iter"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -202,7 +203,7 @@ func TestA2UIOnlyComesFromTrustedFormToolResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	response, err := c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Start an exam lookup"}}, nil)
-	if err != nil || len(response.A2UI) != 3 {
+	if err != nil || len(response.A2UI) != 1 {
 		t.Fatalf("trusted form response=%+v err=%v", response, err)
 	}
 	c.Close()
@@ -236,24 +237,30 @@ func TestModelCallCreatesDynamicExamFormFromValidatedPublicContext(t *testing.T)
 			}
 			defer c.Close()
 			response, err := c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Check my examination results"}}, nil)
-			if err != nil || response.Message != "Complete the required fields below." || len(response.A2UI) != 3 {
+			if err != nil || response.Message != "Complete the required fields below." || len(response.A2UI) != 1 {
 				t.Fatalf("tool form response=%+v err=%v", response, err)
 			}
 			if len(m.requests) != 1 {
 				t.Fatalf("scripted model calls=%d; want an actual model request", len(m.requests))
 			}
 			var data struct {
-				UpdateDataModel struct {
-					Value map[string]any `json:"value"`
-				} `json:"updateDataModel"`
+				CreateSurface struct {
+					DataModel map[string]any `json:"dataModel"`
+				} `json:"createSurface"`
 			}
-			if err := json.Unmarshal(response.A2UI[2], &data); err != nil {
+			if err := json.Unmarshal(response.A2UI[0], &data); err != nil {
 				t.Fatal(err)
 			}
-			if data.UpdateDataModel.Value["exam"] != tc.exam || data.UpdateDataModel.Value["year"] != tc.year {
-				t.Fatalf("initial model does not match public context: %#v", data.UpdateDataModel.Value)
+			selected := func(value string) []any {
+				if value == "" {
+					return []any{}
+				}
+				return []any{value}
 			}
-			if _, ok := data.UpdateDataModel.Value["indexNumber"]; ok {
+			if !reflect.DeepEqual(data.CreateSurface.DataModel["exam"], selected(tc.exam)) || !reflect.DeepEqual(data.CreateSurface.DataModel["year"], selected(tc.year)) {
+				t.Fatalf("initial model does not match public context: %#v", data.CreateSurface.DataModel)
+			}
+			if value, ok := data.CreateSurface.DataModel["indexNumber"]; ok && value != "" {
 				t.Fatal("protected index number entered shared model")
 			}
 		})
@@ -314,7 +321,7 @@ func TestAvailabilityQuestionUsesReadOnlyGuidanceWithoutAForm(t *testing.T) {
 	}
 	m.responses = []*genai.Content{{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "get_service_form", Args: map[string]any{"serviceId": "exams", "exam": "scholarship"}}}}}}
 	response, err = c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: question}, {Role: "assistant", Content: response.Message}, {Role: "user", Content: "Please check my Scholarship result now."}}, nil)
-	if err != nil || len(response.A2UI) != 3 {
+	if err != nil || len(response.A2UI) != 1 {
 		t.Fatalf("explicit follow-up action did not show MCP form: %+v %v", response, err)
 	}
 }

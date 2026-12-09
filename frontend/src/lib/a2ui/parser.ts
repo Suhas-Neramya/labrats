@@ -1,18 +1,28 @@
+// Fail-closed policy layer for A2UI v1.0. It decides whether a surface may be
+// shown at all, before @a2ui/web_core (see runtime.ts) ever processes it.
+// Anything not explicitly allowed here is dropped: unknown components, unknown
+// keys, literal values where a binding is required, untrusted surface ids and
+// checks the server did not build.
 export type A2UIMessage = Record<string, unknown>;
 export type A2UIOption = { label: string; value: string };
+export type A2UIBinding = { '@path': string };
+export type A2UICheck = { condition: { '@call': 'required' | 'regex'; args: { value: A2UIBinding; pattern?: string } }; message: string };
 export type A2UIComponent = {
   id: string; component: string; children?: string[]; text?: string; variant?: string;
-  options?: A2UIOption[]; value?: { path: string };
-  label?: string; child?: string; action?: { event: { name: string; context: { surfaceId: string } } };
+  options?: A2UIOption[]; value?: A2UIBinding; label?: string; child?: string;
+  action?: { event: { name: string; context: Record<string, A2UIBinding> } };
+  '@checks'?: A2UICheck[];
 };
 export type A2UISurface = {
   surfaceId: string;
   profile: 'exam' | 'doenets' | 'result';
   components: Map<string, A2UIComponent>;
-  model: Record<string, string>;
+  /** Initial data model. Picker paths hold string lists, text paths hold strings. */
+  model: Record<string, string[] | string>;
 };
 
-const allowedCatalog = 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json';
+export const A2UI_VERSION = '1.0';
+export const A2UI_CATALOG = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const examValues = new Set(['al', 'ol', 'scholarship']);
 const serviceSections = new Set([
   'examresults', 'examcalendar', 'downloads', 'gallery', 'contactus', 'tellcommissioner',
@@ -20,134 +30,158 @@ const serviceSections = new Set([
   'otherexamresults', 'statistics', 'applicationcalledexams', 'resultsreleased',
 ]);
 const languages = new Set(['en', 'si', 'ta']);
+const profiles = [
+  ['exam', /^exam_lookup_[a-f0-9]{24}$/],
+  ['doenets', /^doenets_services_[a-f0-9]{24}$/],
+  ['result', /^exam_result_[a-f0-9]{24}$/],
+] as const;
+const componentKeys: Record<string, string[]> = {
+  Column: ['id', 'component', 'children'],
+  Row: ['id', 'component', 'children'],
+  Text: ['id', 'component', 'text', 'variant'],
+  ChoicePicker: ['id', 'component', 'label', 'variant', 'options', 'value', '@checks'],
+  TextField: ['id', 'component', 'label', 'variant', 'value', '@checks'],
+  Button: ['id', 'component', 'child', 'variant', 'action'],
+};
 
-const record = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
+export const knownComponents = Object.keys(componentKeys);
+export const record = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
 const boundedText = (value: unknown, limit = 500) => typeof value === 'string' && value.length <= limit;
 const canonicalYear = (value: unknown): value is string => typeof value === 'string' && /^\d{4}(?:\(\d{4}\))?$/.test(value);
-const exactKeys = (value: Record<string, unknown>, keys: string[]) => Object.keys(value).every(key => keys.includes(key)) && keys.every(key => key in value);
+const hasKeys = (value: Record<string, unknown>, required: string[], optional: string[] = []) =>
+  required.every(key => key in value) && Object.keys(value).every(key => required.includes(key) || optional.includes(key));
+const binding = (value: unknown, path: string) => record(value) && hasKeys(value, ['@path']) && value['@path'] === path;
+const picked = (value: unknown, allowed: (item: string) => boolean): string[] | null =>
+  Array.isArray(value) && value.length <= 1 && value.every(item => typeof item === 'string' && allowed(item)) ? value : null;
+const canonical = (value: unknown): string => Array.isArray(value) ? `[${value.map(canonical)}]`
+  : record(value) ? `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonical(value[key])}`)}}` : JSON.stringify(value);
+const sameJSON = (a: unknown, b: unknown) => canonical(a) === canonical(b);
+
+// The only checks a surface may carry; the server builds exactly these.
+function expectedChecks(path: string, exam: string): A2UICheck[] | null {
+  const value = { '@path': path };
+  if (path === '/exam') return [{ condition: { '@call': 'required', args: { value } }, message: 'Choose an examination.' }];
+  if (path === '/year') return [{ condition: { '@call': 'required', args: { value } }, message: 'Choose an offered year.' }];
+  if (path === '/index') return [{ condition: { '@call': 'regex', args: { value, pattern: exam === 'ol' ? '^\\d{8}$' : '^\\d{7}$' } }, message: 'Enter a valid index number.' }];
+  return null;
+}
+
+const updateKeys = ['updateComponents', 'updateDataModel', 'deleteSurface'];
+/** True when every message is an update or delete for an existing surface rather than a createSurface. */
+export const isUpdateBatch = (input: unknown): input is A2UIMessage[] =>
+  Array.isArray(input) && input.length > 0 && input.every(item => record(item) && updateKeys.some(key => key in item));
+/** The surface id a message list creates, or '' when it creates none. */
+export const surfaceIdOf = (input: unknown): string => String((Array.isArray(input) ? (input[0] as any)?.createSurface?.surfaceId : '') ?? '');
 
 export function parseA2UI(input: unknown): A2UISurface | null {
   try {
-    if (!Array.isArray(input) || input.length !== 3) return null;
-    const [created, updated, modeled] = input;
-    if (![created, updated, modeled].every(m => record(m) && m.version === 'v0.9.1')) return null;
-    const create = (created as A2UIMessage).createSurface as Record<string, unknown>;
-    const update = (updated as A2UIMessage).updateComponents as Record<string, unknown>;
-    const data = (modeled as A2UIMessage).updateDataModel as Record<string, unknown>;
-    if (!record(create) || !record(update) || !record(data) || Object.keys(created as object).length !== 2 || Object.keys(updated as object).length !== 2 || Object.keys(modeled as object).length !== 2) return null;
+    if (!Array.isArray(input) || input.length !== 1) return null;
+    const [message] = input;
+    if (!record(message) || !hasKeys(message, ['version', 'createSurface']) || message.version !== A2UI_VERSION || !record(message.createSurface)) return null;
+    const create = message.createSurface;
+    if (!hasKeys(create, ['surfaceId', 'catalogId', 'dataModel', 'components']) || create.catalogId !== A2UI_CATALOG) return null;
     const surfaceId = create.surfaceId;
-    if (typeof surfaceId !== 'string') return null;
-    const profile = /^exam_lookup_[a-f0-9]{24}$/.test(surfaceId)
-      ? 'exam'
-      : /^doenets_services_[a-f0-9]{24}$/.test(surfaceId) ? 'doenets'
-        : /^exam_result_[a-f0-9]{24}$/.test(surfaceId) ? 'result' : null;
-    if (input.reduce((size, message) => size + new TextEncoder().encode(JSON.stringify(message)).length, 0) > (profile === 'result' ? 131072 : 65536)) return null;
-    if (!profile || !exactKeys(create, ['surfaceId', 'catalogId']) || !exactKeys(update, ['surfaceId', 'components']) || !exactKeys(data, ['surfaceId', 'path', 'value']) || create.catalogId !== allowedCatalog || update.surfaceId !== surfaceId || data.surfaceId !== surfaceId || data.path !== '/') return null;
-    if (!Array.isArray(update.components) || update.components.length > (profile === 'result' ? 200 : 30) || !record(data.value)) return null;
+    const profile = typeof surfaceId === 'string' ? profiles.find(([, pattern]) => pattern.test(surfaceId))?.[0] : undefined;
+    if (!profile) return null;
+    const result = profile === 'result';
+    if (new TextEncoder().encode(JSON.stringify(message)).length > (result ? 131072 : 65536)) return null;
+    if (!Array.isArray(create.components) || create.components.length > (result ? 200 : 30) || !record(create.dataModel)) return null;
+    const model = create.dataModel;
+
+    // Expected model shape and the exam the surface is about, per profile.
+    let exam = '';
+    if (profile === 'exam') {
+      if (!hasKeys(model, ['exam', 'year', 'index']) || model.index !== '') return null;
+      const examChoice = picked(model.exam, item => examValues.has(item));
+      const yearChoice = picked(model.year, canonicalYear);
+      if (!examChoice || !yearChoice || (!examChoice.length && yearChoice.length)) return null;
+      exam = examChoice[0] ?? '';
+    } else if (profile === 'doenets') {
+      const section = picked(model.section, item => serviceSections.has(item));
+      const language = picked(model.language, item => languages.has(item));
+      if (!hasKeys(model, ['section', 'query', 'language']) || section?.length !== 1 || language?.length !== 1 || !boundedText(model.query, 200)) return null;
+    } else if (Object.keys(model).length) return null;
+
     const components = new Map<string, A2UIComponent>();
-    const choicePaths = new Set<string>();
-    const textPaths = new Set<string>();
-    let choiceCount = 0;
-    let textCount = 0;
-    let buttonCount = 0;
-    let rowCount = 0;
-    for (const raw of update.components) {
-      if (!record(raw) || typeof raw.id !== 'string' || !/^[a-z][a-z0-9_]{0,40}$/.test(raw.id) || components.has(raw.id) || !['Column', 'Row', 'Text', 'ChoicePicker', 'TextField', 'Button'].includes(String(raw.component))) return null;
+    const paths = new Map<string, string>();
+    let buttons = 0;
+    for (const raw of create.components) {
+      if (!record(raw) || typeof raw.id !== 'string' || !/^[a-z][a-z0-9_]{0,40}$/.test(raw.id) || components.has(raw.id)) return null;
       const component = String(raw.component);
+      const allowed = componentKeys[component];
+      if (!allowed || !hasKeys(raw, allowed.filter(key => key !== '@checks'), ['@checks'])) return null;
+      if (result ? !['Column', 'Row', 'Text'].includes(component) : component === 'Row') return null;
       if (component === 'Column' || component === 'Row') {
-        if (!exactKeys(raw, ['id', 'component', 'children', 'align']) || raw.align !== 'stretch' || !Array.isArray(raw.children) || raw.children.length > (profile === 'result' ? 200 : 20) || raw.children.some((id: unknown) => typeof id !== 'string')) return null;
-        if (component === 'Row') rowCount++;
-        if (profile !== 'result' && component !== 'Column') return null;
+        if (!Array.isArray(raw.children) || raw.children.length > (result ? 200 : 20) || raw.children.some((id: unknown) => typeof id !== 'string')) return null;
       }
-      if (component === 'Text' && (!exactKeys(raw, ['id', 'component', 'text', 'variant']) || !boundedText(raw.text, profile === 'result' ? 4000 : 500) || !['body', 'caption', 'h3'].includes(String(raw.variant)))) return null;
-      if (profile === 'result' && component === 'Text' && new TextEncoder().encode(raw.text as string).length > 4000) return null;
-      if (profile === 'result' && !['Column', 'Row', 'Text'].includes(component)) return null;
+      if (component === 'Text') {
+        const text = raw.text;
+        if (typeof text !== 'string' || !boundedText(text, result ? 4000 : 500) || new TextEncoder().encode(text).length > (result ? 4000 : 2000) || !['body', 'caption'].includes(String(raw.variant))) return null;
+      }
+      if (component === 'ChoicePicker' || component === 'TextField') {
+        const path = record(raw.value) ? String(raw.value['@path']) : '';
+        if (!binding(raw.value, path) || !boundedText(raw.label) || raw.label.trim().length === 0 || paths.has(path)) return null;
+        paths.set(path, raw.id);
+        if (component === 'TextField' && (raw.variant !== 'shortText' || path !== (profile === 'exam' ? '/index' : '/query'))) return null;
+        if (raw['@checks'] !== undefined && !sameJSON(raw['@checks'], expectedChecks(path, exam))) return null;
+        if (profile === 'exam' && path === '/index' && raw['@checks'] === undefined) return null;
+        if (profile === 'exam' && component === 'ChoicePicker' && raw['@checks'] === undefined) return null;
+        if (profile === 'doenets' && raw['@checks'] !== undefined) return null;
+      }
       if (component === 'ChoicePicker') {
-        if (!exactKeys(raw, ['id', 'component', 'variant', 'options', 'value']) || raw.variant !== 'mutuallyExclusive' || !Array.isArray(raw.options) || !record(raw.value) || !exactKeys(raw.value, ['path'])) return null;
+        if (raw.variant !== 'mutuallyExclusive' || !Array.isArray(raw.options)) return null;
         const options = raw.options as unknown[];
-        const path = String(raw.value.path);
+        const path = raw.value['@path'];
         const dynamicYear = profile === 'exam' && path === '/year';
-        const allowedValues = profile === 'exam' ? examValues : path === '/section' ? serviceSections : path === '/language' ? languages : new Set<string>();
-        if (!options.length || options.length > (dynamicYear ? 20 : profile === 'exam' ? 3 : path === '/section' ? 16 : 3) || !options.every(option => record(option) && exactKeys(option, ['label', 'value']) && boundedText(option.label, dynamicYear ? 120 : 500) && option.label.trim().length > 0 && boundedText(option.value, 64))) return null;
-        if (profile === 'doenets' && options.length !== allowedValues.size) return null;
-        if (profile === 'exam' && path === '/exam') {
-          if (!options.every(option => allowedValues.has(String((option as any).value)))) return null;
-        } else if (dynamicYear) {
-          if (!options.every(option => canonicalYear((option as any).value))) return null;
-        } else if (!options.every(option => allowedValues.has(String((option as any).value)))) return null;
-        if (new Set(options.map(option => (option as any).value)).size !== options.length || new Set(options.map(option => (option as any).label)).size !== options.length) return null;
+        const allowedValues = profile === 'exam' ? examValues : path === '/section' ? serviceSections : languages;
         if (profile === 'exam' ? !['/exam', '/year'].includes(path) : !['/section', '/language'].includes(path)) return null;
-        if (choicePaths.has(String(raw.value.path))) return null;
-        choiceCount++;
-        choicePaths.add(String(raw.value.path));
-      }
-      if (component === 'TextField') {
-        if (!exactKeys(raw, ['id', 'component', 'label', 'variant', 'value']) || !boundedText(raw.label) || raw.label.trim().length === 0 || raw.variant !== 'shortText' || !record(raw.value) || !exactKeys(raw.value, ['path'])) return null;
-        const path = raw.value.path;
-        if (profile === 'exam' ? path !== '/indexNumber' : path !== '/query') return null;
-        if (textPaths.has(String(path))) return null;
-        textCount++;
-        textPaths.add(String(path));
+        if (!options.length || options.length > (dynamicYear ? 20 : allowedValues.size) || !options.every(option => record(option) && hasKeys(option, ['label', 'value']) && boundedText(option.label, dynamicYear ? 120 : 500) && option.label.trim().length > 0 && boundedText(option.value, 64))) return null;
+        if (profile === 'doenets' && options.length !== allowedValues.size) return null;
+        if (!options.every(option => dynamicYear ? canonicalYear((option as any).value) : allowedValues.has(String((option as any).value)))) return null;
+        if (new Set(options.map(option => (option as any).value)).size !== options.length || new Set(options.map(option => (option as any).label)).size !== options.length) return null;
       }
       if (component === 'Button') {
-        buttonCount++;
-        const allowedEvents = profile === 'exam' ? ['submitExamLookup', 'prepareExamLookup'] : ['readDoenetsService'];
-        if (!exactKeys(raw, ['id', 'component', 'child', 'variant', 'action']) || typeof raw.child !== 'string' || raw.variant !== 'primary' || !record(raw.action) || !exactKeys(raw.action, ['event']) || !record(raw.action.event) || !record(raw.action.event.context) || !exactKeys(raw.action.event, ['name', 'context']) || !exactKeys(raw.action.event.context, ['surfaceId']) || raw.action.event.context.surfaceId !== surfaceId || !allowedEvents.includes(String(raw.action.event.name))) return null;
+        buttons++;
+        const action = raw.action;
+        const event = record(action) && hasKeys(action, ['event']) ? action.event : null;
+        if (raw.variant !== 'primary' || typeof raw.child !== 'string' || !record(event) || !hasKeys(event, ['name', 'context']) || !record(event.context)) return null;
+        const expected = profile === 'doenets' ? { readDoenetsService: ['section', 'query', 'language'] }
+          : { prepareExamLookup: ['exam'], submitExamLookup: ['exam', 'year', 'index'] } as Record<string, string[]>;
+        const fields = (expected as Record<string, string[]>)[String(event.name)];
+        if (profile === 'result' || !fields || !hasKeys(event.context, fields) || !fields.every(field => binding(event.context[field], `/${field}`))) return null;
       }
       components.set(raw.id, raw as A2UIComponent);
     }
-    if (profile === 'result') {
-      if (buttonCount !== 0 || rowCount > 50 || !exactKeys(data.value, []) || !components.has('root') || components.get('root')?.component !== 'Column') return null;
-      const visiting = new Set<string>(), visited = new Set<string>();
-      const visit = (id: string): boolean => {
-        if (visiting.has(id) || visited.has(id)) return false;
-        const node = components.get(id);
-        if (!node) return false;
-        visiting.add(id);
-        const refs = node.component === 'Column' || node.component === 'Row' ? node.children as string[] : [];
-        if (refs.some(child => !visit(child))) return false;
-        visiting.delete(id); visited.add(id); return true;
-      };
-      if (!visit('root') || visited.size !== components.size) return null;
-      return { surfaceId, profile, components, model: {} };
-    }
-    if (buttonCount !== 1) return null;
-    if (!components.has('root') || components.get('root')?.component !== 'Column') return null;
-    if ([...components.values()].some(component => component.component === 'Button' && components.get(String(component.child))?.component !== 'Text')) return null;
+
+    const root = components.get('root');
+    if (root?.component !== 'Column') return null;
     const visiting = new Set<string>(), visited = new Set<string>();
     const visit = (id: string): boolean => {
-      if (visiting.has(id)) return false;
-      if (visited.has(id)) return false;
       const node = components.get(id);
-      if (!node) return false;
-      visiting.add(id);
-      const refs = node.component === 'Column' ? node.children as string[] : [];
-      if (refs.some(child => !visit(child))) return false;
-      visiting.delete(id); visited.add(id); return true;
+      if (!node || visiting.has(id) || visited.has(id)) return false;
+      visiting.add(id); visited.add(id);
+      const refs = node.component === 'Column' || node.component === 'Row' ? node.children! : node.component === 'Button' ? [node.child!] : [];
+      if (!refs.every(visit)) return false;
+      visiting.delete(id); return true;
     };
     if (!visit('root') || visited.size !== components.size) return null;
-    const model = data.value as Record<string, unknown>;
+    if (result) return buttons === 0 ? { surfaceId, profile, components, model: {} } : null;
+    if (buttons !== 1 || [...components.values()].some(item => item.component === 'Button' && components.get(String(item.child))?.component !== 'Text')) return null;
+    for (const path of paths.keys()) if (!(path.slice(1) in model)) return null;
+
     if (profile === 'exam') {
-      if (!exactKeys(model, ['exam', 'year'])) return null;
-      if (!(model.exam === '' || examValues.has(String(model.exam))) || !(model.year === '' || canonicalYear(model.year))) return null;
-      const hasExamPicker = choicePaths.has('/exam');
-      const hasYearPicker = choicePaths.has('/year');
-      const hasIndex = textPaths.has('/indexNumber');
-      const button = [...components.values()].find(component => component.component === 'Button');
-      const eventName = button?.action?.event.name;
-      if (hasExamPicker) {
-        if (model.exam !== '' || model.year !== '' || hasYearPicker || hasIndex || choiceCount !== 1 || textCount !== 0 || eventName !== 'prepareExamLookup') return null;
-      } else {
-        if (!examValues.has(String(model.exam)) || !hasIndex || textCount !== 1 || choiceCount !== (model.year === '' ? 1 : 0) || hasYearPicker !== (model.year === '') || eventName !== 'submitExamLookup') return null;
-        if (hasYearPicker && [...components.values()].some(component => component.component === 'ChoicePicker' && component.value?.path === '/year' && component.options?.some(option => option.value === model.year))) return null;
+      const eventName = [...components.values()].find(item => item.component === 'Button')?.action?.event.name;
+      if (!paths.has('/exam')) return null;
+      if (exam === '') {
+        if (paths.size !== 1 || eventName !== 'prepareExamLookup') return null;
+      } else if (paths.size !== 3 || !paths.has('/year') || !paths.has('/index') || eventName !== 'submitExamLookup') return null;
+      // A chosen exam or year must be one the surface offers.
+      for (const path of ['/exam', '/year']) {
+        const chosen = (model[path.slice(1)] as string[])[0];
+        const options = [...components.values()].find(item => item.value?.['@path'] === path)?.options;
+        if (chosen !== undefined && !options?.some(option => option.value === chosen)) return null;
       }
-      if (hasExamPicker !== (eventName === 'prepareExamLookup')) return null;
-      return { surfaceId, profile, components, model: { exam: String(model.exam), year: model.year, indexNumber: '' } };
-    }
-    const expectedChoices = ['/section', '/language'];
-    const expectedTexts = ['/query'];
-    if (choiceCount !== expectedChoices.length || choicePaths.size !== expectedChoices.length || expectedChoices.some(path => !choicePaths.has(path)) || textCount !== expectedTexts.length || textPaths.size !== expectedTexts.length || expectedTexts.some(path => !textPaths.has(path))) return null;
-    if (!exactKeys(model, ['section', 'query', 'language']) || !serviceSections.has(String(model.section)) || !boundedText(model.query, 200) || !languages.has(String(model.language))) return null;
-    return { surfaceId, profile, components, model: { section: String(model.section), query: String(model.query), language: String(model.language) } };
+    } else if (paths.size !== 3 || !['/section', '/language', '/query'].every(path => paths.has(path))) return null;
+    return { surfaceId, profile, components, model: model as A2UISurface['model'] };
   } catch { return null; }
 }

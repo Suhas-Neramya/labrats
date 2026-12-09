@@ -187,6 +187,7 @@ type Value struct{ Kind PIIKind; Text string; OwnerID, ChatID string }
 ### Contract 4: A2UI forms
 
 - Both sides move to A2UI v1.0: `createSurface`, `@path` bindings, `@checks` validation, the Basic catalog.
+- **Live surfaces**: a surface is created once and then changed in place with `updateComponents`, `updateDataModel` and `deleteSurface` on the same `surfaceId`. The backend answers a field change for a surface the client names (for example a new examination: year list, index rule and hint) with updates for that surface, not a new form. The client drops updates that do not come from the trusted tool-result path or that name a surface it does not hold.
 - **Backend**: a Go builder and validator. `FormFromTool(tool, prefill, lang)` turns a tool's JSON Schema into a v1.0 form. The model never writes raw A2UI; it only picks a tool and sends prefill values, which are already masked.
 - **Field types**: schema keywords map to components and checks (string/enum/pattern/format/minLength → TextField, ChoicePicker or checks).
 - **Protected fields**: the schema extension `x-govai-protected: "secret" | "sensitive"` turns a field into a **ProtectedField**.

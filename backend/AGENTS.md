@@ -11,7 +11,7 @@ Go 1.26, standard `net/http`, SQLite (pure Go, no CGO), Google ADK, MCP Go SDK.
 | `internal/doenets` | Public Department content and the file relay |
 | `internal/examoptions` | Official exam and year choices |
 | `internal/lookups` | Candidate lookups: native hCaptcha flow or browser worker |
-| `internal/a2ui` | Server-built form and result surfaces |
+| `internal/a2ui` | A2UI v1.0 builder and validator; the exam form, service browser and result surfaces |
 | `internal/documents` | Document upload and extraction routes |
 | `internal/storage` | Sessions, chats, documents, credential vault |
 | `internal/cache` | Bounded TTL cache |

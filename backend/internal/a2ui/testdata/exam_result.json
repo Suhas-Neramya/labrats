@@ -1,0 +1,74 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "exam",
+            "year",
+            "candidate_name",
+            "subject_row_0",
+            "details"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Examination results",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "exam",
+          "text": "G.C.E. Advanced Level",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "year",
+          "text": "2025",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "candidate_name",
+          "text": "Candidate",
+          "variant": "body"
+        },
+        {
+          "children": [
+            "subject_0",
+            "grade_0"
+          ],
+          "component": "Row",
+          "id": "subject_row_0"
+        },
+        {
+          "component": "Text",
+          "id": "subject_0",
+          "text": "Physics",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "grade_0",
+          "text": "A",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "details",
+          "text": "District rank: 12",
+          "variant": "caption"
+        }
+      ],
+      "dataModel": {},
+      "surfaceId": "exam_result_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

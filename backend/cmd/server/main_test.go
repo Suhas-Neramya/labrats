@@ -159,7 +159,7 @@ func TestNativeCaptchaHTTPFlow(t *testing.T) {
 		t.Fatal("start lookup returned an A2UI result before verified completion")
 	}
 	var resultLookup lookups.Lookup
-	if err := json.Unmarshal(status.Body.Bytes(), &resultLookup); err != nil || len(resultLookup.A2UI) != 3 {
+	if err := json.Unmarshal(status.Body.Bytes(), &resultLookup); err != nil || len(resultLookup.A2UI) != 1 {
 		t.Fatalf("GET result surface missing: %s (%v)", status.Body, err)
 	}
 }

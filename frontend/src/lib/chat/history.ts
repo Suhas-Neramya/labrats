@@ -6,6 +6,21 @@ export const HISTORY_KEY = 'gov-ai.chats.v1';
 export type SavedChat = { id: string; messages: Message[]; lookup: Lookup | null; a2ui?: A2UIMessage[]; documentIds?: string[]; updatedAt: number };
 export type History = { activeId: string; chats: SavedChat[] };
 
+const MAX_SAVED_LOOKUPS = 5;
+
+function validateLookup(lookup: any, nested: boolean) {
+  if (!lookup || typeof lookup.id !== 'string' || typeof lookup.message !== 'string' || !['loading', 'awaiting_verification', 'complete', 'failed'].includes(lookup.status)) throw new Error('Invalid saved lookup');
+  if (lookup.a2ui !== undefined && (lookup.status !== 'complete' || parseA2UI(lookup.a2ui)?.profile !== 'result')) throw new Error('Invalid saved result surface');
+  if (lookup.verification && (lookup.verification.type !== 'hcaptcha' || typeof lookup.verification.siteKey !== 'string')) throw new Error('Invalid saved verification');
+  if (lookup.result && (typeof lookup.result.exam !== 'string' || typeof lookup.result.year !== 'string' || !Array.isArray(lookup.result.subjects) || lookup.result.subjects.some((item: { subject: unknown; grade: unknown }) => !item || typeof item.subject !== 'string' || typeof item.grade !== 'string') || (lookup.result.candidateName !== undefined && typeof lookup.result.candidateName !== 'string') || (lookup.result.details !== undefined && typeof lookup.result.details !== 'string'))) throw new Error('Invalid saved result');
+  if (lookup.earlier === undefined) return;
+  if (!nested || !Array.isArray(lookup.earlier) || lookup.earlier.length > MAX_SAVED_LOOKUPS) throw new Error('Invalid earlier lookups');
+  for (const earlier of lookup.earlier) {
+    if (earlier?.earlier !== undefined || !['complete', 'failed'].includes(earlier?.status)) throw new Error('Invalid earlier lookup');
+    validateLookup(earlier, false);
+  }
+}
+
 export function loadHistory(storage: Pick<Storage, 'getItem'>): History | null {
   const raw = storage.getItem(HISTORY_KEY);
   if (!raw) return null;
@@ -20,13 +35,7 @@ export function loadHistory(storage: Pick<Storage, 'getItem'>): History | null {
     }
     if (chat.a2ui !== undefined && !['exam', 'doenets'].includes(parseA2UI(chat.a2ui)?.profile ?? '')) throw new Error('Invalid saved A2UI surface');
     if (chat.documentIds !== undefined && (!Array.isArray(chat.documentIds) || chat.documentIds.length > 3 || chat.documentIds.some((id: unknown) => typeof id !== 'string' || id.length > 100))) throw new Error('Invalid saved document selection');
-    if (chat.lookup !== null) {
-      const lookup = chat.lookup;
-      if (!lookup || typeof lookup.id !== 'string' || typeof lookup.message !== 'string' || !['loading', 'awaiting_verification', 'complete', 'failed'].includes(lookup.status)) throw new Error('Invalid saved lookup');
-      if (lookup.a2ui !== undefined && (lookup.status !== 'complete' || parseA2UI(lookup.a2ui)?.profile !== 'result')) throw new Error('Invalid saved result surface');
-      if (lookup.verification && (lookup.verification.type !== 'hcaptcha' || typeof lookup.verification.siteKey !== 'string')) throw new Error('Invalid saved verification');
-      if (lookup.result && (typeof lookup.result.exam !== 'string' || typeof lookup.result.year !== 'string' || !Array.isArray(lookup.result.subjects) || lookup.result.subjects.some((item: { subject: unknown; grade: unknown }) => !item || typeof item.subject !== 'string' || typeof item.grade !== 'string') || (lookup.result.candidateName !== undefined && typeof lookup.result.candidateName !== 'string') || (lookup.result.details !== undefined && typeof lookup.result.details !== 'string'))) throw new Error('Invalid saved result');
-    }
+    if (chat.lookup !== null) validateLookup(chat.lookup, true);
   }
   return data as History;
 }
@@ -57,6 +66,11 @@ export function restoreHistory(storage: Pick<Storage, 'getItem' | 'setItem'>): H
     if (!value || typeof value !== 'object') continue;
     const candidate = { ...(value as Record<string, unknown>) };
     if (candidate.a2ui !== undefined && !['exam', 'doenets'].includes(parseA2UI(candidate.a2ui)?.profile ?? '')) delete candidate.a2ui;
+    const lookup = candidate.lookup as { a2ui?: unknown; earlier?: unknown } | null | undefined;
+    if (lookup && typeof lookup === 'object') {
+      const withoutBadSurface = <T extends { a2ui?: unknown }>(item: T): T => item && typeof item === 'object' && item.a2ui !== undefined && parseA2UI(item.a2ui)?.profile !== 'result' ? { ...item, a2ui: undefined } : item;
+      candidate.lookup = { ...withoutBadSurface(lookup), ...(Array.isArray(lookup.earlier) ? { earlier: lookup.earlier.map(withoutBadSurface) } : {}) };
+    }
     try {
       const restored = loadHistory({ getItem: () => JSON.stringify({ activeId, chats: [candidate] }) });
       const chat = restored?.chats[0];

@@ -119,18 +119,17 @@ func TestRegisterHTTPContract(t *testing.T) {
 	var payload struct {
 		A2UI []map[string]any `json:"a2ui"`
 	}
-	if err := json.Unmarshal(form.Body.Bytes(), &payload); err != nil || form.Code != http.StatusOK || len(payload.A2UI) != 3 {
+	if err := json.Unmarshal(form.Body.Bytes(), &payload); err != nil || form.Code != http.StatusOK || len(payload.A2UI) != 1 {
 		t.Fatalf("invalid DoE form response: %d %s (%v)", form.Code, form.Body.String(), err)
 	}
 	create := payload.A2UI[0]["createSurface"].(map[string]any)
-	update := payload.A2UI[1]["updateComponents"].(map[string]any)
-	model := payload.A2UI[2]["updateDataModel"].(map[string]any)
+	model := create["dataModel"].(map[string]any)
 	surfaceID := create["surfaceId"].(string)
-	if !regexp.MustCompile(`^doenets_services_[0-9a-f]{24}$`).MatchString(surfaceID) || create["catalogId"] != "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json" {
+	if !regexp.MustCompile(`^doenets_services_[0-9a-f]{24}$`).MatchString(surfaceID) || create["catalogId"] != "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json" {
 		t.Fatalf("invalid surface: %+v", create)
 	}
-	components := update["components"].([]any)
-	if components[0].(map[string]any)["component"] != "Column" || components[0].(map[string]any)["align"] != "stretch" {
+	components := create["components"].([]any)
+	if components[0].(map[string]any)["component"] != "Column" {
 		t.Fatalf("invalid root component: %+v", components[0])
 	}
 	var sectionOptions []any
@@ -143,7 +142,7 @@ func TestRegisterHTTPContract(t *testing.T) {
 	if len(sectionOptions) != 16 {
 		t.Fatalf("expected all 16 official sections, got %d", len(sectionOptions))
 	}
-	if model["surfaceId"] != surfaceID || model["path"] != "/" || model["value"].(map[string]any)["section"] != "news" {
+	if sections, _ := model["section"].([]any); len(sections) != 1 || sections[0] != "news" {
 		t.Fatalf("invalid initial data model: %+v", model)
 	}
 	for i, section := range ListSections() {
