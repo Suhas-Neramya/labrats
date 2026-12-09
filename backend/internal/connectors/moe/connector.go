@@ -47,9 +47,8 @@ func (c *Connector) Tools() []contract.Tool {
 		contract.NewTool("moe_list_circulars", "List Ministry of Education circulars, newest first, each with its number, issue date and official PDF links by language. Optionally search by words in the title. Titles are published in Sinhala, English or Tamil.", func(ctx context.Context, in struct {
 			Query string `json:"query,omitempty" jsonschema:"optional words to search in circular titles, such as grade 1 admission"`
 			Limit int    `json:"limit,omitempty" jsonschema:"1 to 20; defaults to 10"`
-			Page  int    `json:"page,omitempty" jsonschema:"page number from 1; defaults to 1"`
 		}) (any, error) {
-			return c.client.List(ctx, in.Query, in.Limit, in.Page)
+			return c.client.List(ctx, in.Query, in.Limit)
 		}),
 	}
 }

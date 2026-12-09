@@ -100,11 +100,11 @@ func call(t *testing.T, r *connectors.Registry, args map[string]any) moe.Listing
 
 func TestListLatestCircularsFromFixture(t *testing.T) {
 	out := call(t, registry(t, fixtureServer(t)), nil)
-	if out.Total != 626 || out.Page != 1 || len(out.Circulars) != 5 || !strings.HasPrefix(out.Source, "https://moe.gov.lk/en/wp-json/wp/v2/circulars?") {
+	if out.Total != 626 || len(out.Circulars) != 5 {
 		t.Fatalf("unexpected listing: %+v", out)
 	}
 	first := out.Circulars[0]
-	if first.Number != "36/2026" || first.IssuedDate != "2026-11-20" || first.Posted != "2026-11-27" || !strings.HasSuffix(first.Title, "2026/2027") || !strings.Contains(first.Title, "–") {
+	if first.Number != "36/2026" || first.IssuedDate != "2026-11-20" || !strings.HasSuffix(first.Title, "2026/2027") || !strings.Contains(first.Title, "–") {
 		t.Fatalf("first circular = %+v", first)
 	}
 	if !strings.HasPrefix(first.URL, "https://moe.gov.lk/en/circulars/") {
@@ -136,7 +136,7 @@ func TestListLatestCircularsFromFixture(t *testing.T) {
 func TestSearchCircularsFromFixture(t *testing.T) {
 	r := registry(t, fixtureServer(t))
 	out := call(t, r, map[string]any{"query": " grade 1 ", "limit": 5})
-	if out.Query != "grade 1" || out.Total != 35 || len(out.Circulars) == 0 || !strings.Contains(out.Source, "search=grade+1") {
+	if out.Query != "grade 1" || out.Total != 35 || len(out.Circulars) == 0 {
 		t.Fatalf("unexpected search: %+v", out)
 	}
 	none := call(t, r, map[string]any{"query": "zzqxqzz"})
@@ -166,8 +166,6 @@ func TestToolTakesNoURLAndValidatesArguments(t *testing.T) {
 		"long query": {"query": strings.Repeat("x", 201)},
 		"limit high": {"limit": 21},
 		"limit low":  {"limit": -1},
-		"page high":  {"page": 101},
-		"page low":   {"page": -1},
 	} {
 		if _, err := r.Call(context.Background(), "moe_list_circulars", args); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -185,7 +183,7 @@ func TestUntrustedFileLinksAreDropped(t *testing.T) {
 			_, _ = w.Write([]byte(`[{"id":10,"source_url":"https://evil.example/a.pdf","mime_type":"application/pdf"},{"id":11,"source_url":"https://moe.gov.lk/wp-content/uploads/a.exe","mime_type":"application/pdf"},{"id":12,"source_url":"https://moe.gov.lk/wp-content/uploads/ok.pdf","mime_type":"text/html"}]`))
 		}
 	})
-	out, err := c.List(context.Background(), "", 0, 0)
+	out, err := c.List(context.Background(), "", 0)
 	if err != nil || len(out.Circulars) != 1 {
 		t.Fatalf("list: %+v, %v", out, err)
 	}
@@ -235,7 +233,7 @@ func TestUpstreamFailures(t *testing.T) {
 		}
 	}
 	offline := moe.NewClient(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) { return nil, errors.New("offline") })})
-	if _, err := offline.List(context.Background(), "", 0, 0); err == nil {
+	if _, err := offline.List(context.Background(), "", 0); err == nil {
 		t.Fatal("network error not reported")
 	}
 }
@@ -249,7 +247,7 @@ func TestRedirectWithinMoeIsFollowed(t *testing.T) {
 		w.Header().Set("X-WP-Total", "0")
 		_, _ = w.Write([]byte("[]"))
 	})
-	if out, err := c.List(context.Background(), "", 0, 0); err != nil || out.Total != 0 {
+	if out, err := c.List(context.Background(), "", 0); err != nil || out.Total != 0 {
 		t.Fatalf("same-host redirect: %+v, %v", out, err)
 	}
 }

@@ -26,10 +26,9 @@ const (
 	maxQuery     = 200
 	defaultLimit = 10
 	maxLimit     = 20
-	maxPage      = 100
 )
 
-const circularFields = "id,date,link,title," +
+const circularFields = "id,link,title," +
 	"spectra_custom_meta.circular_number_and_date_circular_number," +
 	"spectra_custom_meta.circular_number_and_date_issued_date," +
 	"spectra_custom_meta.circular_files_english_file," +
@@ -48,17 +47,13 @@ type Circular struct {
 	Title      string `json:"title"`
 	Number     string `json:"number,omitempty"`
 	IssuedDate string `json:"issuedDate,omitempty"`
-	Posted     string `json:"posted,omitempty"`
 	URL        string `json:"url,omitempty"`
 	Files      []File `json:"files"`
 }
 
-// Listing is one page of circulars, newest first.
+// Listing is the newest circulars matching a query. Total counts every match.
 type Listing struct {
-	Source    string     `json:"source"`
 	Query     string     `json:"query,omitempty"`
-	FetchedAt time.Time  `json:"fetchedAt"`
-	Page      int        `json:"page"`
 	Total     int        `json:"total"`
 	Circulars []Circular `json:"circulars"`
 	Notice    string     `json:"notice"`
@@ -90,7 +85,6 @@ func NewClient(client *http.Client) *Client {
 
 type wpCircular struct {
 	ID    int    `json:"id"`
-	Date  string `json:"date"`
 	Link  string `json:"link"`
 	Title struct {
 		Rendered string `json:"rendered"`
@@ -104,8 +98,8 @@ type wpMedia struct {
 	MimeType  string `json:"mime_type"`
 }
 
-// List reads one page of circulars, newest first, optionally searched by words.
-func (c *Client) List(ctx context.Context, query string, limit, page int) (Listing, error) {
+// List reads the newest circulars, newest first, optionally searched by words.
+func (c *Client) List(ctx context.Context, query string, limit int) (Listing, error) {
 	query = strings.TrimSpace(query)
 	if len(query) > maxQuery {
 		return Listing{}, fmt.Errorf("query must be at most %d bytes", maxQuery)
@@ -116,13 +110,7 @@ func (c *Client) List(ctx context.Context, query string, limit, page int) (Listi
 	if limit < 1 || limit > maxLimit {
 		return Listing{}, fmt.Errorf("limit must be between 1 and %d", maxLimit)
 	}
-	if page == 0 {
-		page = 1
-	}
-	if page < 1 || page > maxPage {
-		return Listing{}, fmt.Errorf("page must be between 1 and %d", maxPage)
-	}
-	v := url.Values{"per_page": {strconv.Itoa(limit)}, "page": {strconv.Itoa(page)}, "_fields": {circularFields}}
+	v := url.Values{"per_page": {strconv.Itoa(limit)}, "_fields": {circularFields}}
 	if query != "" {
 		v.Set("search", query)
 	}
@@ -140,7 +128,7 @@ func (c *Client) List(ctx context.Context, query string, limit, page int) (Listi
 	if err != nil {
 		return Listing{}, err
 	}
-	out := Listing{Source: source, Query: query, FetchedAt: time.Now().UTC(), Page: page, Total: total, Circulars: make([]Circular, 0, len(posts))}
+	out := Listing{Query: query, Total: total, Circulars: make([]Circular, 0, len(posts))}
 	for _, p := range posts {
 		out.Circulars = append(out.Circulars, toCircular(p, urls))
 	}
@@ -202,14 +190,11 @@ func (c *Client) mediaURLs(ctx context.Context, posts []wpCircular) (map[int]str
 
 func toCircular(p wpCircular, urls map[int]string) Circular {
 	cir := Circular{
-		Title:      clean(p.Title.Rendered),
+		Title:      cleanTitle(p.Title.Rendered),
 		Number:     clean(first(p.Meta["circular_number_and_date_circular_number"])),
 		IssuedDate: issuedDate(first(p.Meta["circular_number_and_date_issued_date"])),
 		URL:        pageLink(p.Link),
 		Files:      []File{},
-	}
-	if len(p.Date) >= 10 {
-		cir.Posted = p.Date[:10]
 	}
 	ids := fileIDs(p)
 	for _, l := range fileLanguages {
@@ -241,7 +226,7 @@ var uploadPDF = regexp.MustCompile(`^/wp-content/uploads/[^?#]+\.pdf$`)
 // pdfLink keeps a file link only when it is a PDF upload on moe.gov.lk.
 func pdfLink(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.Host != officialHost || u.User != nil || u.RawQuery != "" || len(raw) > 500 {
+	if err != nil || u.Scheme != "https" || u.Host != officialHost || u.User != nil || u.RawQuery != "" || u.Fragment != "" || strings.Contains(u.Path, "..") || len(raw) > 500 {
 		return ""
 	}
 	if !uploadPDF.MatchString(strings.ToLower(u.EscapedPath())) {
@@ -250,10 +235,10 @@ func pdfLink(raw string) string {
 	return u.String()
 }
 
-// pageLink keeps a circular page link only when it is on moe.gov.lk.
+// pageLink keeps a circular page link only when it is under /en/circulars/ on moe.gov.lk.
 func pageLink(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.Host != officialHost || u.User != nil || len(raw) > 800 {
+	if err != nil || u.Scheme != "https" || u.Host != officialHost || u.User != nil || !strings.HasPrefix(u.Path, "/en/circulars/") || len(raw) > 800 {
 		return ""
 	}
 	return u.String()
@@ -298,7 +283,11 @@ var (
 
 func clean(s string) string {
 	s = whitespace.ReplaceAllString(html.UnescapeString(tag.ReplaceAllString(s, " ")), " ")
-	s = strings.TrimSpace(s)
+	return strings.TrimSpace(s)
+}
+
+func cleanTitle(s string) string {
+	s = clean(s)
 	if r := []rune(s); len(r) > 400 {
 		s = string(r[:400]) + "…"
 	}
