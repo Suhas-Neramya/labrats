@@ -117,16 +117,26 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 	if err != nil {
 		return contract.Result{}, errors.New("a protected value in the request could not be used")
 	}
-	result, err := t.Handler(ctx, real)
+	// The owner comes from the scope the chat runner put in ctx (masking.WithScope). A placeholder is only a
+	// consistency guard: it must belong to that owner, and one call may not mix owners.
+	pairs := map[string]string{}
+	scope, _ := masking.ScopeFrom(ctx)
+	var owner string
 	if encoded, marshalErr := json.Marshal(args); marshalErr == nil {
-		pairs := map[string]string{}
 		for _, h := range handleRE.FindAllString(string(encoded), -1) {
-			if v, e := r.masker.Unmask(ctx, h); e == nil && v.Text != "" {
-				pairs[v.Text] = h
+			if v, e := r.masker.Unmask(ctx, h); e == nil {
+				if v.Text != "" {
+					pairs[v.Text] = h
+				}
+				if (owner != "" && owner != v.OwnerID) || (scope.OwnerID != "" && scope.OwnerID != v.OwnerID) {
+					return contract.Result{}, errors.New("a protected value in the request could not be used")
+				}
+				owner = v.OwnerID
 			}
 		}
-		result, err = scrub(result, err, pairs)
 	}
+	result, err := t.Handler(ctx, real)
+	result, err = scrub(result, err, pairs)
 	return result, err
 }
 

@@ -1,6 +1,7 @@
 package connectors
 
 import (
+	"gov-ai/backend/internal/connectors/aswesuma"
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/connectors/dmc"
 	"gov-ai/backend/internal/connectors/doenets"
@@ -35,6 +36,7 @@ func All(d Deps) []contract.Connector {
 		ird.NewConnector(nil),
 		dmc.NewConnector(nil),
 		ebmd.NewConnector(d.Jobs, d.BrowserWorkerURL, nil, nil),
+		aswesuma.New(nil),
 	}
 }
 
