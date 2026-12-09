@@ -21,6 +21,10 @@ The types are Contract 1, in [contract/contract.go](contract/contract.go). DoENE
    - Check that discovery finds the service for a typical need.
 8. **Run the checks** (`make ci`, or the commands in `work/govai-poc/BOTS.md`). Connector tools reach the built-in agent, so the chat tests must pass and a teammate must review the PR.
 
+## Saved passwords
+
+A tool that needs a portal login takes a vault handle (`vault:...`) as an argument, never a username or password. The handler resolves it on the server with `Vault.Resolve(ctx, handle, serviceID)` (see [vault.go](vault.go); `*storage.Store` implements it) and the result must not contain the secret. Declare the one method you need as a small interface in your own package. A handle is a bearer capability (Contract 3): anyone holding it can use that password for that service, because the MCP transport does not carry the user. Resolve fails for a handle saved for another service. Deleting the credential (`DELETE /api/credentials/{id}`) makes the handle fail from then on.
+
 ## What the registry checks at startup
 
 `connectors.New` refuses: a tool not named `<agency>_<action>`, a duplicate tool or service, a core tool name, an agency ID with an underscore, a service without an English title or official URL, and a tool without a description, schema or handler. A bad connector stops the server from starting.

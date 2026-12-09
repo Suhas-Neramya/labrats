@@ -8,7 +8,7 @@ import { renderer } from '../content/renderer.svelte.ts';
 import { preferences } from '../preferences/preferences.svelte.ts';
 import { Conversations } from './conversations.svelte.ts';
 import { Documents } from './documents.svelte.ts';
-import { restoreHistory } from './history.ts';
+import { restoreHistory, savableSurface } from './history.ts';
 import type { SavedChat } from './history.ts';
 import { LookupController } from './lookup.svelte.ts';
 import { saveLookups } from './placement.ts';
@@ -58,6 +58,12 @@ export class ChatSession {
     },
     formChanged: () => this.save(),
     contentShown: () => { void this.scrollToLatest(); },
+    formSubmitted: (note, lookupId) => {
+      this.messages = [...this.messages, { role: 'user', content: 'I submitted the form.' }, { role: 'assistant', content: note }];
+      this.save();
+      if (lookupId) void this.#openLookup(lookupId, this.#epoch, this.messages.length);
+      void this.scrollToLatest();
+    },
   });
 
   get started() { return this.messages.length > 0 || !!this.lookup.current || this.lookup.earlier.length > 0 || this.services.content.length > 0; }
@@ -95,8 +101,8 @@ export class ChatSession {
     if (!this.#initialized) return;
     const { conversations, documents, lookup, services } = this;
     const messages = this.messages.at(-1)?.role === 'user' ? this.messages.slice(0, -1) : this.messages;
-    if (messages.length || lookup.current || lookup.earlier.length || services.form.length || documents.selected.length) {
-      conversations.save({ id: conversations.activeId, messages, lookup: saveLookups(lookup.earlier, lookup.current && { ...lookup.current, anchor: lookup.anchor }), a2ui: services.form.length ? services.form : undefined, documentIds: documents.selected, updatedAt: Date.now() });
+    if (messages.length || lookup.current || lookup.earlier.length || savableSurface(services.form) || documents.selected.length) {
+      conversations.save({ id: conversations.activeId, messages, lookup: saveLookups(lookup.earlier, lookup.current && { ...lookup.current, anchor: lookup.anchor }), a2ui: savableSurface(services.form), documentIds: documents.selected, updatedAt: Date.now() });
     }
     conversations.persist();
   }

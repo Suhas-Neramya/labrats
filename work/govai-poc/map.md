@@ -18,6 +18,7 @@ An agreed build plan for a GOVAI PoC in the planned architecture: Wave 1 governm
 
 ## Decisions so far
 
+- 2026-12-09 (Suhas, A2UI lane): the agent composes result-card layouts itself from the Basic catalog through `compose_surface`, with private data bound server-side and never seen by the model; falls back to the built-in layout. Changes Contract 4 in [spec.md](spec.md) (forms are still never model-written). Needs review from Ashen, Akindu and Rukshan.
 - [Workstream split](issues/09-workstream-split.md) - Ashen: GOVAIMCP core plus DRP, IRD, DMT and Aswesuma; Suhas: A2UI plus eBMD; Akindu: privacy plus Police, SLBFE and GN; Rukshan: CI, GCP and Postgres plus DMC, MoE and gov.lk; contracts in the first 2h
 - [Connector architecture inside GOVAIMCP](issues\02-connector-architecture.md) - one GOVAIMCP Go server, package per agency, Connector interface plus registry, HTTP or general Playwright worker, human-in-the-loop captcha and OTP, `<agency>_<action>` tools
 - [Sensitive-data masking design](issues\03-masking-design.md) - Go rules plus an isolated Gemini Flash-Lite classifier and extractor; random per-chat placeholders in the database; server-side rehydration of tool arguments; show_sensitive_value via A2UI; uploads masked after extraction; fail closed
@@ -57,7 +58,7 @@ An agreed build plan for a GOVAI PoC in the planned architecture: Wave 1 governm
 
 - Merged: T01, T02, T03, T04, T05, T16, T17, T18.
 - Open PRs: #8 agent-composed layouts (no ticket), #16 T08, #18 T24, #19 T09, #20 T10, #21 T13, #22 T06, #23 T20 (draft), #24 T22 (draft), #25 T12 (draft), #26 T14 (draft), #27 T11 (draft), #28 T21 (draft), #29 T19, #30 T07 (draft).
-- Not started: T15, T23.
+- Not started: T15. T23 is built (PR #34, taken over by Suhas's bot); its live check is still open.
 
 ## Not yet specified
 

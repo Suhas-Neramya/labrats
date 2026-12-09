@@ -6,10 +6,10 @@ Owner: Rukshan
 
 **Blocked by:** None (can start immediately)
 
-**Status:** todo
+**Status:** done
 
-- [ ] The existing storage tests pass against Postgres in compose
-- [ ] Chats and documents survive a backend restart
-- [ ] The Windows file-mode test problem is gone
+- [x] The existing storage tests pass against Postgres in compose
+- [x] Chats and documents survive a backend restart
+- [x] The Windows file-mode test problem is gone
 
 Spec: [spec.md](../spec.md)

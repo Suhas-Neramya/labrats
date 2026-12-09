@@ -9,8 +9,9 @@
 | Department for Registration of Persons | Connected | NIC requirements, fees and issuing rules per service; other services; forms |
 | Inland Revenue Department | Listed only | Generic guidance; credentials can be stored but nothing uses them |
 | Inland Revenue Department | Connected (`ird-guides`) | Latest news and notices, public tax guides, and the due dates and tax calendar the IRD publishes. RAMIS (TIN, returns, payments) stays guidance-only |
+| Disaster Management Centre | Connected (`dmc-warnings`) | Emergency warnings and news and situation updates from the DMC's public RSS feeds, filtered by district |
 | Sri Lanka Police | Listed only | Same |
-| Registrar General's Department | Listed only | Same |
+| Registrar General's Department | Built, not yet connected (`ebmd-certificate-copy`) | Certified copy of a birth, marriage or death certificate through the browser worker: the person fills a form (NIC and phone protected), types the PIN the portal texts, and confirms. Ends at submitted, awaiting officer approval; the Department texts a payment link and the official page is linked as guidance. Portal labels are a fixture mimic until it is checked once from a Sri Lankan network |
 
 The 16 Department of Examinations sections:
 
@@ -36,6 +37,17 @@ Source: the public pages of `https://www.ird.gov.lk` (SharePoint), read live in 
 | `ird_get_deadlines` | The Upcoming Due Dates page, copied exactly, and the document links on the Tax Calendar page |
 
 On 2026-12-09 the Upcoming Due Dates page still listed 2024 dates. The tool marks each published date that has passed and says so in its notice; it never calculates a due date. The current schedule is the Tax Calendar PDF it links to. RAMIS (`eservices.ird.gov.lk`) needs the taxpayer's own login and is not connected.
+
+## Disaster Management Centre
+
+Source: the public RSS feeds of `https://www.dmc.gov.lk` (Joomla), read live with a plain GET, in English, Sinhala or Tamil. No login, captcha or OTP. The connector never accepts a URL and returns only `https` links on `www.dmc.gov.lk`.
+
+| Tool | Reads |
+| --- | --- |
+| `dmc_list_warnings` | The Emergency Warnings feed (category 16): title, date, official link, plain-text summary |
+| `dmc_list_updates` | The News & Events feed (category 8), where situation reports and public advisories appear |
+
+The district filter takes one of the 25 districts and keeps items whose English title or summary names it as a whole word; items written only in Sinhala or Tamil can be missed, and the notice says so. On 2026-12-09 the Emergency Warnings feed had no items. An empty list never means an area is safe: the notice sends users to the official site and the 117 hotline. Landslide, river-level and situation reports published as pages or PDFs are not read.
 
 ## Candidates
 

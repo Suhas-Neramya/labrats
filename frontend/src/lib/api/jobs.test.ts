@@ -25,3 +25,11 @@ test('finished and expired jobs map to complete and failed cards', () => {
   assert.equal(toLookup({ ...base, status: 'expired' }).status, 'failed');
   assert.equal(toLookup({ ...base, status: 'running', progress: [] }).message, '');
 });
+
+test('a PIN or confirm step shows an answer form, not a captcha image', () => {
+  const otp = toLookup({ ...base, pending: { kind: 'otp', prompt: { en: 'Type the PIN texted to XXXXXX4567.' }, expiresAt: '' } });
+  assert.deepEqual(otp.step, { kind: 'otp', prompt: 'Type the PIN texted to XXXXXX4567.' });
+  assert.equal(otp.verification, undefined);
+  assert.equal(toLookup({ ...base, pending: { kind: 'confirm', prompt: { en: 'Certificate: Birth' }, expiresAt: '' } }).step?.kind, 'confirm');
+  assert.equal(toLookup({ ...base, pending: { kind: 'captcha_image', prompt: { en: 'x' }, expiresAt: '' } }).step, undefined);
+});
