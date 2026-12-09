@@ -28,6 +28,13 @@ An agreed build plan for a GOVAI PoC in the planned architecture: Wave 1 governm
 - Locked (user, 2026-12-09): build a PoC. Every architecture layer works end to end with the Wave 1 connectors only. No logging, monitoring or canary work. No local models anywhere; Gemini API only.
 - [Age policy and AI provider terms](issues/12-age-policy-and-ai-provider.md) - hackathon: no age gate, keep Gemini plus the OpenRouter fallback
 - [Saved gov-portal passwords: keep or drop](issues/13-credential-storage-policy.md) - keep the opt-in vault; connectors resolve passwords on the server, the AI never sees them
+- Locked (Suhas, 2026-12-09): T24 Aswesuma uses direct HTTP (a Laravel form POST with a CSRF token and cookie). It is blocked only by 02, not 08.
+- Locked (Suhas, 2026-12-09): T23 eBMD ends at "submitted, awaiting officer approval; payment link comes by SMS". The official payment page is linked as guidance, and the job has no `payment_handoff` step. T23 also passes owner and chat scope from the chat runner into in-process tool calls; agent-started jobs currently have no owner.
+- Locked (Suhas, 2026-12-09): live surface updates (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface` on a stable `surfaceId`) are part of Contract 4. They merged in T04.
+- Locked (Suhas, 2026-12-09): the agent composes result surfaces from the component catalog with `@path` bindings and never sees private values. The backend validates and binds them, and falls back to the built-in layout. This is PR #8, a Contract 4 change that needs team review.
+- Locked (Suhas, 2026-12-09): every result or lookup card stays under the message that produced it. New results never replace earlier ones.
+- Locked (Suhas, 2026-12-09): to unblock the a2ui lane, Suhas's bot built T05, T08 and T10 and is building T06, T07, T11, T12, T14, T19, T20, T21 and T22. The PRs say so. Lane owners stay owners for review.
+- Locked (Suhas, 2026-12-09): every PR stays draft until full council review and a remove-slop pass. PRs merge after Suhas's LGTM, with merge commits, in stack order.
 - Locked (user): it is a hackathon project. Legal and compliance work is deprioritised. GovTech (govtech.lk) has approved the project.
 - Locked (user): connectors send a normal browser User-Agent, including for DMT and Police.
 - Locked (user): connect every inventoried service, in waves. Wave 1 (S): DMC, gov.lk, MoE, SLBFE search, GN finder, DRP info, IRD guides, eBMD, Aswesuma. Waves 2 and 3 cover the rest of the 38 (see the spec). DoENETS stays.
@@ -45,6 +52,12 @@ An agreed build plan for a GOVAI PoC in the planned architecture: Wave 1 governm
 - Locked: the work is 4 workstreams (not literal branches) for Ashen, Suhas, Rukshan and Akindu. The team owns branching.
 - Locked: `ashen/feat-dmt` merged into `development` (PR #2). New work starts from `development`.
 - Locked: build order is public-info and lookup services (no user login) first, then logged-in, paid and transactional services. Both are in scope.
+
+## Status (2026-12-09)
+
+- Merged: T01, T02, T03, T04, T05, T16, T17, T18.
+- Open PRs: #8 agent-composed layouts (no ticket), #16 T08, #18 T24, #19 T09, #20 T10, #21 T13, #22 T06, #23 T20 (draft), #24 T22 (draft), #25 T12 (draft), #26 T14 (draft), #27 T11 (draft), #28 T21 (draft), #29 T19, #30 T07 (draft).
+- Not started: T15, T23.
 
 ## Not yet specified
 

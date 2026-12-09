@@ -1,0 +1,846 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>DRP</title>
+  <meta content="" name="description">
+  <meta content="" name="keywords">
+
+  <!-- Favicons -->
+  <link href="assets/img/favicon.png" rel="icon">
+  <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="assets/vendor/animate.css/animate.min.css" rel="stylesheet">
+  <link href="assets/vendor/aos/aos.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+  <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  </head>
+<body>
+
+
+  <!-- ======= Top Bar ======= -->
+ <section id="topbar" class="d-flex align-items-center">
+  <div class="container d-flex justify-content-between">
+    <div class="contact-info">
+            <div class="cta d-flex justify-content-center">
+        <a href="../si/normal.php" class="scrollto">සිංහල </a>
+         <a href="../en/normal.php" class="scrollto">English </a>
+       <button onclick="changeFontSize('increase')">A+</button>
+        <button onclick="changeFontSize('decrease')">A-</button>
+      </div>
+    </div>
+    <button type="button" class="button" data-bs-toggle="modal" data-bs-target="#searchModal"><i class="bi bi-search"></i></button>
+    <div class="modal fade" id="searchModal" tabindex="-1">
+        
+
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content" style="background: rgba(9, 10, 30, .7);">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn bg-white btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+               
+                     
+
+  <form action="search.php" method="POST">
+     <div class="modal-body d-flex align-items-center justify-content-center">
+                    <div class="input-group" style="max-width: 600px;">
+                        <input type="text" class="form-control bg-transparent border-warning p-3" placeholder="Type search keyword" name="query" style="color: white;">
+                        <button class="btn2 px-4" type="submit" value="Search"><i class="bi bi-search"></i></button> 
+                    </div>
+                </div>
+                    </form>
+                    </div>
+                </div>
+            </div>
+    <div class="social-links">
+      <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+      <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+      <a href="contact.php" ><i class="bi bi-telephone">&nbsp;0115226100</i></a>
+    </div>
+    
+  </div>
+</section>
+  <!-- ======= Header ======= -->
+     
+ <header id="header" class="">
+    <div class="container-fluid">
+      <div class="logo ">
+       <h1>
+            <a href='home.php'><img src='assets/img/logo5.png' alt='' class='img-responsive'> </a></h1>
+          </div>
+        </div>
+
+<div class="container">
+<div id="navbar-right">
+      <nav id="navbar" class="navbar order-last order-lg-0 ">
+        <ul>
+          <li><a class="nav-link scrollto active" href="home.php">முதல் பக்கம் </a></li>
+          <li class="dropdown"><a href="#about"><span> எம்மை பற்றி  </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="overview.php">அறிமுகம்  </a></li>
+             <li><a href="structure.php">நிறுவன ஒழுங்கு  </a></li>
+			   <li><a href="staff details.php">கேடர் விவரங்கள் </a></li>			  
+             <li><a href="divisions.php">கிளைகள்  </a></li>
+			  <li><a href="vacancy.php">காலியிடம்  </a></li>
+           </ul>
+</li>
+          <li class="dropdown identity_dropdown"><a href="normal.php">NIC பெற்றுக்கொள்ளுதல் <BR><i class="bi bi-chevron-down"></i></a>
+            <ul>
+              <li><a href="normal.php#v-pills-home-tab"> முதல் தடவையாக NIC பெறுதல் </a></li>
+              <li><a href="normal.php#v-pills-profile-tab"> தொலைந்த தேசிய அடையாள அட்டைக்கு பதிலாக புதிய அடையாள அட்டையை பெற்றுக்கொள்ளல்.</a></li>
+              <li><a href="normal.php#v-pills-operation-tab">தேசிய அடையாள அட்டையில் திருத்தம் மேற்கொள்ளல்  </a></li>
+              <li><a href="normal.php#v-pills-development-tab">இரட்டை குடியுரிமை பிரஜைகளுக்காக NIC விநியோகித்தல்  </a></li>
+              <li><a href="normal.php#v-pills-audit-tab"> ஒரு நாள் சேவையின் கீழ் NIC அட்டையைப் பெற்றுக்கொள்ளல்</a></li>
+            </ul>
+          </li>
+         
+          <li><a class="nav-link scrollto" href="procument.php">பெறுகை  </a></li>
+          <li><a class="nav-link scrollto" href="downloads.php">பதிவிறக்கம் </a></li>
+          <li><a class="nav-link scrollto" href="faq.php">F.A.Q </a></li>
+			<li><a class="nav-link scrollto" href="iau.php">உ.அ.பி</a></li>
+            <li><a class="nav-link scrollto" href="rif.php">த.அ.உ </a></li>
+			 <li><a class="nav-link scrollto" href="GN.php">நி.கிராம அலுவலர் </a></li>
+          <li class="dropdown"><a href="#"><span> தொடர்புகளுக்கு </span><i class="bi-chevron-down"></i></a>
+          <ul>
+              <li><a href="inquire.php">ஆலோசனைகள்</a></li>
+			  <li><a href="contact.php">தொடர்பு விபரங்கள்</a></li>
+            
+           </ul>
+</li>
+
+        </ul>
+        <i class ="bi bi-list mobile-nav-toggle"></i>
+      </nav><!-- .navbar -->
+
+      </div>
+    </div>
+  </header><!-- End Header -->
+
+
+ <script>
+  function changeFontSize(action) {
+    var bodyElement = document.body;
+    var headerElement = document.getElementById('header');
+    var footerElement = document.getElementById('footer');
+    
+    var currentFontSize = parseInt(getComputedStyle(bodyElement).fontSize);
+    
+    if (action === 'increase') {
+      bodyElement.style.fontSize = (currentFontSize + 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize + 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize + 1) + 'px';
+    } else if (action === 'decrease') {
+      bodyElement.style.fontSize = (currentFontSize - 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize - 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize - 1) + 'px';
+    }
+  }
+</script>
+
+
+    <style type="text/css">
+        .nav-pills-custom .nav-link.active {
+            color: #fff;
+            background:  #ff5821;
+        }
+    </style>
+
+<body>
+
+
+  <main id="main">
+
+   <!-- ======= Breadcrumbs ======= -->
+      <section id="breadcrumbs" class="breadcrumbs">
+      <div class="container">
+        <ol>
+          <li><a href="home.php"> முதல் பக்கம்  </a></li>
+          <li>தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ளுதல்  </li>
+        </ol>
+        <h5> தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ளுதல் </h5>
+      </div>
+    </section>
+    <!-- End Breadcrumbs -->
+
+
+ <!-- ======= service Section ======= -->
+<section id="divisions" class="divisions">
+    <div class="container py-3 ">
+
+       <div class='row'>
+            <div class='col-md-3'>
+                
+<!-- Tabs nav -->
+            <div class='nav flex-column nav-pills nav-pills-custom' id='v-pills-tab' role='tablist' aria-orientation='vertical'>
+
+                <a class='nav-link mb-3 p-3 shadow active' id='v-pills-home-tab' data-toggle='pill' href='#v-pills-home' role='tab' aria-controls='v-pills-home' aria-selected='true'>
+                    <i class='fa fa-user-circle-o mr-2'></i>
+
+                    <h6> <i class='bi bi-ui-checks-grid'></i> முதன்முறையாக தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ளுதல்</h6></a>
+
+                    <a class='nav-link mb-3 p-3 shadow' id='v-pills-profile-tab' data-toggle='pill' href='#v-pills-profile' role='tab' aria-controls='v-pills-profile' aria-selected=''>
+                        <i class='fa fa-calendar-minus-o mr-2'></i>
+
+                        <h6> <i class='bi-intersect'></i> தொலைந்து போன தேசிய அடையாள அட்டைக்கு புதிய தேசிய அடையாள அட்டையைப் பெறுதல்</h6></a>
+
+                        <a class='nav-link mb-3 p-3 shadow' id='v-pills-operation-tab' data-toggle='pill' href='#v-pills-operation' role='tab' aria-controls='v-pills-operation'aria-selected=''>
+                            <i class='fa fa-star mr-2'></i>
+
+                            <h6><i class='bi bi-card-heading'></i> தேசிய அடையாள அட்டையில் திருத்தம் மேற்கொள்ளல் </h6></a>
+
+                            <a class='nav-link mb-3 p-3 shadow' id='v-pills-development-tab' data-toggle='pill' href='#v-pills-development' role='tab' aria-controls='v-pills-deveopment' aria-selected=''>
+                                <i class='fa fa-star mr-2'></i>
+
+                                <h6><i class='bi bi-layers-half'></i>  இரட்டை குடியுரிமை பிரஜைகளுக்காக தேசிய அடையாள அட்டை விநியோகித்தல்</h6></a>
+
+                                <a class='nav-link mb-3 p-3 shadow' id='v-pills-audit-tab' data-toggle='pill' href='#v-pills-audit' role='tab' aria-controls='v-pills-audit' aria-selected=''>
+                                    <i class='fa fa-star mr-2'></i>
+                                    <h6><i class='bi bi-clock'></i> ஒரு நாள் சேவையின் கீழ் NIC பெறுதல்   </h6></a>
+
+                                </div>
+                            </div>
+
+ 
+  <div class="col-md-9">
+  <div class="tab-content" id="v-pills-tabContent">
+
+<!-- ======= normal service  ======= -->
+ <div class='tab-pane fade shadow rounded bg-white show active p-3 btn-outline-info' id='v-pills-home' role='tabpanel' aria-labelledby='v-pills-home-tab'>
+<h6 style='color:#ff5821'><strong> முதன்முறையாக தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ளுதல் </strong> </h6>
+<div class="container mt-3">          
+<p style="background-color: #362419; padding-left:5px; color: white;"> தேசிய அடையாள அட்டைக்கு விண்ணப்பிப்பதற்கான அடிப்படைத் தகுதி.</p>
+<p style= "color:red" align="justify"> இலங்கைப் பிரஜையாக இருக்கும் 15 வயதை எட்டிய அல்லது அடையும் ஒவ்வொரு நபரும் தேசிய அடையாள அட்டை பெற்றுக்கொள்ள விண்ணப்பிக்க வேண்டும்.</p> 
+</div>
+
+            
+<div class="container mt-3">
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> விண்ணப்பத்தை சமர்ப்பித்தல்.</p>
+  <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row"></th>
+      <td> <b> விண்ணப்பதாரர் </b> </td>
+      <td> <b> விண்ணப்பத்தை சான்றுறுதிப்படுத்தும் உத்தியோகத்தர்</b></td>
+      </tr>
+    <tr>
+      <th scope="row">1</th>
+      <td>பாடசாலை விண்ணப்பதாரர்கள்,  </td>
+      <td>அதிபர் அல்லது பிரிவெனாதிபதி  </td>
+      </tr>
+    <tr>
+      <th scope="row">2</th>
+      <td>மேற்கண்ட அடிப்படைத் தகுதிகளைப் பூர்த்தி செய்த விண்ணப்பதாரர்கள், </td>
+      <td>வசிக்கும் பகுதியின் கிராம அலுவலர் (பிரதேச செயலாளரின் மேலொப்பம் கட்டாயம்)</td>
+    </tr>
+    <tr>
+     <th scope="row">3</th>
+      <td>மேற்கூறிய அடிப்படைத் தகுதிகளைப் பூர்த்தி செய்த தோட்ட குடியிருப்பாளர்கள், </td>
+      <td>தோட்ட அதிகாரி </td>
+    </tr>
+  </tbody>
+</table>
+ தேசிய அடையாள அட்டைக்கு விண்ணப்பிக்கும் ஒவ்வொரு விண்ணப்பதாரரும் மேற்கூறியவாறு சான்றளிக்கும் அலுவலரினால் விண்ணப்பத்தை சமர்ப்பிக்க வேண்டியது கட்டாயமாகும். 
+</div>
+ <br><br>
+
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> கட்டணம் / தண்டப்பணம் அறவிடுதல் </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td> முதற் தடவையாக தேசிய அடையாள அட்டை விநியோகிப்பதற்கான கட்டணம்  <a href="assets/downloads/fees -tamil.pdf">(புதிய கட்டண அறவீடு தொடர்பான அறிவித்தல்) </a>  
+ </td>
+      <td>ரூ. 200.00</td>
+      </tr>
+	     <tr>
+      <th scope="row">2</th>
+      <td> சாதாரண சேவையின் கீழ் பதிவு செய்யப்பட்ட தபால் மூலம் தேசிய அடையாள அட்டையை அனுப்புவதற்கான கட்டணம்   
+ </td>
+      <td>ரூ. 120.00</td>
+      </tr>
+    <tr>
+      <th scope="row">3</th>
+      <td>15 வயதை எட்டிய நாளிலிருந்து ஒரு வருடத்திற்குள் தேசிய அடையாள அட்டைக்கு விண்ணப்பிக்காத விண்ணப்பதாரருக்கான தண்டப்பணம் </td>
+      <td>ரூ. 2500.00</td>
+      </tr>
+    <tr>
+      <th scope="row">4</th>
+      <td>குடியுரிமைச் சட்டத்தின் பிரிவு 19(2) இன் கீழ், இரட்டைக் குடியுரிமைச் சான்றிதழ் வழங்கப்பட்ட நாளிலிருந்து 06 மாதங்களுக்குள் தேசிய அடையாள அட்டையைப் பெறாத விண்ணப்பதாரருக்கு தண்டப்பணம்      </td>
+      <td> ரூ. 2500.00</td>
+    </tr>
+  </tbody>
+</table> 
+
+<p style='text-align: justify;'>மேற்படி கட்டணத்தை, விண்ணப்பத்தை சான்றுறுதிப்படுத்தும் சான்றளிக்கும் உத்தியோகத்தர்களினூடாக செலுத்த முடியும் எனவும், தண்டப்பணம் சம்பந்தப்பட்ட பிரதேச செயலகத்தின் காசாளரிடம் செலுத்த வேண்டும். </p>
+<br><br>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> விண்ணப்பத்துடன் சமர்ப்பிக்க வேண்டிய ஆவணங்கள் </p>
+<ol align="justify">
+<li> சரியாக பூர்த்தி செய்யப்பட்ட விண்ணப்பப் படிவம் <a href='assets\formats\Application.pdf'> (ஆ.ப.தி./வி/1,7,8 விண்ணப்பப் படிவம்)</a></li>
+<li> மேலதிக மாவட்டப் பதிவாளரால் சான்றளிக்கப்பட்ட பிறப்புச் சான்றிதழ் அல்லது பிறப்புப் பதிவேட்டில் இருந்து பிரித்தெடுக்கப்பட்ட குறிப்பு </li>
+<li> 06 மாத காலத்திற்குள் பெற்றுக்கொள்ளப்பட்ட  <a href='icao.php'> ICAO தரமுடைய </a>புகைப்படம் (இணைப்பு) </li>
+<li>விண்ணப்பக் கட்டணம் செலுத்தியதற்கான பற்றுச்சீட்டு  </li>
+</ol>
+
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"> மேல் குறிப்பட்ட ஆவணங்களுக்கு மேலதிகமாக சமர்ப்பிக்க வேண்டிய ஆவணங்கள் 
+ <i class="bi bi-hand-index"></i></button>
+ <div id="demo1" class="collapse">
+ <ol align="justify">
+ <li> பிறப்புச் சான்றிதழ் இல்லையாயின் உத்தேச வயதுச் சான்றிதழ் அல்லது பதிவுப் புத்தகத் தேடுதல் விளைவு குறிப்புடன் சான்றிதழுடன் பெயர் மற்றும் பிறந்த திகதியை உறுதிபடுத்தக்கூடிய ஆவணம் (பிள்ளையின் பிறப்புச் சான்றிதழ் / பாடசாலை விடுகைப் பத்திரம் / தோட்ட விடுகைப் பத்திரம் / விண்ணப்பதாரரின் சான்றுப்படுத்தப்பட்ட ஜாதகக்குறிப்பு பிரதி / விண்ணப்பதாரரின் விவாகச் சான்றிதழ் / விண்ணப்பதாரரின் குடியுரிமைச் சான்றிதழ் / விண்ணப்பதாரரின் பிறந்த திகதி அதிபரினால் உறுதிப்படுத்தப்பட்ட ஆவணம்)
+ </li>
+ <li> வெளிநாட்டில் பிறந்த நபர் ஒருவரின் பெற்றோர் இலங்கை பிரஜையாக இருப்பின் இலங்கை குடியுரிமை பெற்றுள்ளதாக குடிவரவு குடியகல்வு திணைக்களத்தினால் வழங்கப்படும் குடியுரிமைச் சான்றிதழ். <a href='assets\downloads\citizenship.pdf'>(குடியுரிமைச் சான்றிதழின் மாதிரி இணைப்பு)</a>
+</li>
+<li> இரட்டை குடியுரிமை பெற்ற நபராயின் இரட்டை குடியுரிமை சான்றிதழ்  <a href='assets\downloads\dual_certificate.pdf'>(இரட்டை குடியுரிமைச் சான்றிதழின் இணைப்பு மாதிரி). </a></li>
+ <li> மதகுருமார்களுக்காக பின்வரும் ஆவணங்கள் சமர்ப்பிக்கப்பட வேண்டும்.</li>
+ <i class='bi-arrow-right-circle text-warning'></i> பௌத்த துறவியின் பெயரானால், பௌத்த மத அலுவல்கள் திணைக்களத்தினால் வழங்கப்படும் சாமனேர சான்றிதழ் அல்லது உபசம்பதா சான்றிதழ்
+<br> <i class='bi-arrow-right-circle text-warning'></i> ஏனைய மத குருமார்களின் குருத்துவத்தை / புரோகித்தை உறுதிபடுத்தி உரிய திணைக்களங்களின் மூலம் பெற்றுக்கொள்ளப்பட்ட சான்றிதழ்
+<br> <i class='bi-arrow-right-circle text-warning'></i>  துறவு வாழ்க்கையிலிருந்து மீண்ட பின்னர் அது தொடர்பில் உறுதிப்படுத்தி உரிய திணைக்களங்களின் மூலம் வழங்கப்பட்ட சான்றிதழ் 
+ 
+ 
+ <li>குறிப்பிட்ட காலத்திற்குள் பதிவுக்கு விண்ணப்பிக்காத விண்ணப்பதாரியாயின்
+ 
+ </li>
+<i class='bi-arrow-right-circle text-warning'></i> 
+ முறையாக பூர்த்தி செய்யப்பட்ட விண்ணப்பப் படிவம்  <a href='assets/downloads/application 02_3tamil.pdf'>(ஆ/ப/தி/இ/02/03/படிவம்)</a>
+<br> <i class='bi-arrow-right-circle text-warning'></i>
+பரிந்துரைக்கப்பட்ட தண்டப்பணம் செலுத்தியதற்கான பற்றுச்சீட்டு (இணைப்பு) 
+ <li> கணவர் பெயர் அல்லது குடும்பப்பெயருக்கு விண்ணப்பித்தால், மேலதிக மாவட்ட பதிவாளர் மூலம் சான்றுப்படுத்தப்பட்ட விவாகச் சான்றிதழ்  </li>
+ </ol> 
+ </div>
+ </div>
+<br>
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> தேசிய அடையாள அட்டைகளை வழங்குதல் </p>
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody align="justify">
+    <tr>
+      <th scope="row"><b> சாதாரண சேவை </b></th>
+      <td> அதிபர் அல்லது பிரிவெனாதிபதி மூலம் முன்வைக்கப்பட்ட விண்ணப்பங்கள் திணைக்களத்திற்கு அல்லது உரிய மாகாண காரியாலயங்களுக்கு அனுப்பப்பட்ட பின்னர், தேசிய அடையாள அட்டை விண்ணப்பதாரிக்கு தபால் மூலம் விநியோகிக்கப்படும்.
+ </td>
+      </tr>
+    <tr>
+      <th > </th>
+      <td>கிராம அலுவலரால் அனுப்பப்பட்ட விண்ணப்பங்கள் அந்தந்த பிரதேச செயலகங்களின் அடையாள அட்டை பிரிவு மூலம் விண்ணப்பம் மற்றும் உரிய ஆவணங்களை திணைக்கள கணினி அமைப்பிற்கு சமர்ப்பித்த பின்னர் விண்ணப்பதாரருக்கு தபால் மூலம் விநியோகிக்கப்படும். </td>
+      </tr>
+    <tr>
+      <th >ஒருநாள் சேவை </th>
+      <td colspan="2">ஒரு நாள் சேவையின் கீழ் தேசிய அடையாள அட்டையைப் பெற விரும்பும் விண்ணப்பதாரர்கள் பூர்த்தி செய்யப்பட்ட விண்ணப்பங்களுடன் பத்தரமுல்லை தலைமை அலுவலகம் அல்லது காலி மாகாண காரியாலயத்திற்குச் சென்று சேவையைப் பெறலாம்.</td></tr>
+      <tr>
+        <th></th>
+      <td colspan="2"><a href="#v-pills-audit-tab"> ஒரு நாள் சேவை பற்றிய கூடுதல் தகவலுக்கு </a><td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
+<!-- =======lost  ======= -->
+ <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-profile' role='tabpanel' aria-labelledby='v-pills-profile-tab'>
+<h5 style='color:#ff5821'><strong> தொலைந்து போன தேசிய அடையாள அட்டைக்கு புதிய தேசிய அடையாள அட்டையைப் பெறுதல்
+ </strong> </h5>        
+
+<div class="container mt-3">          
+<p style= align="justify"> தேசிய அடையாள அட்டையை இழந்த ஒருவர் உடனடியாக அருகில் உள்ள பொலிஸ் நிலையத்திற்கு தகவல் தெரிவித்து, தொலைந்து போன தேசிய அடையாள அட்டைக்கு பதிலாக புதிய தேசிய அடையாள அட்டைக்கு உடனடியாக விண்ணப்பிக்க வேண்டும்.
+</p> 
+</div>
+
+
+<div class="container mt-3">
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> விண்ணப்பத்தை சமர்ப்பித்தல். </p>
+  <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row"></th>
+      <td> <b>விண்ணப்பதாரி </b> </td>
+      <td> <b> விண்ணப்பத்தை சான்றுறுதிப்படுத்தும் உத்தியோகத்தர்</b></td>
+      </tr>
+    <tr>
+      <th scope="row">1</th>
+      <td> தேசிய அடையாள அட்டை தொலைந்து போன தோட்ட குடியிருப்பாளர் </td>
+      <td>தோட்ட அதிகாரி </td>
+      </tr>
+    <tr>
+      <th scope="row">2</th>
+      <td> தேசிய அடையாள அட்டை தொலைந்து போன தோட்ட குடியிருப்பாளர் அல்லாத எந்தவொரு விண்ணப்பதாரரும்,</td>
+      <td> கிராம அலுவலரால் (பிரதேச செயலாளரின் மேலொப்பம் கட்டாயம்) </td>
+    </tr>
+    </tbody>
+</table>
+ஒவ்வொரு விண்ணப்பதாரரும் சம்பந்தப்பட்ட சான்றுறுதிப்படுத்தும் அலுவலர் மூலம் விண்ணப்பப்படிவத்தை அனுப்புவது கட்டாயமாகும்.
+ <br><br>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> கட்டண அறவீடு </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td> தொலைந்து போன தேசிய அடையாள அட்டைக்குப் பதிலாக புதிய தேசிய அடையாள அட்டையை விநியோகிப்பதற்கான கட்டணம் <a href="assets\downloads\fees -tamil.pdf">(புதிய கட்டணம் அறவிடுவதற்கான அறிவிப்பு).</a> இணைப்பு </td>
+      <td>ரூ.1000.00 </td>
+      </tr>
+	   <tr>
+      <th scope="row">2</th>
+      <td>சாதாரண சேவையின் கீழ் பதிவு செய்யப்பட்ட தபால் மூலம் தேசிய அடையாள அட்டையை அனுப்புவதற்கான கட்டணம்   </td>
+      <td>ரூ.120.00 </td>
+      </tr>
+      </tbody>
+</table> 
+  <p style='text-align: justify;'>மேற்கூறிய கட்டணங்களை விண்ணப்பத்தை சான்றுறுதிப்படுத்தும் சான்றளிக்கும் உத்தியோகத்தர்கள் மூலம் செலுத்த முடியும்.</p>
+<br><br>
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> சமர்ப்பிக்க வேண்டிய ஆவணங்கள் </p>
+ <ol align="justify">
+ <li> சரியாக பூர்த்தி செய்யப்பட்ட விண்ணப்பப்படிவம் <a href='assets\formats\Application.pdf'> (ஆ.ப.தி./வி/1,7,8 விண்ணப்பப்படிவம்)</a></li>
+<li> பொலிஸ் முறைப்பாட்டு அறிக்கையின் மூலப்பிரதி </li>
+<li> மேலதிக மாவட்டப் பதிவாளரால் சான்றளிக்கப்பட்ட பிறப்புச் சான்றிதழ் அல்லது பிறப்புப் பதிவேட்டில் இருந்து பிரித்தெடுக்கப்பட்ட குறிப்பு  </li>
+<li> 06 மாத காலத்திற்குள் பெற்றுக்கொள்ளப்பட்ட <a href='icao.php'> ICAO தரமுடைய புகைப்படம்</a> (இணைப்பு) </li>
+<li> விண்ணப்பக் கட்டணம் செலுத்தியதற்கான பற்றுச்சீட்டு  </li>
+
+</ol>
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"><i class="bi bi-hand-index"></i> மேல் குறிப்பட்ட ஆவணங்களுக்கு மேலதிகமாக சமர்ப்பிக்க வேண்டிய ஆவணங்கள் </button>
+ <p style='text-align: justify;'> 
+ </p>
+ 
+ <div id="demo1" class="collapse">
+ <ol align="justify">
+ <li> பிறப்புச் சான்றிதழ் இல்லையாயின் உத்தேச வயது சான்றிதழுடன் பெயர் மற்றும் பிறந்த திகதியை உறுதிபடுத்தக்கூடிய ஆவணம் (பிள்ளையின் பிறப்புச் சான்றிதழ் / விண்ணப்பதாரரின் பாடசாலை விடுகைப் பத்திரம் / விண்ணப்பதாரரின் தோட்ட விடுகைப் பத்திரம் / விண்ணப்பதாரரின் சான்றுப்படுத்தப்பட்ட ஜாதகக்குறிப்பு பிரதி / விண்ணப்பதாரரின் விவாகச் சான்றிதழ் / விண்ணப்பதாரரின் குடியுரிமைச் சான்றிதழ் / விண்ணப்பதாரரின் பிறந்த திகதி அதிபரினால் உறுதிப்படுத்தப்பட்ட ஆவணம்)
+ </li>
+ <li> விண்ணப்பதாரர் பிறப்புச் சான்றிதழ் அல்லது உத்தேச வயதுச் சான்றிதழ் இல்லாமல் 50 வயதுக்கு மேல் இருந்தால், மேலதிக மாவட்டப் பதிவாளரால் வழங்கப்பட்ட தேடுதல் விளைவுப் பத்திரத்திரத்தின் குறிப்புடன் பெயர் மற்றும் பிறந்த திகதியை உறுதிப்படுத்துவதற்கு முறையான சத்தியக்கடதாசி மற்றும் பெயர் மற்றும் பிறந்த திகதியை உறுதிப்படுத்துவதற்காக ஏற்றுக்கொள்ளக்கூடிய எழுத்துப்பூர்வ சாட்சி  (பிள்ளையின் பிறப்புச் சான்றிதழ் / பாடசாலை விடுகைப் பத்திரம் / தோட்ட விடுகைப் பத்திரம் / முதியோர் அடையாள அட்டை /ஞானஸ்நான சான்றிதழ்)
+</li>
+<li> வெளிநாட்டில் பிறந்த நபர் ஒருவரின் பெற்றோர் இலங்கை பிரஜையாக இருப்பின் இலங்கை குடியுரிமை பெற்றுள்ளதாக குடிவரவு குடியகல்வு திணைக்களத்தினால் வழங்கப்படும் குடியுரிமைச் சான்றிதழ் <a href='assets\downloads\citizenship.pdf'>(குடியுரிமைச் சான்றிதழின் மாதிரி இணைப்பு).</a></li>
+<li>இரட்டை குடியுரிமை பெற்ற நபராயின் இரட்டை குடியுரிமை சான்றிதழ்.  <a href='assets\downloads\dual_certificate.pdf'>(இரட்டை குடியுரிமைச் சான்றிதழின் இணைப்பு மாதிரி)  </a></li>
+ <li> மதகுருமார்களுக்காக பின்வரும் ஆவணங்கள் சமர்ப்பிக்கப்பட வேண்டும்</li>
+ <i class='bi-arrow-right-circle text-warning'></i> பௌத்த துறவியின் பெயரானால், பௌத்த மத அலுவல்கள் திணைக்களத்தினால் வழங்கப்படும் சாமனேர சான்றிதழ் அல்லது உபசம்பதா சான்றிதழ்
+<br> <i class='bi-arrow-right-circle text-warning'></i> ஏனைய மத குருமார்களின் குருத்துவத்தை / புரோகித்தை உறுதிபடுத்தி உரிய திணைக்களங்களின் மூலம் பெற்றுக்கொள்ளப்பட்ட சான்றிதழ்
+<br> <i class='bi-arrow-right-circle text-warning'></i>  துறவு வாழ்க்கையிலிருந்து மீண்ட பின்னர் அது தொடர்பில் உறுதிப்படுத்தி உரிய திணைக்களங்களின் மூலம் வழங்கப்பட்ட சான்றிதழ்திணைக்களங்கள் மூலம் பெற்றுக்கொள்ளப்பட்ட சான்றிதழ் 
+ 
+ <li>கணவர் பெயர் அல்லது குடும்பப்பெயருக்கு விண்ணப்பித்தால், மேலதிக மாவட்ட பதிவாளர் மூலம் சான்றுப்படுத்தப்பட்ட விவாகச் சான்றிதழ். </li>
+ <li> விண்ணப்பதாரர் பயன்படுத்தும் தேசிய அடையாள அட்டை எண் தொடர்பான பதிவுகள் திணைக்கள தரவு அமைப்பில் இல்லாவிட்டால், தேசிய அடையாள அட்டையைப் பயன்படுத்தியதற்கான எழுத்துப்பூர்வ ஆதாரம்.
+ </li>
+ </ol> 
+ </div>
+ </div>
+<br>
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> தேசிய அடையாள அட்டைகளை விநியோகித்தல் </p>
+
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody align="justify">
+    <tr>
+      <th scope="row"><b> சாதாரண சேவை </b></th>
+      <td> கிராம அலுவலரால் அனுப்பப்பட்ட விண்ணப்பங்கள் அந்தந்த பிரதேச செயலகங்களின் அடையாள அட்டை பிரிவு மூலம் விண்ணப்பம் மற்றும் உரிய ஆவணங்களை திணைக்கள கணினி அமைப்பிற்கு சமர்ப்பித்த பின்னர் விண்ணப்பதாரருக்கு தபால் மூலம் விநியோகிக்கப்படும். </td>
+      </tr>
+    <tr>
+      <th >ஒருநாள் சேவை </th>
+      <td colspan="2">ஒரு நாள் சேவையின் கீழ் தேசிய அடையாள அட்டையைப் பெற விரும்பும் விண்ணப்பதாரர்கள் பூர்த்தி செய்யப்பட்ட விண்ணப்பங்களுடன் பத்தரமுல்லை தலைமை அலுவலகம் அல்லது காலி மாகாண காரியாலயத்திற்குச் சென்று சேவையைப் பெறலாம்.
+  </td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+
+
+
+<!-- ======= renew  ======= -->
+  <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-operation' role='tabpanel' aria-labelledby='v-pills-operation-tab'>
+
+<div class="container mt-3">
+<h5 style='color:#ff5821'><strong> தேசிய அடையாள அட்டையில் திருத்தம் மேற்கொள்ளல் </strong> </h5>
+</div>
+
+<div class="container mt-3">          
+<p style="background-color: #362419; padding-left:5px; color: white;"> தேசிய அடையாள அட்டை திருத்துவதற்கான சந்தர்ப்பம்</p>
+<p align="justify"> ஒரு தேசிய அடையாள அட்டை சேதமடைந்தால் அல்லது  அதில் உள்ள தகவல்கள் அழிந்திருந்தாலோ அல்லது வாசிக்க முடியாத நிலையிலோ அல்லது அதில் உள்ள தகவல்கள் கிட்டத்தட்ட படிக்க முடியாத நிலையில் ஏற்பட்டாலோ அல்லது தேசிய அடையாள அட்டையில் உள்ள தகவல்கள் மாறியிருந்தாலோ அல்லது அடையாள அட்டையில் தவறான தகவல்கள் இடம் பெற்றிருப்பது தெரியவரும் பட்சத்தில், தேசிய அடையாள அட்டையில் திருத்தம் செய்வதற்கு உடனடியாக விண்ணப்பிக்க வேண்டும்.
+</p>
+</div>
+
+<div class="container mt-3">
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> விண்ணப்பத்தை சமர்ப்பித்தல்.</p>
+  <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row"></th>
+      <td> <b> விண்ணப்பதாரி </b> </td>
+      <td> <b> விண்ணப்பத்தை சான்றுறுதிப்படுத்தும் உத்தியோகத்தர்</b></td>
+      </tr>
+    <tr>
+      <th scope="row">1</th>
+      <td> தேசிய அடையாள அட்டையில் திருத்தம் மேற்கொள்ள உள்ள தோட்ட குடியிருப்பாளர்  </td>
+      <td>  தோட்ட அதிகாரி  </td>
+      </tr>
+    <tr>
+      <th scope="row">2</th>
+      <td> தேசிய அடையாள அட்டையில் திருத்தம் மேற்கொள்ள உள்ள தோட்ட குடியிருப்பாளர் அல்லாத எந்தவொரு விண்ணப்பதாரர் </td>
+      <td>கிராம அலுவலர் (பிரதேச செயலாளரின் மேலொப்பம் கட்டாயம்) </td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="container mt-3">
+ ஒவ்வொரு விண்ணப்பதாரரும் சம்பந்தப்பட்ட சான்றுறுதிப்படுத்தும் உத்தியோகத்தர் மூலம் விண்ணப்பப் படிவத்தை அனுப்புவது கட்டாயமாகும்.
+
+ <br><br>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> கட்டண அறவீடு </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td> திருத்தம் செய்யப்பட்ட தேசிய அடையாள அட்டை விநியோகிப்பதற்கான கட்டணம் <a href="assets\downloads\fees -tamil.pdf">(புதிய கட்டண அறவீடு தொடர்பான அறிவிப்பு) </a></td>
+      <td>ரூ.500.00</td>
+      </tr>
+	   <tr>
+      <th scope="row">2</th>
+      <td> சாதாரண சேவையின் கீழ் பதிவு செய்யப்பட்ட தபால் மூலம் தேசிய அடையாள அட்டையை அனுப்புவதற்கான கட்டணம்</td>
+      <td>ரூ.120.00</td>
+      </tr>
+      </tbody>
+</table> 
+  <p style='text-align: justify;'>விண்ணப்பத்தை சான்றுறுதிப்படுத்தும் உத்தியோகத்தர்கள் ஊடாக இந்த கட்டணங்களை அந்தந்த பிரதேச செயலகத்தின் காசாளருக்கு செலுத்த முடியும்.
+</p>
+<br><br>
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> சமர்ப்பிக்க வேண்டிய ஆவணங்கள் </p>
+ <ol align="justify">
+ <li> சரியாக பூர்த்தி செய்யப்பட்ட விண்ணப்பப்படிவம்  <a href='assets\formats\Application.pdf'>(ஆ.ப.தி./வி/1,7,8 விண்ணப்பப்படிவம்)</a></li>
+<li> இறுதியாக பயன்படுத்தப்பட்ட தேசிய அடையாள அட்டை
+</li>
+<li> மேலதிக மாவட்டப் பதிவாளரால் சான்றளிக்கப்பட்ட பிறப்புச் சான்றிதழ் அல்லது பிறப்புப் பதிவேட்டில் இருந்து பிரித்தெடுக்கப்பட்ட குறிப்பு  </li>
+<li> 06 மாத காலத்திற்குள் பெற்றுக்கொள்ளப்பட்ட  ICAO தரமுடைய <a href='icao.php'>புகைப்படம் </a> </li>
+<li> விண்ணப்பக் கட்டணம் செலுத்தியதற்கான பற்றுச்சீட்டு  </li>
+</ol>
+</div>
+
+ <div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1">
+ மேலே உள்ள ஆவணங்களுடன் கூடுதலாக தேவையான ஆவணங்கள் 
+ <i class="bi bi-hand-index"></i>
+</button><p style='text-align: justify;'>
+ <div id="demo1" class="collapse">
+ <ol align="justify">
+ <li> பிறப்புச் சான்றிதழ் இல்லையாயின் உத்தேச வயது சான்றிதழுடன் பெயர் மற்றும் பிறந்த திகதியை உறுதிபடுத்தக்கூடிய ஆவணம் (பிள்ளையின் பிறப்புச் சான்றிதழ் / பாடசாலை விடுகைப் பத்திரம் / தோட்ட விடுகைப் பத்திரம் / விண்ணப்பதாரரின் சான்றுப்படுத்தப்பட்ட ஜாதகக்குறிப்பு பிரதி / விண்ணப்பதாரரின் விவாகச் சான்றிதழ் / விண்ணப்பதாரரின் குடியுரிமைச் சான்றிதழ் / விண்ணப்பதாரரின் பிறந்த திகதி அதிபரினால் உறுதிப்படுத்தப்பட்ட ஆவணம்)
+ </li>
+ <li> வெளிநாட்டில் பிறந்த நபர் ஒருவரின் பெற்றோர் இலங்கை பிரஜையாக இருப்பின் இலங்கை குடியுரிமை பெற்றுள்ளதாக குடிவரவு குடியகல்வு திணைக்களத்தினால் வழங்கப்படும் குடியுரிமைச் சான்றிதழ். <a href='assets\downloads\citizenship.pdf'>(குடியுரிமைச் சான்றிதழின் மாதிரி இணைப்பு)</a>
+</li>
+<li> இரட்டை குடியுரிமை பெற்ற நபராயின் இரட்டை குடியுரிமை சான்றிதழ்  <a href='assets\downloads\dual_certificate.pdf'>(இரட்டை குடியுரிமைச் சான்றிதழின் இணைப்பு மாதிரி). </a></li>
+ <li> மதகுருமார்களுக்காக பின்வரும் ஆவணங்கள் சமர்ப்பிக்கப்பட வேண்டும்.</li>
+ <i class='bi-arrow-right-circle text-warning'></i> பௌத்த துறவியின் பெயரானால், பௌத்த மத அலுவல்கள் திணைக்களத்தினால் வழங்கப்படும் சாமனேர சான்றிதழ் அல்லது உபசம்பதா சான்றிதழ்
+<br> <i class='bi-arrow-right-circle text-warning'></i> ஏனைய மத குருமார்களின் குருத்துவத்தை / புரோகித்தை உறுதிபடுத்தி உரிய திணைக்களங்களின் மூலம் பெற்றுக்கொள்ளப்பட்ட சான்றிதழ்
+<br> <i class='bi-arrow-right-circle text-warning'></i>  துறவு வாழ்க்கையிலிருந்து மீண்ட பின்னர் அது தொடர்பில் உறுதிப்படுத்தி உரிய திணைக்களங்களின் மூலம் வழங்கப்பட்ட சான்றிதழ் 
+ 
+ 
+ <li>குறிப்பிட்ட காலத்திற்குள் பதிவுக்கு விண்ணப்பிக்காத விண்ணப்பதாரியாயின்
+ 
+ </li>
+<i class='bi-arrow-right-circle text-warning'></i> 
+ முறையாக பூர்த்தி செய்யப்பட்ட விண்ணப்பப் படிவம்  <a href='assets/downloads/application 02_3tamil.pdf'>(ஆ/ப/தி/இ/02/03/படிவம்)</a>
+<br> <i class='bi-arrow-right-circle text-warning'></i>
+பரிந்துரைக்கப்பட்ட தண்டப்பணம் செலுத்தியதற்கான பற்றுச்சீட்டு (இணைப்பு) 
+ <li> கணவர் பெயர் அல்லது குடும்பப்பெயருக்கு விண்ணப்பித்தால், மேலதிக மாவட்ட பதிவாளர் மூலம் சான்றுப்படுத்தப்பட்ட விவாகச் சான்றிதழ்  </li>
+ 
+ </ol>
+ </p> 
+ </div>
+ </div>
+<br>
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> தேசிய அடையாள அட்டைகளை விநியோகித்தல் </p>
+
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody align="justify">
+    <tr>
+      <th scope="row"><b> சாதாரண சேவை </b></th>
+      <td colspan="2"> கிராம அலுவலரால் அனுப்பப்பட்ட விண்ணப்பங்கள் அந்தந்த பிரதேச செயலகங்களின் அடையாள அட்டை பிரிவு மூலம் விண்ணப்பம் மற்றும் உரிய ஆவணங்களை திணைக்கள கணினி அமைப்பிற்கு சமர்ப்பித்த பின்னர் விண்ணப்பதாரருக்கு தபால் மூலம் விநியோகிக்கப்படும். </td>
+      </tr>
+    <tr>
+      <th >ஒருநாள் சேவை </th>
+      <td colspan="3">ஒரு நாள் சேவையின் கீழ் தேசிய அடையாள அட்டையைப் பெற விரும்பும் விண்ணப்பதாரர்கள் பூர்த்தி செய்யப்பட்ட விண்ணப்பங்களுடன் பத்தரமுல்லை தலைமை அலுவலகம் அல்லது காலி மாகாண காரியாலயத்திற்குச் சென்று சேவையைப் பெறலாம்.  </td></tr>
+     </tbody>
+</table>
+
+</div>
+
+
+
+<!-- ======= dual  ======= -->
+
+ <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-development' role='tabpanel' aria-labelledby='v-pills-development-tab'>
+
+<div class="container mt-3">
+<h5 style='color:#ff5821'><strong> 
+இரட்டை குடியுரிமை பிரஜைகளுக்காக தேசிய அடையாள அட்டை விநியோகித்தல் </strong> </h5>        
+
+<p style="background-color: #362419; padding-left:5px; color: white;"> 1948 ஆம் ஆண்டின் 19 ஆம் இலக்க குடியுரிமைச் சட்டத்தின் 19(2) பிரிவின் கீழ் இரட்டைக் குடியுரிமை</p>
+<p  align="justify"> 19(2) பிரிவின் கீழ் இரட்டைக் குடியுரிமை பெற்றவர்கள் குடியுரிமையை இழந்து மீண்டும் இலங்கைக் குடியுரிமையைப் பெற்றுள்ளதால் பழைய தேசிய அடையாள அட்டை இலக்கத்தை இரத்து செய்ய வேண்டும். அத்துடன் பழைய தேசிய அடையாள அட்டை இலக்கம் இரத்து செய்யப்பட்டு புதிய தேசிய அடையாள அட்டை இலக்கம் வழங்கப்படுவதுடன் இலக்க மாற்றத்தை உறுதிப்படுத்தும் கடிதம் திணைக்களத்தின் மூலம் வழங்கப்படும். </p> 
+   
+         
+<p style="background-color: #362419; padding-left:5px; color: white;"> 1948 ஆம் ஆண்டின் 19 ஆம் இலக்க குடியுரிமைச் சட்டத்தின் 19(3) பிரிவின் கீழ் இரட்டைக் குடியுரிமை</p>
+<p style= "color:red;" align="justify"> 19(3) பிரிவின் கீழ் குடியுரிமை பெற்றிருந்தால், குடியுரிமை இரத்து செய்யப்படாது, எனவே அந்த நபர்களின் பழைய தேசிய அடையாள அட்டை இலக்கம் இருக்குமானால், அந்த இலக்கம் இரத்து செய்யப்படாது, அதே இலக்கத்தை மீண்டும் பெற்றுக்கொள்ள முடியும். </p>
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> 19(2) இரட்டை குடியுரிமையாளர்கள் சமர்ப்பிக்க வேண்டிய ஆவணங்கள் </p>
+<ol align="justify">
+<li> சரியாக பூர்த்தி செய்யப்பட்ட விண்ணப்பப்படிவம்  <a href='assets\formats\Application.pdf'>(ஆ.ப.தி./வி/1,7,8 விண்ணப்பப்படிவம்)</a></li>
+<li> இரட்டை குடியுரிமை சான்றிதழின் மூலப்பிரதி அல்லது சான்றுபடுத்தப்பட்ட பிரதி  </li>
+<li>மேலதிக மாவட்டப் பதிவாளரால் சான்றளிக்கப்பட்ட பிறப்புச் சான்றிதழ் அல்லது பிறப்புப் பதிவேட்டில் இருந்து பிரித்தெடுக்கப்பட்ட குறிப்பு</li>
+<li>கணவர் பெயர் அல்லது குடும்பப்பெயருக்கு விண்ணப்பித்தால், மேலதிக மாவட்ட பதிவாளர் மூலம் சான்றுப்படுத்தப்பட்ட விவாகச் சான்றிதழ்</li>
+	<li>06 மாத காலத்திற்குள் பெற்றுக்கொள்ளப்பட்ட ICAO தரமுடைய புகைப்படம் (இணைப்பு)</li>	
+<li> தேசிய அடையாள அட்டை, பிரதேச செயலகத்தின் ஆட்களைப் பதிவு செய்யும் பிரிவில் சமர்ப்பிக்க வேண்டிய <a href='assets/downloads/0006.pdf'>ஆவணம் </a> </li>
+<li> இரட்டை குடியுரிமை சான்றிதழ் வழங்கப்பட்ட நாளிலிருந்து தேசிய அடையாள அட்டைக்கு விண்ணப்பித்த திகதிக்கும் இடைப்பட்ட காலம் 06 மாதங்களுக்கும் மேலாக இருந்தால், உரிய காலத்திற்குள் அடையாள அட்டை பெறப்படவில்லை என்றும் அதற்காக விண்ணப்பம் சமர்ப்பிக்கப்படவில்லை என்பதற்கான பிரகடனம் <a href='assets\downloads\D.R.POP023.pdf'>(படிவத்தைப் பதிவிறக்கவும்) </a>
+</li>
+</ol>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> இரட்டை குடியுரிமையாளர்களுக்காக 19(2) தேசிய அடையாள அட்டை பெற்றுக்கொள்வதற்கான கட்டண அறவீடு </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td> இரட்டை குடியுரிமையாளர்களுக்காக 19(2) தேசிய அடையாள அட்டை பெற்றுக்கொள்வதற்கான கட்டண அறவீடு
+ </td>
+      <td>ரூ.200.00</td>
+      </tr>
+	    <tr>
+      <th scope="row">2</th>
+      <td> சாதாரண சேவையின் கீழ் பதிவு செய்யப்பட்ட தபால் மூலம் தேசிய அடையாள அட்டையை அனுப்புவதற்கான கட்டணம் 
+ </td>
+      <td>ரூ.120.00</td>
+      </tr>
+        <tr>
+      <th scope="row">3</th>
+      <td>இரட்டைக் குடியுரிமை பெற்ற திகதிக்கும் தேசிய அடையாள அட்டைக்கு விண்ணப்பித்த திகதிக்கும் இடைப்பட்ட காலம் 06 மாதங்களுக்கு மேல் இருந்தால் </td>
+      <td>ரூ.2500.00</td>
+    </tr>
+  </tbody>
+</table> 
+	<p align="left">மேற்படி கட்டணத்தை, விண்ணப்பத்தை சான்றுறுதிப்படுத்தும் சான்றளிக்கும் உத்தியோகத்தர்களினூடாக செலுத்த முடியும் எனவும், தண்டப்பணம் சம்பந்தப்பட்ட பிரதேச செயலகத்தின் காசாளரிடம் செலுத்த வேண்டும்.</p>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> 1948 ஆம் ஆண்டின் 19 ஆம் இலக்க குடியுரிமைச் சட்டத்தின் 19(3) பிரிவின் கீழ் தேசிய அடையாள அட்டை பெற்றுக்கொள்வதற்காக விண்ணப்பிக்கும் இரட்டை குடியுரிமையாளர்கள் சமர்ப்பிக்க வேண்டிய ஆவணங்கள். </p>
+மேலே 19(2)ன் கீழ் குறிப்பிடப்பட்டுள்ள ஆவணங்களுக்கு மேலதிகமாக,
+ <ol align="justify">
+ <li> அடையாள அட்டை திருத்தம் என்றால் பழைய தேசிய அடையாள அட்டை, இல்லையேல் தேசிய அடையாள அட்டை தொலைந்து போனதாக பொலிஸ் அறிக்கை
+ </li>
+<li> 15 வயதுக்கு மேற்பட்ட ஒருவர் முதன்முறையாக தேசிய அடையாள அட்டைக்கு விண்ணப்பித்தால், உரிய காலத்திற்குள் அடையாள அட்டை பெறப்படவில்லை எனவும் அது தொடர்பாக விண்ணப்பப்படிவம் சமர்ப்பிக்கப்படவில்லை என்பதற்கான  (ஆ.ப.தி/இ/02/03) பிரகடனம்<a href='assets/formats/ag_office23.pdf'> (படிவத்தைப் பதிவிறக்கம் செய்து பெற்றுக்கொள்ளவும்).</a></li>
+</ol>
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo4">
+ <p style='text-align: justify;'> இரட்டை குடியுரிமையாளர்களுக்கு பெயர் வழங்குதல்</p>
+ <i class="bi bi-hand-index"></i>
+</button> 
+ <div id="demo4" class="collapse">
+ <ol align="justify">
+ <li> சமர்ப்பிக்கப்பட்ட இரட்டை குடியுரிமை சான்றிதழில் குறிப்பிடப்பட்டுள்ள பெயர் வழங்கப்படும்.</li>
+<li> இரட்டைக் குடியுரிமைச் சான்றிதழில் குறிப்பிடப்பட்டுள்ள பெயரிலிருந்து வேறுபட்ட பெயரைக் கோரினால், அந்த கோரிக்கையின் படி இரட்டைக் குடியுரிமைச் சான்றிதழில் உள்ள பெயரைத் திருத்தம் செய்து சமர்ப்பிக்க வேண்டும்.</li>
+<li> மேற்கூறிய இரண்டு சந்தர்ப்பங்களிலும், இரட்டைக் குடியுரிமைச் சான்றிதழில் குறிப்பிடப்பட்டுள்ள பெயரும், பிறப்புச் சான்றிதழில் குறிப்பிடப்பட்டுள்ள பெயரும் வேறுபட்டிருந்தால், பிறப்புச் சான்றிதழை திருத்தம் செய்து சமர்ப்பிக்க வேண்டும்.</li>
+<li> இரட்டைக் குடியுரிமைச் சான்றிதழில் தந்தையின் பெயர் / குடும்பப்பெயர் குறிப்பிடப்பட்டிருக்கும் போது, ​​விண்ணப்பதாரரின் பெயருடன் தந்தையின் பெயர் / குடும்பப்பெயர் கோரப்பட்டால் வழங்க முடியும்.</li>
+<li>இரட்டைக் குடியுரிமைச் சான்றிதழில் குறிப்பிடப்பட்டுள்ள பெயருடன் திருமணச் சான்றிதழைச் சமர்ப்பித்து, கணவரின் பெயர்/குடும்பப் பெயரைக் கோரினால் வழங்க முடியும்.
+</li>
+ </ol>
+ </div>
+ </div>
+<br>
+<div class="d-grid gap-3">
+  <button class="block" data-bs-toggle="collapse" data-bs-target="#demo5">
+ <p style='text-align: justify;'> இரட்டை குடியுரிமையாளர்களுக்கு முகவரி வழங்குதல்</p>
+ <i class="bi bi-hand-index"></i></button> 
+ <div id="demo5" class="collapse">
+ <p> 1948 ஆம் ஆண்டு 19ஆம் இலக்க குடியுரிமைச் சட்டத்தின் 19(2) மற்றும் 19(3) பிரிவின் கீழ் குடியுரிமையைப் பெற்ற இலங்கையின் இரட்டைக் குடியுரிமையாளர்களான நபர்களுக்கு தேசிய அடையாள அட்டை பெற்றுக்கொள்வதற்காக தமது நிரந்தர வதிவிடத்தை நிரூபிக்க முடியாத சந்தர்ப்பங்களில் நெருங்கிய உறவினர் / நண்பரின் முகவரியைப் பயன்படுத்தி தேசிய அடையாள அட்டையைத் தயாரித்து கொள்ள முடியும், அங்கு, ஆ.ப.தி./இ/01/04 படிவத்தின் மூலம் முகவரியை உறுதிப்படுத்தி, தேசிய அடையாள அட்டைக்கு விண்ணப்பிக்க முடியும்.<a href="assets/formats/dual.pdf"> (படிவத்தை பதிவிறக்கம் செய்யவும்) </a> </p>
+ </div>
+ </div>
+</div>
+</div>
+ 
+
+
+<!-- ======= oneday  ======= -->
+
+ <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-audit' role='tabpanel' aria-labelledby='v-pills-audit-tab'>
+<div class="container mt-3">
+<h5 style='color:#ff5821'><strong> ஒருநாள் சேவையின் கீழ் தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ளல்
+ </strong> </h5> 
+தேசிய அடையாள அட்டையை விரைவாகப் பெற வேண்டிய நபர்களுக்கு ஒரு நாள் சேவையின் கீழ் தேசிய அடையாள அட்டைகள் வழங்கப்படுகின்றன.<br><br>
+ஒருநாள் சேவையானது ஆட்களைப் பதிவு செய்யும் திணைக்களத்தின் தலைமை அலுவலகம் மற்றும் காலி மாகாண காரியாலயத்திலும் இடம்பெறுகிறது.
+
+காலை 7.30 மணி முதல் மதியம் 12.30 மணி வரை தலைமை அலுவலகத்திற்கு வரும் விண்ணப்பதாரர்கள் 9வது மாடியில் உள்ள D பிரிவிற்கு சென்று இந்த சேவையைப் பெறலாம்.
+
+
+<p style="background-color: #362419; padding-left: 5px; color: white;">கட்டணம் / தாமதக்கட்டணம் அறவிடுதல்</p>
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td> ஒரு நாள் சேவை கட்டணம் </td>
+      <td>ரூ.2000/-</td>
+      </tr>
+    <tr>
+      <th scope="row">2</th>
+      <td>முதற் தடவையாக தேசிய அடையாள அட்டை விநியோகிப்பதற்கான கட்டணம் </td>
+      <td>  ரூ.200/-</td>
+      </tr>
+    <tr>
+      <th scope="row">3</th>
+      <td>திருத்தம் செய்யப்பட்ட தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ளுதல் 
+ </td>
+      <td>ரூ.500/-</td>
+    </tr>
+     <tr>
+    <th scope="row">4</th>
+    <td> தொலைந்து போன தேசிய அடையாள அட்டைக்கு பதில் புதிய தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ளுதல் </td>
+    <td> ரூ.1000/-</td>
+  </tr>
+   <tr>
+    <th scope="row">5</th>
+    <td> 15 வயதை பூர்த்தி செய்த நாளிலிருந்து ஒரு வருடத்திற்குள் தேசிய அடையாள அட்டைக்கு விண்ணப்பிக்காத விண்ணப்பதாரருக்கான தண்டப்பணம்</td>
+    <td> ரூ.2500/-</td>
+  </tr>
+   <tr>
+    <th scope="row">6</th>
+    <td> குடியுரிமைச் சட்டத்தின் 19 (2) பிரிவின் கீழ், இரட்டைக் குடியுரிமைச் சான்றிதழ் வழங்கப்பட்ட நாளிலிருந்து 06 மாதங்களுக்குள் தேசிய அடையாள அட்டையைப் பெறாத விண்ணப்பதாரருக்கான தண்டப்பணம்.</td>
+    <td> ரூ.2500/-
+</td>
+  </tr>
+  </tbody>
+</table> 
+	<p align="justify">மேற்கூறிய கட்டணங்கள் மற்றும் தண்டப்பணம் ஒரு நாள் சேவையின் காசாளரிடம்  செலுத்த  வேண்டும்.</p>
+	
+<p style="background-color: #362419; padding-left: 5px; color: white;"> விண்ணப்பத்துடன் சமர்ப்பிக்க வேண்டிய ஆவணங்கள்
+</p>
+<a href="#v-pills-home-tab"> முதற் தடவையாக தேசிய அடையாள அட்டைகளைப் பெற்றுக்கொள்ள</a> 
+<br>
+<a href="#v-pills-profile-tab"> திருத்தம் செய்யப்பட்ட தேசிய அடையாள அட்டைகளைப் பெற்றுக்கொள்ள </a><br>
+ <a href="#v-pills-operation-tab">தொலைந்து போன தேசிய அடையாள அட்டைக்கு புதிய தேசிய அடையாள அட்டையைப் பெற்றுக்கொள்ள </a><br>
+<a href="#v-pills-development-tab">இரட்டை குடியுரிமைதாரர்களுக்கு தேசிய அடையாள அட்டை வழங்கல் </a>
+<br><br>
+
+மேற்கண்ட ஒவ்வொரு சந்தர்ப்பங்களுக்கும் தேவையான ஆவணங்களுடன் கிராம அலுவலரை சந்தித்து விண்ணப்பத்தை அனுப்ப முடியும்.<br>
+
+விண்ணப்பதாரர் ஒரு நாள் சேவைக்கு வரும் போது மேலே குறிப்பிடப்பட்ட ஆவணங்களின் "மூலப்பிரதிகளை" கொண்டு வருவது கட்டாயமாகும்.
+ 
+</div>
+</div>
+
+
+</div>
+</div>
+</div>
+</div>
+
+</section>
+
+</main><!-- End #main -->
+<!-- =======  Section ======= -->
+
+
+ <h3><!-- ======= Footer ======= -->
+  <footer id="footer">
+    <div class="footer-top">
+      <div class="container">
+        <div class="row">
+          <div class="col-lg-3 col-md-6">
+            <div class="footer-info">
+              <p>
+               ஆட்களைப் பதிவு செய்யும் திணைக்களம்,<br>10வது மாடி, சுஹுருபாய,<br>ஶ்ரீ சுபூதிபுர வீதி,<br>பத்தரமுல்லை. <br>
+               </p>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links">
+             <h4> முக்கிய தொடர்புகள்   </h4>
+            <ul>
+              <li><i class='bx bx-chevron-right'></i> <a href='https://mode.gov.lk/'>டிஜிட்டல் பொருளாதார அமைச்சு</a></li>
+              <li><i class='bx bx-chevron-right'></i><a href="https://www.immigration.gov.lk/index_e.php">குடிவரவு மற்றும் குடியகல்வுத் திணைக்களம்</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://www.rgd.gov.lk/web/index.php/en/'> பதிவாளர் நாயக திணைக்களம் </a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://apps.moha.gov.lk:8090/moha/'>உள்நாட்டலுவல்கள் இராஜாங்க அமைச்சு </a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='https://www.gov.lk/index.php'>அரசாங்க தகவல் மையம் </a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='http://www.rticommission.lk/'>இலங்கை தகவலறியும் உரிமைக்கான ஆணைக்குழு </a></li>
+            </ul>
+   
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links">
+          <h4>எமது சேவைகள் </h4>
+            <ul>
+               <li><i class='bx bx-chevron-right'></i> <a href='normal.php'>தேசிய அடையாள அட்டை பெற்றுக்கொள்ளுதல்</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='nicverification.php'>தேசிய அடையாள அட்டை தகவல்களை உறுதிப்படுத்துதல்</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='icao.php'>ICAO புகைப்படம் பெற்றுக்கொள்ளுதல்</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='other_service.php'>பிற சேவைகள்</a></li>
+  
+          </div>
+
+   <div class="col-lg-3 col-md-6 footer-links"> 
+      <h4>தொடர்புகளுக்கு </h4>
+      <ul>
+      <li> <i class='bx bx-chevron-right'></i> தொ.பே இல :(011) 5226100/<br>(011) 5226126 </li>
+      <li><i class='bx bx-chevron-right'></i> தொலைநகல்: (011) 2862290 </li>
+      <li> <i class='bx bx-chevron-right'></i>  மின்னஞ்சல் :  info@drp.lk </li>
+    </ul></p>
+
+            <div class="footer-info">
+              <div class="social-links mt-3">
+                <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+                <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+               </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="copyright">
+       பதிப்புரிமை &copy; 2023 ஆ.ப. தி. அனைத்து உரிமைகளும் கையிருப்பில் கொண்டது. 
+<br>
+இறுதி இற்றைப்படுத்தல்09 December 2026  </div>
+</div>
+     </ul>
+   </div>
+ </div>
+</div>
+</div>
+</footer>
+   
+  
+  
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Vendor JS Files -->
+  <script src="assets/vendor/aos/aos.js"></script>
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
+  <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+  <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="assets/vendor/php-email-form/validate.js"></script>
+<script src='https://code.jquery.com/jquery-3.6.0.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js'></script>
+
+  <!-- Template Main JS File -->
+  <script src="assets/js/main.js"></script>
+
+</body>
+
+</html>

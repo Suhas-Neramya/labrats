@@ -1,0 +1,881 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>DRP</title>
+  <meta content="Department for Registration of persons" name="description">
+  <meta content="DRP, NIC, ID, Identity card, identy card, identy, identity, enic, id office, identy office, identity office" name="keywords">
+
+  <!-- Favicons -->
+  <link href="assets/img/favicon.png" rel="icon">
+  <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="assets/vendor/animate.css/animate.min.css" rel="stylesheet">
+  <link href="assets/vendor/aos/aos.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+  <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  </head>
+
+   <script type="text/javascript">
+   
+     $('#v-pills-audit a').click(function(){
+      var el = $(this).attr("href")
+      $(el).trigger('click');
+      });
+ </script>
+<body>
+
+
+ 
+  <!-- ======= Top Bar ======= -->
+ <section id="topbar" class="d-flex align-items-center">
+  <div class="container d-flex justify-content-between">
+    <div class="contact-info">
+            <div class="cta d-flex justify-content-center">
+        <a href="../si/normal.php" class="scrollto">සිංහල</a>
+        <a href="../ta/normal.php" class="scrollto">தமிழ்</a>
+        <button onclick="changeFontSize('increase')">A+</button>
+        <button onclick="changeFontSize('decrease')">A-</button>
+      </div>
+    </div>
+    <button type="button" class="button" data-bs-toggle="modal" data-bs-target="#searchModal"><i class="bi bi-search"></i></button>
+    <div class="modal fade" id="searchModal" tabindex="-1">
+        
+
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content" style="background: rgba(9, 10, 30, .7);">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn bg-white btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+               
+                     
+
+  <form action="search.php" method="POST">
+     <div class="modal-body d-flex align-items-center justify-content-center">
+                    <div class="input-group" style="max-width: 600px;">
+                        <input type="text" class="form-control bg-transparent border-warning p-3" placeholder="Type search keyword"  name="query" style="color: #fff;" >
+                        <button class="btn2 px-4" type="submit" value="Search"><i class="bi bi-search"></i></button> 
+                    </div>
+                </div>
+                    </form>
+                    </div>
+                </div>
+            </div>
+    <div class="social-links">
+      <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+      <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+      <a href="contact.php" ><i class="bi bi-telephone">&nbsp;0115226100</i></a>
+    </div>
+    
+  </div>
+</section>
+
+  <!-- ======= Header ======= -->
+     
+<header id="header" class="header">
+    <div class="container">
+      <div class="logo align-items-center">
+       <h1>
+          <a href='home.php'><img src='assets/img/logo5.png' title="Department logo" alt='department logo' class='img-responsive'></a></h1>
+          </div>
+        </div>
+<div class="container">
+<div id="navbar-right">
+      <nav id="navbar" class="navbar order-last order-lg-0 py-0">
+        <ul>
+          <li><a class="nav-link scrollto active" title="home" href="home.php">Home </a></li>
+          <li class="dropdown"><a href="#about"><span> About us </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="overview.php">Overview </a></li>
+             <li><a href="structure.php">Organization Structure </a></li>
+			  <li><a href="staff1.php">Cadre Details  </a></li>			
+             <li><a href="divisions.php">Divisions </a></li>
+			<!--<li><a href="vacancy.php">Vacancy </a></li>-->
+			
+			
+           </ul>
+</li>
+          <li class="dropdown"><a href="normal.php">Obtaining NIC <i class="bi bi-chevron-down"></i></a>
+            <ul>
+               <li><a href="normal.php#v-pills-home-tab"> Obtaining NIC for the first time</a></li>
+              <li><a href="normal.php#v-pills-profile-tab">Obtaining NIC for a Lost NIC </a></li>
+              <li><a href="normal.php#v-pills-operation-tab">Amendment of NIC </a></li>
+               <li><a href="normal.php#v-pills-development-tab">Obtaining NIC  for Dual Citizens</a></li>
+              <li><a href="normal.php#v-pills-audit-tab">  Obtaining NIC under the Oneday Service</a></li>
+            </ul>
+          </li>
+          <li><a class="nav-link scrollto" href="procurement.php">Procurement </a></li>
+          <li><a class="nav-link scrollto" href="downloads.php">Downloads </a></li>
+          <li><a class="nav-link scrollto" href="faq.php">FAQs </a></li>
+			<li><a class="nav-link scrollto" href="iau.php">I.A.U </a></li>
+           <li><a class="nav-link scrollto" href="rif.php">R.T.I </a></li>
+			<li><a class="nav-link scrollto" href="GN.php">Ad.Grama Niladhari </a></li>
+          <li class="dropdown"><a href="#"><span> Contact Us </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="inquire.php">Suggesions</a></li>
+			  <li><a href="contact.php">Contact Info </a></li>
+           </ul>
+</li>
+
+
+        </ul>
+        <i class ="bi bi-list mobile-nav-toggle"></i>
+      </nav><!-- .navbar -->
+
+      </div>
+    </div>
+  </header><!-- End Header -->
+<script>
+  function changeFontSize(action) {
+    var bodyElement = document.body;
+    var headerElement = document.getElementById('header');
+    var footerElement = document.getElementById('footer');
+    
+    var currentFontSize = parseInt(getComputedStyle(bodyElement).fontSize);
+    
+    if (action === 'increase') {
+      bodyElement.style.fontSize = (currentFontSize + 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize + 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize + 1) + 'px';
+    } else if (action === 'decrease') {
+      bodyElement.style.fontSize = (currentFontSize - 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize - 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize - 1) + 'px';
+    }
+  }
+</script>
+
+  <script>
+  function changeLang(){
+  document.getElementById('form_lang').submit();
+  }
+  </script>
+
+
+
+ 
+
+    <style type="text/css">
+        .nav-pills-custom .nav-link.active {
+            color: #fff;
+            background:  #ff5821;
+        }
+   
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  table, th, td {
+    border: none;
+  }
+
+  /* Mobile view (max-width: 768px) */
+  @media screen and (max-width: 768px) {
+    table.mobile-border-table,
+    table#unique-table-id {
+      border: 1px solid orangered; 
+    }
+
+   
+    table.mobile-border-table th,
+    table.mobile-border-table td,
+    table#unique-table-id th,
+    table#unique-table-id td {
+      border: 1px solid orangered; 
+    }
+  }
+</style>
+
+<body>
+
+
+  <main id="main">
+
+    <!-- ======= Breadcrumbs ======= -->
+       <section id="breadcrumbs" class="breadcrumbs">
+      <div class="container">
+        <ol>
+          <li><a href="home.php"> Home  </a></li>
+          <li>Obtaining the NIC  </li>
+        </ol>
+        <h5> Obtaining the NIC </h5>
+      </div>
+    </section>
+    <!-- End Breadcrumbs -->
+
+
+ <!-- ======= service Section ======= -->
+<section id="divisions" class="divisions">
+    <div class="container py-3 ">
+
+       <div class='row'>
+            <div class='col-md-3'>
+                
+<!-- Tabs nav -->
+            <div class='nav flex-column nav-pills nav-pills-custom' id='v-pills-tab' role='tablist' aria-orientation='vertical'>
+
+                <a class='nav-link mb-3 p-3 shadow active' id='v-pills-home-tab' data-toggle='pill' href='#v-pills-home' role='tab' aria-controls='v-pills-home' aria-selected='true'>
+                    <i class='fa fa-user-circle-o mr-2'></i>
+
+                    <h6> <i class='bi bi-ui-checks-grid'></i> Obtaining National Identity Card for the first time </h6></a>
+
+                    <a class='nav-link mb-3 p-3 shadow' id='v-pills-profile-tab' data-toggle='pill' href='#v-pills-profile' role='tab' aria-controls='v-pills-profile' aria-selected=''>
+                        <i class='fa fa-calendar-minus-o mr-2'></i>
+
+                        <h6> <i class='bi-intersect'></i> Obtaining  new National Identity card for a lost National Identity card</h6></a>
+
+                        <a class='nav-link mb-3 p-3 shadow' id='v-pills-operation-tab' data-toggle='pill' href='#v-pills-operation' role='tab' aria-controls='v-pills-operation'aria-selected=''>
+                            <i class='fa fa-star mr-2'></i>
+
+                            <h6><i class='bi bi-card-heading'></i> Amending National Identity card</h6></a>
+
+                            <a class='nav-link mb-3 p-3 shadow' id='v-pills-development-tab' data-toggle='pill' href='#v-pills-development' role='tab' aria-controls='v-pills-deveopment' aria-selected=''>
+                                <i class='fa fa-star mr-2'></i>
+
+                                <h6><i class='bi bi-layers-half'></i>  Issuance of National Identity Cards for Dual Citizens</h6></a>
+
+                                <a class='nav-link mb-3 p-3 shadow' id='v-pills-audit-tab' data-toggle='pill' href='#v-pills-audit' role='tab' aria-controls='v-pills-audit' aria-selected=''>
+                                    <i class='fa fa-star mr-2'></i>
+                                    <h6><i class='bi bi-clock'></i> Obtaining  National Identity card under One Day Service</h6></a>
+
+                                </div>
+                            </div>
+
+ 
+  <div class="col-md-9">
+  <div class="tab-content" id="v-pills-tabContent">
+
+<!-- ======= normal service  ======= -->
+ <div class='tab-pane fade shadow rounded bg-white show active p-3 btn-outline-info' id='v-pills-home' role='tabpanel' aria-labelledby='v-pills-home-tab'>
+<h5><strong> Obtaing  National Identity Card for the first time  </strong> </h5>
+<div class="container mt-3">          
+<p style="background-color: #362419;  padding-left: 5px;color: white;"> Basic requirements to be met to apply for a National Identity Card.</p>
+<p style= "color:red" align="justify"> Every person who is a citizen of Sri Lanka and who has attained or attains the age of 15 years  shall apply for a National Identity card.</p> 
+</div>
+
+            
+<div class="container mt-3">
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> Submitting an application.</p>
+  <table class="mobile-border-table">
+  <tbody>
+    <tr>
+      
+      <td> <b> Applicant </b> </td>
+      <td> <b> Application Certifying officer </b></td>
+      </tr>
+    <tr>
+     
+      <td>1. School Applicants,  </td>
+      <td>Principal or Parivenadhipathi   </td>
+      </tr>
+    <tr>
+      
+      <td>2. Applicants who have fulfilled the above basic requirements, </td>
+      <td>Grama Niladhari of the area of residence. (Counter signature of the Divisional Secretary is mandatory)</td>
+    </tr>
+    <tr>
+     
+      <td>3. Estate residents who have fulfilled the above basic qualifications, </td>
+      <td>Estate Superintendent  </td>
+    </tr>
+    </tr>
+  </tbody>
+</table>
+<br>
+ <p align="justify"> As mentioned above, it is mandatory for every applicant to forward the application for the National Identity card through the relevant certifying officer. </p>
+</div>
+
+
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> Levy of Fees / Fines </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td style="text-align: justify;"> For issuance of a revised copy of a National Identity Card <a href="assets/downloads/fees-english.pdf"> ( Notice on revision of fees charged) </a>
+ </td>
+      <td>Rs.200.00</td>
+      </tr>
+	   <tr>
+      <th scope="row">2</th>
+      <td style="text-align: justify;"> For issuance of a revised copy of a National Identity Card 
+ </td>
+      <td>Rs.500.00</td>
+      </tr>
+	    <tr>
+      <th scope="row">3</th>
+      <td style="text-align: justify;"> For issuance of a duplicate copy of a lost National Identity Card.
+ </td>
+      <td>Rs.1000.00</td>
+      </tr>
+    <tr>
+      <th scope="row">4</th>
+      <td style="text-align: justify;">For issuance of National Identity Cards under One Day Service. </td>
+      <td>Rs.2000.00</td>
+      </tr>
+    <tr>
+      <th scope="row">5</th>
+      <td style="text-align: justify;">For translation of National Identity Card to English </td>
+      <td>Rs.2000.00</td>
+    </tr>
+	  <tr>
+      <th scope="row">6</th>
+      <td style="text-align: justify;"> For a request by a National Identity Card holder to verify the
+authenticity of information on a National Identity Card
+ </td>
+      <td>Rs.1000.00</td>
+      </tr>
+	  <tr>
+      <th scope="row">7</th>
+      <td style="text-align: justify;"> Fine payable for failure to obtain a National Identity Card within
+the prescribed time limit
+ </td>
+      <td>Rs.2500.00</td>
+      </tr>
+	   <tr>
+      <th scope="row">8</th>
+      <td style="text-align: justify;">Submission of original applications on two occasions </td>
+      <td>Rs.2500.00</td>
+    </tr>
+	   <tr>
+      <th scope="row">9</th>
+      <td style="text-align: justify;">Submission of false information </td>
+      <td>Rs.2500.00</td>
+    </tr>
+  </tbody>
+</table> 
+
+<p style='text-align: justify;'>The aforesaid fees can be paid through the certifying officers certifying the application, and the fines should be paid to Shroff of the relevant Divisional Secretariat. </p>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> Documents to be submitted along with the application  </p>
+<ol style="text-align: justify;">
+<li> Duly completed application <a href='assets\formats\application.pdf'> (Form D.R.P/1,7,8) </a></li>
+<li> Birth certificate or extract of the birth registry certified by the Additional District Registrar.  </li>
+<li> <a href='icao.php'>ICAO standard photograph </a>obtained within 06 month period.  </li>
+<li> Receipt of payment of application fee.  </li>
+</ol>
+
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"> Documents required in addition to the above 
+ <i class="bi bi-hand-index"></i></button>
+ <div id="demo1" class="collapse">
+ <ol align="justify"> 
+ <li> If birth certificate is not available, probable age certificate or results of search of registers has to be submitted along with a document as proof or name and date of birth. (Birth certificate of a child/School leaving certificate of the applicant/ Estate leaving certificate of the applicant/ certified copy of the applicant’s horoscope/ marriage certificate of the applicant/ citizenship certificate of the applicant / Document issued by the principal, certifying the Applicant’s date of birth) </li>
+ <li> In case of a person born abroad to a Sri Lankan mother or a father, Citizenship certificate issued by the Department of Immigration and Emigration to prove that Sri Lankan citizenship has been obtained.<a href='assets\downloads\citizenship.pdf'>( specimen of a citizenship certificate)</a></li>
+<li> Dual citizenship certificate in case of dual citizenship (<a href='assets\downloads\6-ද්විත්ව පුරවැසි සහතිකය.pdf'>specimen of a dual citizenship certificate)</a></li>
+ <li>For clergy, the following documents should also be submitted.</li>
+ <i class='bi-arrow-right-circle text-warning'></i> For a Buddhist monk, Samanera certificate or Upasampada certificate issued by the Department of Buddhist Affairs, 
+<br> <i class='bi-arrow-right-circle text-warning'></i> For priests of other religions, certificates issued by the relevant departments to
+prove the clergy ship of other religions,
+<br> <i class='bi-arrow-right-circle text-warning'></i> Certificates of reclining of clergyship issued by relevant departments,<br>
+ <li>If an applicant has not applied for registration within the prescribed period; </li>
+<i class='bi-arrow-right-circle text-warning'></i> 
+Duly filled application form <a href='assets/downloads/application 02_3english.pdf'>(Form D.R.P/OP/02/03)</a>
+<br> <i class='bi-arrow-right-circle text-warning'></i>
+Receipt of payment of prescribed fines 
+ <li>  Marriage certificate attested by Additional District Registrar if applying for husband&#39;s name or surname   </li>
+ </ol> 
+ </div>
+ </div>
+<br>
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> Issuance of National Identity Cards </p>
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><b> Normal Service </b></th>
+      <td style="text-align: justify;"> National ID cards will be issued to the applicant by post after the applications submitted through the Principal or the Parivenadhipathi are forwarded to the department or the relevant provincial offices. </td>
+      </tr>
+    <tr>
+     <th > </th>
+      <td style="text-align: justify;">In the case of applications forwarded through the Grama Niladhari, the National Identity Card will be issued to the applicant by post after the application and related documents are forwarded to the Department&#39;s system by the ID card Division of the respective District Secretariats. </td>
+      </tr>
+    <tr>
+      <th >Oneday Service </th>
+      <td colspan="2" style="text-align: justify;">Applicants who wish to obtain the National Identity cards under one day service can avail the service by visiting the Head Office in Battaramulla or Galle Provincial office with the completed application. </p> </td></tr>
+      <tr>
+      <td colspan="2"><a href="#v-pills-audit-tab"> For details of Oneday Service.. </a><td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
+<!-- =======lost  ======= -->
+ <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-profile' role='tabpanel' aria-labelledby='v-pills-profile-tab'>
+<h5>
+<strong> Obtaining a new National Identity card for a lost National Identity card </strong> </h5>        
+
+<div class="container mt-3">          
+<p align="justify"> A person who has lost his National Identity card should immediately report to the nearest police station and should apply for a new National Identity card in place of the lost National Identity card without delay.
+</p> 
+</div>
+
+
+<div class="container mt-3">
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> Submitting an application.  </p>
+  <table class="mobile-border-table">
+  
+  <tbody>
+    <tr>
+      <td> <b> Applicant </b> </td>
+      <td> <b> Application Certifying officer </b></td>
+      </tr>
+    <tr> 
+     
+      <td> 1. In case of an estate resident whose National Identity card has been lost  </td>
+      <td>Estate Superintendent </td>
+      </tr>
+    <tr>
+     
+      <td> 2. In case of any applicant who is not an estate resident whose National Identity card has been lost,</td>
+      <td> Through Grama Niladhari (Counter signature of the Divisional Secretary is mandatory) </td>
+    </tr>
+    </tbody>
+</table>
+<br>
+<p align="justify">It is mandatory for every applicant to forward the application through the relevant certifying officer.</p>
+ 
+<p style="background-color: #362419; padding-left: 5px; color: white;"> Levy of Fees / Fines </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td style="text-align: justify;">Fee for issuance of a new National Identity card in place of a lost National Identity card. <a href="assets/downloads/fees-english.pdf">(Notice on revision of fees charged) </a>. </td>
+      <td>Rs.1000.00</td>
+      </tr>
+	   <tr>
+      <th scope="row">2</th>
+      <td style="text-align: justify;">Fee for sending National Identity card by registered post under normal service. </td>
+      <td>Rs.120.00</td>
+      </tr>
+      </tbody>
+</table> 
+  <p style='text-align: justify;'>The aforesaid fees can be paid through the certifying officers certifying the application. 
+</p>
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> Documents to be submitted</p>
+ <ol style="text-align: justify;">
+ <li>Duly completed application<a href='assets\formats\application.pdf'> (Form D.R.P/1,7,8) </a></li>
+<li> Original copy of the police complaint </li>
+<li> Birth certificate or extract of the birth registry certified by the Additional District Registrar  </li>
+<li> <a href='icao.php'>ICAO standard photograph </a>obtained within 06 month period. </li>
+<li> Receipt of payment of application fee.  </li>
+</ol>
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"><i class="bi bi-hand-index"></i> Other documents required in addition to the above </button>
+ 
+ <div id="demo1" class="collapse">
+  <ol style="text-align: justify;">
+ <li> If birth certificate is not available, probable age certificate or results of search of registers has to be submitted along with a document as proof or name and date of birth (Birth certificate of a child/School leaving certificate of the applicant/ Estate leaving certificate of the applicant/ certified copy of the applicant’s horoscope/ marriage certificate of the applicant/ citizenship certificate of the applicant / Document issued by the principal, certifying the Applicant’s date of birth) </li>
+ <li>For applicants above the age of 50 years who do not have birth certificate or the probable age certificate, a formal affidavit to prove name and date of birth and a recognized written evidence to prove name and date of birth (Birth certificate of a child/School leaving certificate of the applicant/ Estate leaving certificate of the applicant/Applicant’s Elders Identity card / Certificate of baptism of the applicant) along with the results of search of registers issued by the Additional District Registrar. </li>
+ <li> In case of a person born abroad to a Sri Lankan mother or a father,<a href='assets\downloads\citizenship.pdf'> Citizenship certificate </a>issued by the Department of Immigration and Emigration to prove that Sri Lankan citizenship has beenobtained.</li>
+<li><a href='assets\downloads\dual_certificate.pdf'> Dual citizenship certificate </a>in case of dual citizenship  </li>
+ <li> For clergy, the following documents should also be submitted.</li>
+ <i class='bi-arrow-right-circle text-warning'></i> For a Buddhist monk, Samanera certificate or Upasampada certificate issued by the Department of Buddhist Affairs,  
+<br> <i class='bi-arrow-right-circle text-warning'></i> For priests of other religions, certificates issued by the relevant departments to prove the clergy ship of other religions,  
+<br> <i class='bi-arrow-right-circle text-warning'></i> Certificates of reclining of clergy ship issued by relevant departments,  
+ <li> Marriage certificate attested by Additional District Registrar if applying for husband&#39;s name or surname    </li>
+ <li>  If there are no records of the National Identity Card number used by the applicant in the Department's database, a written proof of the use of the National Identity Card.</li>
+ </ol> 
+ </div>
+ </div>
+<br>
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> Issuance of National Identity Cards </p>
+
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody align="justify">
+    <tr>
+      <th scope="row"><b> Normal Service </b></th>
+      <td style="text-align: justify;"> In the case of applications forwarded through the Grama Niladhari, the National Identity Card
+will be issued to the applicant by post after the application and related documents are
+forwarded to the Department&#39;s system by the ID card Division of the respective District
+Secretariats. </td></tr>
+    <tr>
+        <th >Oneday Service </th>
+      <td colspan="2" style="text-align: justify;"> Applicants who wish to obtain National Identity cards under one day service can obtain the service by visiting the Head Office in Battaramulla or Galle Provincial office with the completed application.
+  </td></tr>
+      </tbody>
+</table>
+</div>
+</div>
+
+
+
+<!-- ======= renew  ======= -->
+  <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-operation' role='tabpanel' aria-labelledby='v-pills-operation-tab'>
+
+<div class="container mt-3">
+<h5><strong> Amending National Identity card  </strong> </h5>
+</div>
+
+<div class="container mt-3">          
+<p style="background-color: #362419; padding-left:5px; color: white;"> Circumstances in which the National Identity card should be amended</p>
+<p align="justify"> In the event that a National Identity card is damaged or information on it has been deleted or is illegible or the information mentioned is about to become illegible or information on the Identity card has changed or realizing that the identity card contains incorrect information, should apply for an amendment of National Identity card immediately.  </p>
+</div>
+
+<div class="container mt-3">
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> Submitting an application.</p>
+  <table class="mobile-border-table">
+    <tbody>
+    <tr>
+      <td> <b> Applicant </b> </td>
+      <td> <b> Application certifying officer</b></td>
+      </tr>
+    <tr>
+      <td> 1. In case of an estate resident who requires to amend the National Identity card  </td>
+      <td> Estate Superintendent  </td>
+      </tr>
+    <tr>
+      <td>2. In case of any non estate resident applicant who requires amending the National Identity card. </td>
+      <td>Grama Niladhari of the area of residence (Counter signature of the Divisional Secretary is mandatory) </td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="container mt-3">
+ <p align="justify">It is mandatory for every applicant to forward the application through the relevant certifying officer.</p><br>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> Levy of Fees </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+       <td style="text-align: justify;">1. Fee for issuance of amended National Identity card <a href="assets/downloads/fees-english.pdf">(Notice on revision of fees charged) </a></td>
+      <td>Rs.500.00</td>
+      </tr>
+	    <tr>
+       <td style="text-align: justify;">2. Fee for sending National Identity card by registered post under normal service. </td>
+      <td>Rs.120.00</td>
+      </tr>
+      </tbody>
+</table> 
+  <p align="justify">The aforesaid fees can be paid through the certifying officers certifying the application.</p>
+
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> Documents to be submitted </p>
+ <ol align="justify">
+ <li><a href='assets\formats\application.pdf'>Duly completed application (Form D.R.P/1,7,8)</a></li>
+<li> Previously used National Identity card </li>
+<li> Birth certificate or extract of the birth registry certified by the Additional District Registrar  </li>
+<li> <a href='icao.php'>ICAO standard photograph</a> obtained within 06 month period.  </li>
+<li> Receipt of payment of application fee.  </li>
+</ol>
+</div>
+
+ <div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1">
+ Other documents required in addition to the above  
+ <i class="bi bi-hand-index"></i>
+</button><p style='text-align: justify;'>
+ <div id="demo1" class="collapse">
+ <ol align="justify">
+ <li> If birth certificate is not available, probable age certificate or results of search of registers has to be submitted along with a document as proof or name and date of birth. (Birth certificate of a child/School leaving certificate of the applicant/ Estate leaving certificate of the applicant/ certified copy of the applicant’s horoscope/ marriage certificate of the applicant/ citizenship certificate of the applicant / Document issued by the principal, certifying the Applicant’s date of birth) </li>
+ <li> For applicants above the age of 40 years who do not have birth certificate or the probable age certificate, a formal affidavit to prove name and date of birth and a recognized written evidence to prove name and date of birth (Birth certificate of a child/School leaving certificate of the applicant/ Estate leaving certificate of the applicant/Applicant’s Elders Identity card / Certificate of baptism of the applicant) along with the results of a(delete) search of registers issued by the
+Additional District Registrar. </li>
+ <li> In case of a person born abroad to a Sri Lankan mother or a father,<a href='assets\downloads\citizenship.pdf'> Citizenship certificate </a>issued by the Department of Immigration and Emigration to prove that Sri Lankan citizenship has been obtained.</li>
+ <li><a href='assets\downloads\dual_certificate.pdf'>Dual citizenship certificate </a>in case of dual citizenship  </li>
+ <li> For clergy, the following documents should also be submitted.</li>
+ <i class='bi-arrow-right-circle text-warning'></i> For a Buddhist monk, Samanera certificate or Upasampada certificate issued by the Department of Buddhist Affairs,   
+<br> <i class='bi-arrow-right-circle text-warning'></i> For priests of other religions, certificates issued by the relevant departments to prove the clergy ship of other religions,   
+<br> <i class='bi-arrow-right-circle text-warning'></i> Certificates of reclining of clergy ship issued by relevant departments, 
+ <li>  Marriage certificate attested by Additional District Registrar if applying for husband&#39;s
+name or surname 
+ </li>
+ </ol>
+ </p> 
+ </div>
+ </div>
+
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> Issuance of National Identity Cards </p>
+
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody align="justify">
+    <tr>
+      <th scope="row"><b> Normal Service </b></th>
+      <td colspan="2" style="text-align: justify;"> In the case of applications forwarded through the Grama Niladhari, the National Identity Card will be issued to the applicant by post after the application and related documents are forwarded to the Department&#39;s system by the ID card Division of the respective District
+Secretariats.  </td>
+      </tr>
+    <tr>
+      <th >Oneday Service </th>
+      <td colspan="3" style="text-align: justify;">Applicants who wish to obtain National Identity cards under one day service can visit the Head Office in Battaramulla or Galle Provincial office with the completed applications and obtain the service.</td></tr>
+      
+  </tbody>
+</table>
+
+</div>
+
+
+
+<!-- ======= dual  ======= -->
+
+ <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-development' role='tabpanel' aria-labelledby='v-pills-development-tab'>
+
+<div class="container mt-3">
+<h5 ><strong> 
+Issuance of National Identity Cards for Dual Citizens </strong> </h5>        
+
+<p style="background-color: #362419; padding-left:5px; color: white;"> Dual Citizenship under Section 19(2) of Citizenship Act No.19 of 1948 </p>
+<p  align="justify"> The previous National Identity card numbers should be cancelled of persons who have obtained dual citizenship under Section 19(2), as their citizenship has been revoked and they have reacquired Sri Lankan citizenship. At this point, the previous National Identity card number will be cancelled and a new National Identity card number will be generated and the Department will also issue a letter confirming the change of number. </p> 
+   
+         
+<p style="background-color: #362419; padding-left:5px; color: white;"> Dual Citizenship under Section 19(3) of Citizenship Act No 19 of 1948</p>
+<p style= "color:red;" align="justify"> As there is no revocation of citizenship in cases where citizenship has been obtained under Section 19(3), if there is an old National Identity card number that number remains unchanged and the same number can be reacquired. </p>
+
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> Documents to be submitted by Dual citizens (19(2)  </p>
+<ol align="justify">
+<li> <a href='assets\formats\application.pdf'>Duly completed application form (D.R.P/1,7,8 form)</a></li>
+<li> Original or a certified copy of the dual citizenship certificate.  </li>	
+<li>Birth certificate or extract of the birth registry certified by the Additional District Registrar.</li>
+	<li>Marriage certificate attested by Additional District Registrar if applying for husband's name or surname</li>
+	<li>ICAO standard photograph obtained within 06 month period.</li>
+<li> <a href='assets\downloads\0007.pdf'> Document </a>to be submitted for handing over the National Identity card to the Registration of Persons Division of the Divisional Secretariat. </li>
+<li> If the period between date of obtaining dual citizenship and the date of applying for the National Identity card has exceeded 06 months, a declaration that a National Identity card has not been obtained within the prescribed period and that no application has made for the same.<a href='assets/formats/ag_office23.pdf'> (Download the form)</a></li>
+</ol>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> Fees Charged for Issuance of National Identity cards for dual citizens (19(2)  </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th></th>
+        <td style="text-align: justify;"> 1.Fees charged for issuance of National Identity cards to dual citizens (19(2)
+ </td>
+      <td>Rs. 200.00</td>
+      </tr>
+	   <tr>
+      <th></th>
+        <td style="text-align: justify;"> 2.Fee for sending National Identity card by registered post under normal service.
+ </td>
+      <td>Rs. 120.00</td>
+      </tr>
+        <tr>
+      <th></th>
+       <td style="text-align: justify;">3. If the period between date of obtaining dual citizenship and the date of applying for the National Identity card has exceeded 06 months </td>
+      <td>Rs.2500.00</td>
+    </tr>
+  </tbody>
+</table> 
+	<p align="left">The aforesaid fees can be paid through the certifying officers certifying the application, and the fines should be paid to Shroff of the relevant Divisional Secretariat.</p>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;">  Documents to be submitted by Dual Citizens applying for a National Identity cards under Section 19(3) of Citizenship act No 19 of 1948 </p>
+In addition to the documents mentioned under 19(2) above, 
+ <ol align="justify">
+ <li> In case of an amendment of identity card, the previous National Identity Card, if not a police report that the National Identity Card is missing. </li>
+<li>If a person above the age of 15 years is applying for a National Identity card for the first time, a declaration to be made that a National Identity card has not been obtained within the prescribed period and that no application has made for the same  <a href='assets/formats/ag_office23.pdf'>(D.R.P/OP/02/3). </a></li>
+</ol>
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo4">
+  Giving Names to Dual Citizens 
+ <i class="bi bi-hand-index"></i>
+</button> 
+ <div id="demo4" class="collapse">
+ <ol align="justify">
+ <li> The name mentioned in the Dual Citizenship certificate submitted is given..</li>
+<li>  If a name different from the name mentioned in the dual citizenship certificate is requested, the name in the dual citizenship certificate should be amended and submitted as per the request.</li>
+<li> In both the above cases, if the name mentioned in the dual citizenship certificate is different from the name mentioned in the birth certificate, the birth certificate should be amended accordingly and submitted.</li>
+<li>  Father’s name/surname along with applicant’s name can be given on request when father’s name/surname is mentioned in the dual citizenship certificate.</li>
+<li> Husband’s name/surname can be given if requested by submitting the marriage certificate,along with the name mentioned in the dual citizenship certificate.</li>
+ </ol>
+ </div>
+ </div>
+<br>
+<div class="d-grid gap-3">
+  <button class="block" data-bs-toggle="collapse" data-bs-target="#demo5">
+  Giving address to dual citizens
+ <i class="bi bi-hand-index"></i></button> 
+ <div id="demo5" class="collapse">
+ <p align="justify"> Persons who are dual citizens of Sri Lanka who have obtained citizenship under Sections 19(2) and 19(3)of Citizenship Act No 19 of 1948 can use the address of a close relative/ close friend in case if they are unable to prove their permanent residence in order to obtain the National Identity card, and the address must be confirmed by form <a href="assets/formats/dual.pdf">D.R.P./OP/01/04 </a>and apply for the National Identity card.
+ </div>
+ </div>
+</div>
+</div>
+ 
+
+
+<!-- ======= oneday  ======= -->
+
+ <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-audit' role='tabpanel' aria-labelledby='v-pills-audit-tab'>
+<div class="container mt-3">
+<h5><strong> Obtaining National Identity card under One Day Service
+ </strong> </h5> 
+<p align="justify">Under the One day service, National Identity cards are issued for people who need to obtain the National Identity cards urgently.<br><br>
+One day service is available at the Head Office of the Department of Registration of Persons and at the Galle Provincial office..
+Applicants can obtain this service by visiting Terminal D on the 9th floor of the Head Office between 7.30 am to 12.30 pm.</p>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;">Levy of Fees/Fines</p>
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+       <td style="text-align: justify;"> Fee for issuance of National Identity card for the first time  </td>
+      <td>Rs.200/-</td>
+      </tr>
+	 <tr>
+      <th scope="row">2</th>
+       <td style="text-align: justify;"> Obtaining an amended National Identity card  </td>
+      <td>Rs.500/-</td>
+      </tr>
+	  <tr>
+    <th scope="row">3</th>
+     <td style="text-align: justify;"> Obtaining a new National Identity card for a lost National Identity card </td>
+    <td> Rs.1000/-</td>
+  </tr>
+	  <tr>
+      <th scope="row">4</th>
+       <td style="text-align: justify;"> One day service fee </td>
+      <td>Rs.2000/-</td>
+      </tr>   
+            <tr>
+    <th scope="row">5</th>
+     <td style="text-align: justify;"> Penalty to be paid by an applicant who has not applied for a National Identity card within one year from the date of attaining 15 years of age</td>
+    <td> Rs.2500/-</td>
+  </tr>
+   <tr>
+    <th scope="row">6</th>
+     <td style="text-align: justify;"> Under Section 19(2) of the Citizenship Act, penalty for an applicant who does not obtain a National Identity card within six months from the date of issue of the Dual Citizenship certificate. </td>
+    <td> Rs.2500/-</td>
+  </tr>
+  </tbody>
+</table> 
+	<p align="jutify"> The above fees and fines have to be paid to the shroff at the one day service.</p>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> Documents to be submitted along with the application</p>
+<p align="justify">
+<a href="#v-pills-home-tab"> Obtaining National Identity card for the first time </a> <br>
+ <a href="#v-pills-operation-tab">Obtaining an amended National Identity card </a><br>
+ <a href="#v-pills-profile-tab">Obtaining a new National Identity card for a lost National Identity card </a><br>
+ <a href="#v-pills-development-tab">Issuance of National Identity cards for dual citizens </a> <br>
+An application can be submitted by meeting the Grama Niladhari with the documents required for each of the above cases.<br><br>
+It is mandatory for the applicant to bring “originals” of the above mentioned documents when attending the One day Service.</p>
+
+ 
+</div>
+</div>
+
+
+</div>
+</div>
+</div>
+</div>
+
+<!-- Tabs nav -->
+ 
+
+
+<br>
+
+</section>
+
+</main><!-- End #main -->
+<!-- =======  Section ======= -->
+
+
+<!-- ======= Footer ======= -->
+  <footer id="footer">
+    <div class="footer-top">
+      <div class="container">
+        <div class="row">
+          <div class="col-lg-3 col-md-6">
+            <div class="footer-info">
+              <p>           
+               Department for Registration of Persons,<br>Suhurupaya,<br>Subuthipura rd,<br>Battaramulla. <br>
+               </p>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links">
+             <h4>Useful Links  </h4>
+            <ul>
+             <li><i class='bx bx-chevron-right'></i><a href='https://mode.gov.lk/'>Ministry of Digital Economy </a></li>
+              <li><i class='bx bx-chevron-right'></i><a href="https://www.immigration.gov.lk/index_e.php">Department of Immigration and Emigration</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://www.rgd.gov.lk/web/index.php/en/'>Registrar General's Department</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://apps.moha.gov.lk:8090/moha/'>State Ministry of Home Affairs</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='https://www.gov.lk/index.php'>Gov.lk</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='http://www.rticommission.lk/'>Right to Information Commission of Sri Lanka  </a></li>
+            </ul>
+   
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links" >
+         <h4>Our Services</h4>
+            <ul >
+              <li><i class='bx bx-chevron-right'></i> <a href='normal.php'>Obtaining NIC</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='nicverification.php'>Verification of information on NIC</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='icao.php'>ICAO Standard Studio Details</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='other_service.php'>Other services</a></li>
+              </ul>
+          </div>
+
+   <div class="col-lg-3 col-md-6 footer-links"> 
+      <h4>Contacts</h4>
+       <ul>
+      <li> <i class='bx bx-chevron-right'></i> Tel : (011) 5226100/(011) 5226126</li>
+      <li><i class='bx bx-chevron-right'></i> Fax : (011) 2862290 </li>
+      <li> <i class='bx bx-chevron-right'></i>  email :  info@drp.lk </li>
+    </ul></p>
+
+            <div class="footer-info">
+              <div class="social-links mt-3">
+                <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+                <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="copyright">
+        &copy; Copyright <strong><span>DRP</span></strong>. All Rights Reserved.
+<br>
+ Last update 09 December 2026           
+       </div>
+</div>
+     
+    </div>
+  </footer><!-- End Footer -->
+  
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Vendor JS Files -->
+  <script src="assets/vendor/aos/aos.js"></script>
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
+  <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+  <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="assets/vendor/php-email-form/validate.js"></script>
+<script src='https://code.jquery.com/jquery-3.6.0.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js'></script>
+
+  <!-- Template Main JS File -->
+  <script src="assets/js/main.js"></script>
+
+</body>
+
+</html>

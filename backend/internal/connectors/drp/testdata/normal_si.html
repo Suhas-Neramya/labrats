@@ -1,0 +1,932 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>DRP</title>
+  <meta content="Department for Registration of persons" name="description">
+  <meta content="DRP, NIC, ID, Identity card, identy card, identy, identity, enic, id office, identy office, identity office" name="keywords">
+ 
+  <!-- Favicons -->
+  <link href="assets/img/favicon.png" rel="icon">
+  <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="assets/vendor/animate.css/animate.min.css" rel="stylesheet">
+  <link href="assets/vendor/aos/aos.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+  <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  
+  </head>
+
+ 
+
+<body>
+
+
+ 
+  <!-- ======= Top Bar ======= -->
+ <section id="topbar" class="d-flex align-items-center">
+  <div class="container d-flex justify-content-between">
+    <div class="contact-info">
+            <div class="cta d-flex justify-content-center">
+        <a href="../ta/normal.php" class="scrollto">தமிழ்</a>
+        <a href="../en/normal.php" class="scrollto">English</a>
+        <button onclick="changeFontSize('increase')">A+</button>
+        <button onclick="changeFontSize('decrease')">A-</button>
+      </div>
+    </div>
+    <button type="button" class="button" data-bs-toggle="modal" data-bs-target="#searchModal"><i class="bi bi-search"></i></button>
+    <div class="modal fade" id="searchModal" tabindex="-1">
+          <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content" style="background: rgba(9, 10, 30, .7);">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn bg-white btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+  <form action="search.php" method="POST">
+     <div class="modal-body d-flex align-items-center justify-content-center">
+                    <div class="input-group" style="max-width: 600px;">
+                        <input type="text" class="form-control bg-transparent border-warning p-3" placeholder="Type search keyword" name="query" style="color: white;">
+                        <button class="btn2 px-4" type="submit" value="Search"><i class="bi bi-search"></i></button> 
+                    </div>
+                </div>
+                    </form>
+                    </div>
+                </div>
+            </div>
+    <div class="social-links">
+      <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+      <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+      <a href="contact.php"><i class="bi bi-telephone">&nbsp;0115226100</i></a>
+    </div>
+    
+  </div>
+</section>
+
+  <!-- ======= Header ======= -->
+     
+ <header id="header" class="header">
+    <div class="container">
+      <div class="logo align-items-center">
+       <h1>
+          <a href='home.php'><img src='assets/img/logo5.png' title="Department logo" alt='department logo' class='img-responsive'></a></h1>
+          </div>
+        </div>
+
+<div class="container">
+<div id="navbar-right">
+      <nav id="navbar" class="navbar order-last order-lg-0 py-0">
+        <ul>
+          <li><a class="nav-link scrollto active" title="home" href="home.php">මුල් පිටුව </a></li>
+          <li class="dropdown"><a href="#about"><span> අපගැන </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="overview.php" title="drp introduction">හැඳින්වීම  </a></li>
+             <li><a href="structure.php" title="drp organization structure">සංවිධාන ව්‍යුහය  </a></li>
+			  <li><a href="staff1.php" title="drp staff">කාර්ය මණ්ඩල විස්තර </a></li>			  
+             <li><a href="divisions.php" title="drp divisions">අංශ  </a></li>
+			 <!--<li><a href="vacancy.php" title="drp divisions">පුරප්පාඩු  </a></li>-->
+           </ul>
+</li>
+          <li class="dropdown"><a href="normal.php">ජාතික හැඳුනුම්පත ලබාගැනීම <i class="bi bi-chevron-down"></i></a>
+            <ul>
+              <li><a href="normal.php#v-pills-home-tab">මුල් වරට ජාතික හැඳුනුම්පතක් ලබාගැනීම </a></li>
+              <li><a href="normal.php#v-pills-profile-tab">නැතිවූ ජාතික හැඳුනුම්පතක් සඳහා  නව ජාතික හැඳුනුම්පතක් ලබාගැනීම  </a></li>
+              <li><a href="normal.php#v-pills-operation-tab">ජාතික හැඳුනුම්පතක් සංශෝධනය කිරීම  </a></li>
+              <li><a href="normal.php#v-pills-development-tab">ද්විත්ව පුරවැසියන් සඳහා ජාතික හැඳුනුම්පත් ලබාගැනීම </a></li>
+              <li><a href="normal.php#v-pills-audit-tab"> එක්දින සේවාව යටතේ ජාතික හැඳුනුම්පතක් ලබාගැනීම</a></li>
+            </ul>
+          </li>          
+          <li><a class="nav-link scrollto" href="procurement.php">ප්‍රසම්පාදන  </a></li>
+          <li><a class="nav-link scrollto" href="downloads.php">බාගත කිරීම් </a></li>
+          <li><a class="nav-link scrollto" href="faq.php">නිතර අසන පැන </a></li>
+			 <li><a class="nav-link scrollto" href="iau1.php">අභ්‍යන්තර කටයුතු ඒකකය </a></li>
+            <li><a class="nav-link scrollto" href="rif.php">තො.දැ.ගැ. අයිතිවාසිකම </a></li>
+			 <li><a class="nav-link scrollto" href="GN.php">පරි.ග්‍රාම නිලධාරි </a></li>
+          <li class="dropdown"><a href="#"><span> අප අමතන්න </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="inquire.php">යෝජනා</a></li>
+			  <li><a href="contact.php">ඇමතුම් තොරතුරු</a></li>
+           </ul>
+</li>
+
+        </ul>
+        <i class ="bi bi-list mobile-nav-toggle"></i>
+      </nav><!-- .navbar -->
+
+      </div>
+    </div>
+ 
+<script>
+  function changeFontSize(action) {
+    var bodyElement = document.body;
+    var headerElement = document.getElementById('header');
+    var footerElement = document.getElementById('footer');
+    
+    var currentFontSize = parseInt(getComputedStyle(bodyElement).fontSize);
+    
+    if (action === 'increase') {
+      bodyElement.style.fontSize = (currentFontSize + 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize + 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize + 1) + 'px';
+    } else if (action === 'decrease') {
+      bodyElement.style.fontSize = (currentFontSize - 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize - 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize - 1) + 'px';
+    }
+  }
+</script>
+
+  <script>
+  function changeLang(){
+  document.getElementById('form_lang').submit();
+  }
+  </script>
+
+ </header><!-- End Header --><p>
+    <style type="text/css">
+        .nav-pills-custom .nav-link.active {
+            color: #fff;
+            background:  #ff5821;
+        }
+    </style>
+    <main id="main">
+
+       <!-- ======= Breadcrumbs ======= -->
+       <section id="breadcrumbs" class="breadcrumbs">
+          <div class="container">
+            <ol>
+              <li><a href="home.php"> මුල් පිටුව  </a></li>
+              <li>ජාතික හැඳුනුම්පත ලබාගැනීම  </li>
+          </ol>
+          <h4>ජාතික හැඳුනුම්පත ලබාගැනීම</a></h4>
+      </div>
+  </section>
+  <!-- End Breadcrumbs -->
+
+
+  <!-- ======= service Section ======= -->
+  <section id="divisions" class="divisions">
+    <div class="container py-3 ">
+
+     <div class='row'>
+        <div class='col-md-3'>
+            <!-- Tabs nav -->
+            <div class='nav flex-column nav-pills nav-pills-custom' id='v-pills-tab' role='tablist' aria-orientation='vertical'>
+
+                <a class='nav-link mb-3 p-3 shadow active' id='v-pills-home-tab' data-toggle='pill' href='#v-pills-home' role='tab' aria-controls='v-pills-home' aria-selected='true'>
+                    <i class='fa fa-user-circle-o mr-2'></i>
+
+                    <h5> <i class='bi bi-ui-checks-grid'></i> මුල් වරට ජාතික හැඳුනුම්පතක් ලබා ගැනීම</h5></a>
+
+                    <a class='nav-link mb-3 p-3 shadow' id='v-pills-profile-tab' data-toggle='pill' href='#v-pills-profile' role='tab' aria-controls='v-pills-profile' aria-selected=''>
+                        <i class='fa fa-calendar-minus-o mr-2'></i>
+
+                        <h5> <i class='bi-intersect'></i> නැතිවූ ජාතික හැඳුනුම්පතක් සඳහා නව ජාතික හැඳුනුම්පතක් ලබා ගැනීම </h5></a>
+
+                        <a class='nav-link mb-3 p-3 shadow' id='v-pills-operation-tab' data-toggle='pill' href='#v-pills-operation' role='tab' aria-controls='v-pills-operation'aria-selected=''>
+                            <i class='fa fa-star mr-2'></i>
+
+                            <h5><i class='bi bi-card-heading'></i> ජාතික හැඳුනුම්පතක් සංශෝධනය කිරීම </h5></a>
+
+                            <a class='nav-link mb-3 p-3 shadow' id='v-pills-development-tab' data-toggle='pill' href='#v-pills-development' role='tab' aria-controls='v-pills-deveopment' aria-selected=''>
+                                <i class='fa fa-star mr-2'></i>
+
+                                <h5><i class='bi bi-layers-half'></i>  ද්විත්ව පුරවැසියන් සඳහා ජාතික හැඳුනුම්පත් නිකුත් කිරීම </h5></a>
+
+                                <a class='nav-link mb-3 p-3 shadow' id='v-pills-audit-tab' data-toggle='pill' href='#v-pills-audit' role='tab' aria-controls='v-pills-audit' aria-selected=''>
+                                    <i class='fa fa-star mr-2'></i>
+                                    <h5><i class='bi bi-clock'></i> එක්දින සේවාව යටතේ ජාතික හැඳුනුම්පත් නිකුත් කිරීම    </h5></a>
+
+                                </div>
+                            </div>
+
+
+                            <div class='col-md-9'>
+                               <div class='tab-content' id='v-pills-tabContent'>
+
+                                
+                                <div class='tab-pane fade shadow rounded bg-white show active p-3 btn-outline-info' id='v-pills-home' role='tabpanel' aria-labelledby='v-pills-home-tab'>
+                                    
+<style>
+  
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  table, th, td {
+    border: none;
+  }
+
+  
+  @media screen and (max-width: 768px) {
+    
+    table.mobile-border-table,
+    table#unique-table-id {
+      border: 1px solid #000; 
+    }
+
+    
+    table.mobile-border-table th,
+    table.mobile-border-table td,
+    table#unique-table-id th,
+    table#unique-table-id td {
+      border: 1px solid orangered; 
+    }
+  }
+</style>
+
+
+      <section class='ftco-section'>
+      <div class='container' style="padding: 0;">
+        <div class='row justify-content-left mb-5'>
+          <div class='col-lg-12 heading-section ftco-animate'>
+          <h5> <b><u>මුල්වරට ජාතික හැඳුනුම්පතක් ලබාගැනීම</u></b> </h5>
+          <div class='col-lg-12'><p>
+           <p style="background-color: #362419; padding-left:5px; color: white;"> ජාතික හැඳුනුම්පත සඳහා ඉල්ලුම් කිරීමට සපුරා ගත යුතු මූලික සුදුසුකම්</p>
+<p style= "color:red" align="justify"> ශ්‍රී ලංකා පුරවැසියකු වන හා වයස අවුරුදු 15 ට එළඹ ඇති හෝ එළඹෙන සෑම තැනැත්තෙක්ම ජාතික හැඳුනුම්පතක් ලබා ගැනීම සඳහා ඉල්ලුම් කළ යුතුය.</p> 
+
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ඉල්ලුම්පතක් ඉදිරිපත් කිරීම </p>
+ <table class="mobile-border-table">
+  <thead> </thead>
+  <tbody>
+    <tr style="height: 50px;"> 
+      
+      <td> <b>ඉල්ලුම්කරු </b>  </td>
+      <td><b>ඉල්ලුම්පත සහතික කිරීමේ නිලධාරියා </b></td>
+      </tr>
+    <tr >
+     
+     <td>1. පාසල් ඉල්ලුම්කරුවන් </td>
+      <td >විදුහල්පති හෝ  පරිවේණාධිපති</td>
+      </tr>
+    <tr>
+      <td >2. ඉහත මූලික සුදුසුකම් සම්පූර්ණ කළ ඉල්ලුම්කරුවන්  </td>
+      <td>පදිංචි ප්‍රදේශයේ ග්‍රාම නිලධාරී (ප්‍රාදේශීය ලේකම් අනු අත්සන් කිරීම අනිවාර්ය වේ).</td>
+    </tr>
+     <tr>
+       <td >3. ඉහත මූලික සුදුසුකම් සම්පූර්ණ කළ වතු පදිංචිකරුවන් </td>
+      <td>වතු අධිකාරී</td>
+    </tr>
+  </tbody>
+</table> 
+<br>
+<p style='text-align: justify;'>ජාතික හැඳුනුම්පතක් ඉල්ලුම්කරන සෑම ඉල්ලුම්කරුවෙක්ම ඉහත සඳහන් පරිදි සහතික කිරීමේ නිලධාරීන් මගින් ඉල්ලුම්පත්‍රය යොමු කිරීම අනිවාර්ය වේ. </p>
+
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> ගාස්තු/දඩ මුදල් අය කිරීම </p>
+ <table class="table table-hover" >
+  <thead> </thead>
+  <tbody align="justify">
+    <tr align="justify">
+      <th scope="row">1</th>
+       <td style="text-align: justify;"> මුල්වරට ජාතික හැඳුනුම්පතක් නිකුත් කිරීම සඳහා  <a href="assets\downloads\fees-sinhla.pdf">(නව ගාස්තු අය කිරීම පිළිබඳ දැන්වීම) </a> ගාස්තුව
+ </td>
+      <td>රු. 200.00</td>
+      </tr>
+	    <tr >
+      <th scope="row">2</th>
+      <td style="text-align: justify;">ජාතික හැඳුනුම්පතක සංශෝධිත පිටපතක් නිකුත් කිරීම සඳහා  </td>
+      <td align="justify">රු. 500.00</td>
+      </tr>
+    <tr >
+      <th scope="row">3</th>
+      <td style="text-align: justify;"> නැති වු ජාතික හැඳුනුම්පතක් වෙනුවට අනු පිටපතක් නිකුත් කිරීම සඳහා
+ </td>
+      <td align="justify">රු.1000.00</td>
+      </tr>
+    <tr>
+      <th scope="row">4</th>
+       <td style="text-align: justify;">එක් දින සේවය මඟින් ජාතික හැඳුනුම්පතක් නිකුත් කිරීම සඳහා </td>
+      <td>රු.2000.00</td>
+    </tr>
+	  <tr>
+      <th scope="row">5</th>
+       <td style="text-align: justify;"> ජාතික හැඳුනුම්පත ඉංග්‍රීසි භාෂාවට පරිවර්තනය කිරීම සඳහා </td>
+      <td>රු.2000.00</td>
+    </tr>
+	   <tr>
+      <th scope="row">6</th>
+       <td style="text-align: justify;"> ජාතික හැඳුනුම්පතක තොරතුරු සත්‍යතාවය තහවුරු කිරීමට ජාතික හැඳුනුම්පත දරන්නා විසින් කරන ඉල්ලීම සඳහා
+		   </td>
+      <td>රු.1000.00</td>
+    </tr>
+	  <tr>
+      <th scope="row">7</th>
+       <td style="text-align: justify;"> උචිත නියමිත කාලය තුල ජාතික හැඳුනුම්පතක් ලබා නොගැනීම සඳහා වන දඩ මුදල
+		   </td>
+      <td>රු.2500.00</td>
+    </tr>
+	   <tr>
+      <th scope="row">8</th>
+       <td style="text-align: justify;"> අවස්ථා දෙකකදී මුල් අයදුම්පත් ඉදිරිපත් කිරීම
+		   </td>
+      <td>රු.2500.00</td>
+    </tr>
+	   <tr>
+      <th scope="row">9</th>
+       <td style="text-align: justify;"> අසත්‍ය තොරතුරු ඉදිරිපත් කිරීම
+		   </td>
+      <td>රු.2500.00</td>
+    </tr>
+  </tbody>
+</table> 
+
+<p align="justify">ඉහත කී ගාස්තු, ඉල්ලුම්පත සහතික කරනු ලබන සහතික කිරීමේ නිලධාරීන් මගින් ගෙවිය හැකි වන අතර, දඩ මුදල් අදාල ප්‍රාදේශීය ලේකම් කාර්යාලයේ සරප් වෙත ගෙවිය යුතුවේ.  </p>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ඉල්ලුම්පත්‍රය සමග ඉදිරිපත් කළ යුතු ලේඛණ </p>
+<ol align="justify">
+<li> නිවැරදිව සම්පූර්ණ කරන ලද ඉල්ලුම්පත්‍රය  <a href='assets\formats\application.pdf'>(පු.ලි.දෙ./වි/1,7,8 ආකෘති පත්‍රය)</a></li>
+<li> අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද උප්පැන්න සහතිකය හෝ උප්පැන්න ලේඛණයෙන් උපුටාගත් සටහන  </li>
+<li> මාස 06ක කාලයක් ඇතුළත ලබාගත් <a href='icao.php'>ICAO ප්‍රමිතියෙන් යුතු </a> ඡායාරුපය </li>
+<li> ඉල්ලුම්පත් ගාස්තුව ගෙවූ බවට කුවිතාන්සිය  </li>
+</ol>
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"> <STRONG>ඉහත ලේඛණවලට අමතරව අවශ්‍ය ලේඛණ </STRONG><i class="bi bi-hand-index"></i></button>
+ <div id="demo1" class="collapse">
+ <ol align="justify">
+ <li> උප්පැන්න සහතිකය නොමැති නම් අනුමාන වයස් සහතිකය හෝ ලේඛණ සෙවීමේ ප්‍රතිඵල සටහන සමග නම හා උපන්දිනය සනාථ කළ හැකි ලේඛණයක් (දරුවකුගේ උප්පැන්න සහතිකය/ ඉල්ලුම්කරුගේ පාසල් හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ වතු හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ තහවුරු කරන ලද කේන්දර පිටපත/ ඉල්ලුම්කරුගේ විවාහ සහතිකය/ ඉල්ලුම්කරුගේ පුරවැසි සහතිකය/ ඉල්ලුම්කරුගේ උපන් දිනය විදුහල්පති විසින් සනාථ කරන ලද ලේඛණය) </li>
+ <li> ශ්‍රී ලාංකික මවකට හෝ  පියෙකුට දාව විදේශයකදී උපත ලද පුද්ගලයෙක් නම් ශ්‍රී ලංකාවේ පුරවැසිභාවය ලබාගත් බවට ආගමන විගමන දෙපාර්තමේන්තුව මගින් නිකුත් කළ පුරවැසි සහතිකය <a href='assets\downloads\citizenship.pdf'>(පුරවැසි සහතිකයක ආදර්ශ පිටපත)</a></li>
+<li> ද්විත්ව පුරවැසිභාවය ඇති තැනැත්තෙක් නම්, ද්විත්ව පුරවැසි සහතිකය<a href='assets\downloads\6.pdf'>(ද්විත්ව පුරවැසි සහතිකය ආදර්ශ පිටපත) </a></li>
+ <li> පූජ්‍ය පක්ෂය සදහා නම්, පහත සඳහන් ලේඛණද ඉදිරිපත් කළ යුතුය</li>
+ <i class='bi-arrow-right-circle text-warning'></i> බෞද්ධ භික්ෂූන් වහන්සේ නමක් නම්, බෞද්ධ කටයුතු දෙපාර්තමේන්තුවෙන් නිකුත් කරනු ලබන සාමණේර  සහතිකය හෝ උපසම්පදා සහතිකය 
+<br> <i class='bi-arrow-right-circle text-warning'></i> අනෙකුත් ආගමික පූජකවරුන්, අදාල දෙපාර්තමේන්තු මගින් පූජ්‍යත්වය තහවුරු කර ලබාගත් සහතික 
+<br> <i class='bi-arrow-right-circle text-warning'></i> පැවිදි භාවය/පූජ්‍යත්වය අතහැර ඇත්නම් ඒ බව තහවුරු කර අදාළ දෙපාර්තමේන්තු මගින් ලබාගත් සහතික 
+ <li>උචිත නියමිත කාලසීමාව තුලදී ලියාපදිංචි වීමට ඉල්ලුම් නොකරන ලද ඉල්ලුම්කරුවෙක් නම්, </li>
+<i class='bi-arrow-right-circle text-warning'></i> 
+නියමිත පරිදි සම්පූර්ණ කරන ලද <a href='assets/downloads/application 02_3.pdf'>පු/ලි/දෙ/මෙ/02/03/ආකෘතිය පත්‍රය</a>
+<br> <i class='bi-arrow-right-circle text-warning'></i>
+නියමිත දඩ මුදල් ගෙවූ කුවිතාන්සිය 
+ <li> ස්වාමිපුරුෂයාගේ නම හෝ  වාසගම ලබා ගැනීමට ඉල්ලුම්කරන්නේ නම් අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද විවාහ සහතිකය </li>
+ </ol> 
+ </div>
+ </div>
+ <br>
+ <p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> ජාතික හැඳුනුම්පත් නිකුත් කිරීම </p>
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope='row'><b> සාමාන්‍ය සේවය </b></th>
+       <td style="text-align: justify;">විදුහල්පති හෝ පරිවේනාධිපති මගින් යොමු කෙරෙන ඉල්ලුම්පත් දෙපාර්තමේන්තුව වෙත හෝ අදාල පළාත් කාර්යාල වෙත ඉල්ලුම්පත් යොමු කළ පසු ජාතික හැඳුනුම්පත ඉල්ලුම්කරු වෙත තැපැල් මගින් නිකුත් කරනු ලැබේ. </td>
+      </tr>
+    <tr>
+      <th > </th>
+      <td style="text-align: justify;">ග්‍රාම නිලධාරී මගින් යොමු කෙරෙන ඉල්ලුම්පත් අදාල ප්‍රාදේශීය ලේකම් කාර්යාලවල හැඳුනුම්පත් අංශය විසින් ඉල්ලුම්පත් හා අදාල ලේඛණ දෙපාර්තමේන්තු පද්ධතියට යොමු කිරීමෙන් පසු ඉල්ලුම්කරු වෙත තැපැල් මගින් නිකුත් කරනු ලැබේ. </td>
+      </tr>
+    <tr>
+      <th >එක්දින සේවය</th>
+      <td colspan='2'style="text-align: justify;">එක්දින සේවය යටතේ ජාතික හැඳුනුම්පත ලබා ගැනීමට අවශ්‍ය ඉල්ලුම්කරුවන්ට සම්පුර්ණ කරන ලද ඉල්ලුම්පත් සහිතව බත්තරමුල්ල ප්‍රධාන කාර්යාලය වෙත හෝ ගාල්ල පළාත් කාර්යාලය වෙත පැමිණීමෙන් එම සේවාව ලබා ගත හැකිය. </td></tr>
+      </p>
+  </tbody>
+</table>
+  <a href="#v-pills-audit-tab">එක්දින සේවය පිළිබඳ වැඩිදුර තොරතුරු සඳහා </a>
+       </div>
+          </div></div>
+        </div>
+  
+  </section>
+                    
+                                </div>
+
+                                <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-profile' role='tabpanel' aria-labelledby='v-pills-profile-tab'>
+                                  
+<style>
+  
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  table, th, td {
+    border: none;
+  }
+
+  
+  @media screen and (max-width: 768px) {
+    
+    table.mobile-border-table,
+    table#unique-table-id {
+      border: 1px solid #000; 
+    }
+
+    
+    table.mobile-border-table th,
+    table.mobile-border-table td,
+    table#unique-table-id th,
+    table#unique-table-id td {
+      border: 1px solid orangered; 
+    }
+  }
+</style>
+      
+     <section class='ftco-section'>
+         <div class='row justify-content-left mb-5'>
+          <div class='col-lg-12 heading-section ftco-animate'>
+           <h5 align="justify"><b><u>නැතිවූ ජාතික හැඳුනුම්පතක් සඳහා නව ජාතික හැඳුනුම්පතක් ලබාගැනීම </u></b></h5>
+               
+<p align="justify"> ජාතික හැඳුනුම්පත නැතිවූ පුද්ගලයකු විසින් ඒ පිළිබඳව වහාම ලඟම ඇති පොලිස් ස්ථානයට පැමිණිලි කර, නැතිවූ ජාතික හැඳුනුම්පත වෙනුවට නව ජාතික හැඳුනුම්පතක් ලබා ගැනීමට නොපමාව ඉල්ලුම් කළ යුතුය.</p> 
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> ඉල්ලුම්පතක් ඉදිරිපත් කිරීම</p>
+ <table class="mobile-border-table">
+  <tbody>
+    <tr >
+       <td><b>ඉල්ලුම්කරු </b> </td>
+       <td><b>ඉල්ලුම්පත සහතික කිරීමේ නිලධාරියා </b></td>
+      </tr>
+    <tr>
+       <td >ජාතික හැඳුනුම්පත නැතිවූ වතු පදිංචිකරුවෙක් නම් </td>
+      <td >වතු අධිකාරී </td>
+      </tr>
+    <tr>
+       <td >ජාතික හැඳුනුම්පත නැතිවූ වතු පදිංචිකරුවෙක් නොවන ඕනෑම ඉල්ලුම්කරුවෙක් නම්</td>
+      <td > ග්‍රාම නිලධාරී මගින් (ප්‍රාදේශීය ලේකම් අනු අත්සන් කිරීම අනිවාර්යය වේ) </td>
+    </tr>
+    </tbody>
+</table>
+<br>
+ <p style='text-align: justify;'>සෑම ඉල්ලුම්කරුවෙක්ම අදාල සහතික කිරීමේ නිලධාරී මගින් ඉල්ලුම්පත්‍රය යොමු කිරීම අනිවාර්ය වේ. </p>
+ 
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ගාස්තු අය කිරීම </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td style="text-align: justify;">නැතිවූ ජාතික හැඳුනුම්පතක් වෙනුවට නව ජාතික හැඳුනුම්පතක් නිකුත් කිරීම සඳහා ගාස්තුව<a href="assets\downloads\fees-sinhla.pdf">(නව ගාස්තු අය කිරීම පිළිබඳ දැන්වීම)</a> </td>
+      <td>රු.1000.00</td>
+      </tr>
+	   <tr>
+      <th scope="row">2</th>
+      <td style="text-align: justify;">සාමාන්‍ය සේවය යටතේ ලියාපදිංචි තැපෑලෙන් ජාතික හැඳුනුම්පත යොමු කිරීම සදහා ගාස්තුව </td>
+      <td>රු.130.00</td>
+      </tr>
+      </tbody>
+</table> 
+  <p style='text-align: justify;'>ඉහත කී ගාස්තු, ඉල්ලුම්පත සහතික කරනු ලබන සහතික කිරීමේ නිලධාරීන් මගින් ගෙවිය හැකි වන අතර, දඩ මුදල් අදාල ප්‍රාදේශීය ලේකම් කාර්යාලයේ සරප් වෙත ගෙවිය යුතුවේ.
+</p>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ඉදිරිපත් කළ යුතු ලේඛන </p>
+ <ol align="justify">
+ <li> නිවැරදිව සම්පූර්ණ කරන ලද ඉල්ලුම්පත්‍රය  <a href='assets\formats\application.pdf'>(පු.ලි.දෙ./වි/1,7,8 ආකෘති පත්‍රය)</a></li>
+<li> පොලිස් පැමිණිල්ලේ මුල් පිටපත </li>
+<li> අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද උප්පැන්න සහතිකය හෝ උප්පැන්න ලේඛණයෙන් උපුටාගත් සටහන  </li>
+<li> මාස 06ක් ඇතුළත ලබාගත් <a href='icao.php'>ICAO ප්‍රමිතියෙන් යුතු ඡායාරුපය</a> </li>
+<li> ඉල්ලුම්පත් ගාස්තුව ගෙවූ බවට කුවිතාන්සිය  </li>
+</ol>
+
+
+<div class="d-grid gap-3">
+  <button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"><STRONG>
+ ඉහත ලේඛනවලට අමතරව අවශ්‍ය වෙනත් ලේඛන </strong>
+ <i class="bi bi-hand-index"></i></button>
+ <div id="demo1" class="collapse">
+ <ol align="justify">
+ <li> උප්පැන්න සහතිකය නොමැති නම් අනුමාන වයස් සහතිකය හෝ ලේඛණ සෙවීමේ ප්‍රතිඵල සටහන සමග නම හා උපන්දිනය සනාථ කළ හැකි ලේඛණයක් (දරුවකුගේ උප්පැන්න සහතිකය/ ඉල්ලුම්කරුගේ පාසල් හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ වතු හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ තහවුරු කරන ලද කේන්දර පිටපත/ ඉල්ලුම්කරුගේ විවාහ සහතිකය/ ඉල්ලුම්කරුගේ පුරවැසි සහතිකය/ ඉල්ලුම්කරුගේ උපන් දිනය විදුහල්පති විසින් සනාථ කරන ලද ලේඛණය) </li>
+ <li>උප්පැන්න සහතිකය හෝ අනුමාන වයස් සහතිකය නොමැති වයස අවුරුදු 50 ට වැඩි ඉල්ලුම්කරුවෙක් නම්, අතිරේක දිස්ත්‍රික් රෙජිස්ටාර් විසින් නිකුත් කරනු ලබන ලේඛණ සෙවීමේ ප්‍රතිඵල සටහන සමග  නම හා උපන්දිනය තහවුරු කිරීම සඳහා විධිමත් දිවුරුම් ප්‍රකාශයක් හා නම හා උපන්දිනය සනාථ කිරීම සඳහා පිළිගත හැකි ලිඛිත සාක්ෂියක් (දරුවකුගේ උප්පැන්න සහතිකයක්/ ඉල්ලුම්කරුගේ පාසල් හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ වතු හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ වැඩිහිටි හැඳුනුම්පත / ඉල්ලුම්කරුගේ භෞතීස්ම සහතිකය)</li>
+ <li> ශ්‍රී ලාංකික මවකට හෝ  පියෙකුට දාව විදේශයකදී උපත ලද පුද්ගලයෙක් නම් ශ්‍රී ලංකාවේ පුරවැසිභාවය ලබාගත් බවට ආගමන විගමන දෙපාර්තමේන්තුව මගින් නිකුත් කළ <a href='assets\downloads\citizenship.pdf'>පුරවැසි සහතිකය </a></li>
+    <li> ද්විත්ව පුරවැසිභාවය ඇති තැනැත්තෙක් නම් ද්විත්ව පුරවැසි සහතිකය.<a href='assets\downloads\6.pdf'>(ද්විත්ව පුරවැසි සහතිකය ආදර්ශ පිටපත)</a> </li>
+ <li> පූජ්‍ය පක්ෂය සදහා නම්, පහත සදහන් ලේඛණද ඉදිරිපත් කළ යුතුය.</li>
+ <i class='bi-arrow-right-circle text-warning'></i> බෞද්ධ භික්ෂූන් වහන්සේ නමක් නම්, බෞද්ධ කටයුතු දෙපාර්තමේන්තුවෙන් නිකුත් කරනු ලබන සාමණේර  සහතිකය හෝ උපසම්පදා සහතිකය 
+<br> <i class='bi-arrow-right-circle text-warning'></i> අනෙකුත් ආගමික පූජකවරුන් අදාල දෙපාර්තමේන්තු මගින් පූජ්‍යත්වය තහවුරු කර ලබාගත් සහතික 
+<br> <i class='bi-arrow-right-circle text-warning'></i> පැවිදිභාවය/පූජ්‍යත්වය අතහැර ඇත්නම් ඒ බව තහවුරු කර අදාළ දෙපාර්තමේන්තු මගින් ලබාගත් සහතික <br>
+  <li> ස්වාමිපුරුෂයාගේ නම හෝ  වාසගම ලබා ගැනීමට ඉල්ලුම්කරන්නේ නම් අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද විවාහ සහතිකය   </li>
+ <li> ඉල්ලුම්කරු භාවිතා කළ බවට සඳහන් ජාතික හැඳුනුම්පත් අංකයට අදාලව දෙපාර්තමේන්තු දත්ත පද්ධතිය තුළ වාර්තා නොමැති නම් ජාතික හැඳුනුම්පත භාවිතා කළ බවට ලිඛිත සාක්ෂියක්</li>
+ </ol>
+</div>
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> ජාතික හැඳුනුම්පත් නිකුත් කිරීම 
+<table class="table table-hover">
+  <tbody align="justify">
+    <tr>
+      <th scope="row"><b> සාමාන්‍ය සේවය</b></th>
+       <td style="text-align: justify;"> ග්‍රාම නිලධාරී මගින් යොමු කෙරෙන ඉල්ලුම්පත් අදාල ප්‍රාදේශීය ලේකම් කාර්යාලයේ හැඳුනුම්පත් අංශය විසින් ඉල්ලුම්පත් හා අදාල ලේඛණ දෙපාර්තමේන්තු පද්ධතියට යොමු කිරීමෙන් පසු ඉල්ලුම්කරු වෙත තැපැල් මගින් ජාතික හැඳුනුම්පත නිකුත් කරනු ලැබේ. </td>
+      </tr>
+    <tr>
+      <th >එක්දින සේවය </th>
+      <td colspan="2" style="text-align: justify;">එක්දින සේවය යටතේ ජාතික හැඳුනුම්පත ලබා ගැනීමට අවශ්‍ය ඉල්ලුම්කරුවන්ට සම්පුර්ණ කරන ලද ඉල්ලුම්පත් සහිතව බත්තරමුල්ල ප්‍රධාන කාර්යාලය වෙත හෝ ගාල්ල පළාත් කාර්යාලය වෙත පැමිණීමෙන් එම සේවාව ලබා ගත හැකිය.
+  </td></tr>
+      
+  </tbody>
+</table></p>
+       </div>  
+        </div>
+</section>                              </div>      
+
+
+                              <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-operation' role='tabpanel' aria-labelledby='v-pills-operation-tab'>
+
+                                
+<style>
+  
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  table, th, td {
+    border: none;
+  }
+
+  
+  @media screen and (max-width: 768px) {
+    
+    table.mobile-border-table,
+    table#unique-table-id {
+      border: 1px solid #000; 
+    }
+
+    
+    table.mobile-border-table th,
+    table.mobile-border-table td,
+    table#unique-table-id th,
+    table#unique-table-id td {
+      border: 1px solid orangered; 
+    }
+  }
+</style>
+                   
+    
+     <section class='ftco-section'>
+      <div class='container' style="padding: 0;">
+    <div class='row justify-content-left mb-5'>
+    <div class='col-lg-12 heading-section ftco-animate'>
+    <h5> <b> <u>ජාතික හැඳුනුම්පතක් සංශෝධනය කරගැනීම </u></b></h5>
+<div class='col-lg-12'>
+<div class='portfolio-info'>
+             
+<p align="justify"> ජාතික හැඳුනුම්පතක් පලුදු වී ඇති අවස්ථාවකදී හෝ එහි සඳහන් කරුණු මැකී ඇති අවස්ථාවකදී හෝ කියවිය නොහැකි අවස්ථාවකදී හෝ එහි සඳහන් කරුණු කියවිය නොහැකි බවට පත්වීමට ආසන්න වූ අවස්ථාවකදී හෝ ජාතික හැඳුනුම්පතේ තොරතුරු වෙනස් වී ඇති අවස්ථාවකදී හෝ  ජාතික හැඳුනුම්පතේ වැරදි තොරතුරු ඇතුළත්ව ඇති බවට අවබෝධ වූ අවස්ථාවකදී වහාම ජාතික හැඳුනුම්පත සංශෝධනය කිරීම සඳහා ඉල්ලුම් කළ යුතුය.  </p>
+
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ඉල්ලුම්පතක් ඉදිරිපත් කිරීම</p>
+ <table class="mobile-border-table">
+  <tbody>
+    <tr align="justify">
+       <td> <b> ඉල්ලුම්කරු </b> </td>
+      <td> <b> ඉල්ලුම්පත සහතික කිරීමේ නිලධාරියා </b></td>
+      </tr>
+    <tr>
+      <td> 1. ජාතික හැඳුනුම්පත සංශෝධනය කළ යුතු වතු පදිංචිකරුවෙක් නම්  </td>
+      <td> වතු අධිකාරී  </td>
+      </tr>
+    <tr>
+      <td> 2. ජාතික හැඳුනුම්පත සංශෝධනය කළ යුතු වතු පදිංචිකරුවෙක් නොවන ඕනෑම ඉල්ලුම්කරුවෙක් නම් </td>
+      <td>පදිංචි ප්‍රදේශයේ ග්‍රාම නිලධාරී  (ප්‍රාදේශීය ලේකම් අනු අත්සන් කිරීම අනිවාර්යය වේ) </td>
+    </tr>
+  </tbody>
+</table>
+සෑම ඉල්ලුම්කරුවෙක්ම අදාල සහතික කිරීමේ නිලධාරී මගින් ඉල්ලුම්පත්‍රය යොමු කිරීම අනිවාර්ය වේ. 
+ 
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ගාස්තු අය කිරීම </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+         <td style="text-align: justify;"> සංශෝධිත ජාතික හැඳුනුම්පතක් නිකුත් කිරීම සඳහා  ගාස්තුව <a href="assets\downloads\fees-sinhla.pdf">(නව ගාස්තු අය කිරීම පිළිබඳ දැන්වීම) </a></td>
+      <td>රු.500.00</td>
+      </tr>
+	    <tr>
+      <th scope="row">2</th>
+         <td style="text-align: justify;">  සාමාන්‍ය සේවය යටතේ ලියාපදිංචි තැපෑලෙන් ජාතික හැඳුනුම්පත යොමු කිරීම සදහා ගාස්තුව </a></td>
+      <td>රු.130.00</td>
+      </tr>
+      </tbody>
+</table> 
+  <p align="justify">ඉහත කී ගාස්තු ඉල්ලුම්පත සහතික කරනු ලබන සහතික කිරීමේ නිලධාරීන් මගින් ගෙවිය හැකිවේ.</p>
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> ඉදිරිපත් කළ යුතු ලේඛන </p>
+ <ol align="justify">
+ <li> නිවැරදිව සම්පූර්ණ කරන ලද ඉල්ලුම්පත්‍රය <a href='assets\formats\application.pdf'>(පු.ලි.දෙ./වි/1,7,8 ආකෘති පත්‍රය) </a></li>
+<li> අවසන් වරට භාවිතා කළ ජාතික හැඳුනුම්පත</li>
+<li> අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද උප්පැන්න සහතිකය හෝ උප්පැන්න ලේඛණයෙන් උපුටාගත් සටහන  </li>
+<li> මාස 06ක් ඇතුළත ලබාගත් <a href='icao.php'>ICAO ප්‍රමිතියෙන් යුතු ඡායාරුපය</a> </li>
+<li> ඉල්ලුම්පත් ගාස්තුව ගෙවූ බවට කුවිතාන්සිය  </li>
+</ol>
+
+ <div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1">
+ ඉහත ලේඛනවලට අමතරව අවශ්‍ය වෙනත් ලේඛන
+ <i class="bi bi-hand-index"></i>
+</button>
+ <div id="demo1" class="collapse">
+ <ol align="justify">
+ <li> උප්පැන්න සහතිකය නොමැති නම් අනුමාන වයස් සහතිකය හෝ ලේඛණ සෙවීමේ ප්‍රතිඵල සටහන සමග නම හා උපන්දිනය සනාථ කළ හැකි ලේඛණයක් (දරුවකුගේ උප්පැන්න සහතිකය/ ඉල්ලුම්කරු පාසල් හැරයාමේ සහතිකය/ ඉල්ලුම්කරු වතු හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ තහවුරු කරන ලද කේන්දර පිටපත/ ඉල්ලුම්කරුගේ විවාහ සහතිකය/ ඉල්ලුම්කරුගේ පුරවැසි සහතිකය/ ඉල්ලුම්කරුගේ උපන් දිනය විදුහල්පති විසින් සනාථ කරන ලද ලේඛණය) </li>
+ <li> උප්පැන්න සහතිකය හෝ අනුමාන වයස් සහතිකය නොමැති වයස අවුරුදු 40 ට වැඩි ඉල්ලුම්කරුවෙක් නම්, අතිරේක දිස්ත්‍රික් රෙජිස්ටාර් විසින් නිකුත් කරනු ලබන ලේඛණ සෙවීමේ ප්‍රතිඵල සටහන සමග  නම හා උපන්දිනය තහවුරු කිරීම සඳහා විධිමත් දිවුරුම් ප්‍රකාශයක් හා නම හා උපන්දිනය සනාථ කිරීම සඳහා පිළිගත හැකි ලිඛිත සාක්ෂියක් (දරුවකුගේ උප්පැන්න සහතිකයක්/ ඉල්ලුම්කරුගේ පාසල් හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ වතු හැරයාමේ සහතිකය/ ඉල්ලුම්කරුගේ වැඩිහිටි හැඳුනුම්පත / ඉල්ලුම්කරුගේ භෞතීස්ම සහතිකය)</li>
+ <li> ශ්‍රී ලාංකික මවකට හෝ  පියෙකුට දාව විදේශයකදී උපත ලද පුද්ගලයෙක් නම් ශ්‍රී ලංකාවේ පුරවැසිභාවය ලබාගත් බවට ආගමන විගමන දෙපාර්තමේන්තුව මගින් නිකුත් කළ <a href='assets\downloads\citizenship.pdf'>පුරවැසි සහතිකය </a>
+<li> ද්විත්ව පුරවැසිභාවය ඇති තැනැත්තෙක් නම් ද්විත්ව පුරවැසි සහතිකය.<a href='assets\downloads\6.pdf'>(ද්විත්ව පුරවැසි සහතිකය ආදර්ශ පිටපත)</a> </li>
+  <li> පූජ්‍ය පක්ෂය සඳහා, පහත සඳහන් ලේඛණද ඉදිරිපත් කළ යුතුය.</li>
+ <i class='bi-arrow-right-circle text-warning'></i> බෞද්ධ භික්ෂූන් වහන්සේ නමක් නම් බෞද්ධ කටයුතු දෙපාර්තමේන්තුවෙන් නිකුත් කරනු ලබන සාමණේර  සහතිකය හෝ උපසම්පදා සහතිකය 
+<br> <i class='bi-arrow-right-circle text-warning'></i> අනෙකුත් ආගමික පූජකවරුන් අදාළ දෙපාර්තමේන්තු මගින් පූජ්‍යත්වය තහවුරු කර ලබා ගත් සහතික 
+<br> <i class='bi-arrow-right-circle text-warning'></i> පැවිදිභාවය/ පූජ්‍යත්වය අතහැර ඇත්නම් ඒ බව තහවුරු කර අදාළ දෙපාර්තමේන්තු මගින් ලබා ගත් සහතික 
+ <li>  ස්වාමිපුරුෂයාගේ නම හෝ වාසගම ලබා ගැනීමට ඉල්ලුම්කරන්නේ නම් අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද විවාහ සහතිකය </li>
+ </ol>
+ </div>
+ </div>
+
+
+<br>
+<p style="background-color: #362419; padding-left: 5px; color: white; text-align: justify;"> ජාතික හැඳුනුම්පත් නිකුත් කිරීම </p>
+
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody align="justify">
+    <tr>
+      <th scope="row"><b> සාමාන්‍ය සේවය </b></th>
+      <td colspan="2"> ග්‍රාම නිලධාරී මගින් යොමු කෙරෙන ඉල්ලුම්පත්  </td>
+         <td style="text-align: justify;"> අදාල ප්‍රාදේශීය ලේකම් කාර්යාලයේ හැඳුනුම්පත් අංශය විසින් ඉල්ලුම්පත් හා අදාල ලේඛණ දෙපාර්තමේන්තු පද්ධතියට යොමු කිරීමෙන් පසු ඉල්ලුම්කරු වෙත තැපැල් මගින් ජාතික හැඳුනුම්පත නිකුත් කරනු ලැබේ. </td>
+      </tr>
+    <tr>
+      <th >එක්දින සේවය </th>
+      <td colspan="3" style="text-align: justify;">එක්දින සේවය යටතේ ජාතික හැඳුනුම්පත ලබා ගැනීමට අවශ්‍ය ඉල්ලුම්කරුවන්ට සම්පුර්ණ කරන ලද ඉල්ලුම්පත් සහිතව බත්තරමුල්ල ප්‍රධාන කාර්යාලය වෙත හෝ ගාල්ල පළාත් කාර්යාලය වෙත පැමිණීමෙන් එම සේවාව ලබා ගත හැකිය. </p> </td></tr>
+      <tr>
+        <th></th>
+      <td colspan="3"> <a href='services.php #v-pills-audit-tab'>එක්දින සේවය පිළිබඳ </a>වැඩිදුර තොරතුරු සඳහා  </td>
+    </tr>
+  </tbody>
+</table>
+
+
+</div>
+</div>
+       
+  
+</section>
+
+                            </div>
+
+                            <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-development' role='tabpanel' aria-labelledby='v-pills-development-tab'>
+                                      
+     <section class='ftco-section'>
+      <div class='container' style="padding: 0;">
+         <div class='row justify-content-left mb-5'>
+          <div class='col-lg-12 heading-section ftco-animate'>
+           <h5> <b> <u>ද්විත්ව පුරවැසියන් සඳහා ජාතික හැඳුනුම්පත් නිකුත් කිරීම</u> </b> </h5>
+         
+         <div class='col-lg-12'>
+          <div class='portfolio-info'>
+           <p style="background-color: #362419; padding-left:5px; color: white;"> 1948 අංක 19 දරණ පුරවැසිභාවය පිළිබඳ පනතේ 19(2) වගන්තිය යටතේ ද්විත්ව පුරවැසිභාවය</p>
+<p  align="justify"> 19(2) වගන්තිය යටතේ ද්විත්ව පුරවැසිභාවය ලබාගෙන ඇති පුද්ගලයන්ගේ පුරවැසිභාවය අහෝසි වී නැවත ශ්‍රී ලාංකික පුරවැසිභාවය ලබාගෙන ඇති බැවින්,  පැරණි ජාතික හැඳුනුම්පත් අංකය අවලංගු කළ යුතුය. එහිදි පැරණි ජාතික හැඳුනුම්පත් අංකය අවලංගු කර නව ජාතික හැඳුනුම්පත් අංකයක් ලබා දෙන අතර ජාතික හැඳුනුම්පත් අංකය වෙනස් වීම තහවුරු කිරීමේ ලිපියක් ද දෙපාර්තමේන්තුව මගින් නිකුත් කරයි. </p>      <p style="background-color: #362419; padding-left:5px; color: white;"> 1948 අංක 19 දරණ පුරවැසිභාවය පිළිබඳ පනතේ 19(3) වගන්තිය යටතේ ද්විත්ව පුරවැසිභාවය</p>
+<p style= "color:red;" align="justify"> 19(3) වගන්තිය යටතේ පුරවැසිභාවය ලබාගෙන ඇත්නම් පුරවැසිභාවය අහෝසි වීමක් සිදු නොවන බැවින්, එම පුද්ගලයන්ගේ පැරණි ජාතික හැඳුනුම්පත් අංකයක් ඇත්නම් එම අංකය අවලංගු නොකරන අතර එම අංකයම නැවත ලබාගත හැකිය. </p>
+
+ <p style="background-color: #362419; padding-left: 5px; color: white;"> 19(2) ද්විත්ව පුරවැසියන් ඉදිරිපත් කළ යුතු ලේඛන </p>
+<ol align="justify">
+<li> නිවැරදිව සම්පුර්ණ කරන ලද ඉල්ලුම්පත්‍රය <a href='assets\formats\application.pdf'>(පු.ලි.දෙ./වි/1,7,8 ආකෘති පත්‍රය) </a></li>
+<li> ද්විත්ව පුරවැසි සහතිකයේ මුල් පිටපත හෝ  සහතික කළ පිටපතක්  </li>
+<li>අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද උප්පැන්න සහතිකය හෝ උප්පැන්න ලේඛණයෙන් උපුටාගත් සටහන</li>
+<li>ස්වාමිපුරුෂයාගේ නම හෝ වාසගම ලබා ගැනීමට ඉල්ලුම්කරන්නේ නම් අතිරේක දිස්ත්‍රික් රෙජිස්ට්‍රාර් විසින් සහතික කරන ලද විවාහ සහතිකය</li>
+	<li>මාස 06ක කාලයක් ඇතුළත ලබාගත් ICAO ප්‍රමිතියෙන් යුතු ඡායාරුපය</li>
+<li> ජාතික හැඳුනුම්පත, ප්‍රාදේශීය ලේකම් කාර්යාලයේ පුද්ගලයන් ලියාපදිංචි කිරීමේ අංශය වෙත භාර දීම සඳහා  <a href='assets/downloads/0005.pdf'>ඉදිරිපත් කළ යුතු ලේඛනය </a></li>
+<li> ද්විත්ව පුරවැසි සහතිකය නිකුත් කල දිනයේ සිට (ජාතික හැඳුනුම්පත සඳහා ඉල්ලුම් කරන දිනය අතර කාල සීමාව මාස 06 කට වැඩි නම්, උචිත නියමිත කාලය තුළ හැඳුනුම්පතක් ලබාගෙන නොමැති බවටත්, ඒ සඳහා ඉල්ලුම්පත්‍රයක් ඉදිරිපත්කර නොමැති බවටත්  <a href='assets/downloads/application 02_3.pdf'>කරන ප්‍රකාශය</a></li>
+</ol>
+
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ද්විත්ව පුරවැසියන් 19(2) සඳහා ජාතික හැඳුනුම්පත ලබා ගැනීමේදී ගාස්තු අය කිරීම </p>
+ <table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+        <td style="text-align: justify;"> ද්විත්ව පුරවැසියන් 19(2) සඳහා ජාතික හැඳුනුම්පත ලබා ගැනීමේදී ගාස්තු අය කිරීම
+ </td>
+      <td>රු.200.00</td>
+      </tr>
+    <tr>
+      <th scope="row">2</th>
+        <td style="text-align: justify;">ද්විත්ව පුරවැසිභාවය ලබාගත් දිනයේ සිට ජාතික හැඳුනුම්පත සඳහා ඉල්ලුම් කරන දිනය අතර කාල සීමාව මාස 06 ඉක්මවා ඇත්නම්, </td>
+      <td>රු.2500.00</td>
+    </tr>
+	  
+	   <tr>
+      <th scope="row">3</th>
+        <td style="text-align: justify;">සාමාන්‍ය සේවය යටතේ ලියාපදිංචි තැපෑලෙන් ජාතික හැඳුනුම්පතක් යොමු කිරීම සදහා ගාස්තුව </td>
+      <td>රු.130.00</td>
+    </tr>
+  </tbody>
+</table> 
+  <p style='text-align: justify;'>ඉහත කී ගාස්තු, ඉල්ලුම්පත සහතික කරනු ලබන සහතික කිරීමේ නිලධාරීන් මගින් ගෙවිය හැකි වන අතර, දඩ මුදල් අදාල ප්‍රාදේශීය ලේකම් කාර්යාලයේ සරප් වෙත ගෙවිය යුතුවේ.
+</p>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> 1948 අංක 19 දරණ පුරවැසිභාවය පිළිබඳ පනතේ 19(3) වගන්තිය යටතේ ජාතික හැඳුනුම්පත ලබා ගැනීමට ඉල්ලුම් කරන ද්විත්ව පුරවැසියන් ඉදිරිපත් කළ යුතු ලේඛන </p>
+ඉහත 19(2) යටතේ සදහන් කල ලේඛන වලට අමතරව,
+ <ol align="justify">
+ <li>  ජාතික හැඳුනුම්පත සංශෝධනයක් නම් පැරණි ජාතික හැඳුනුම්පත, එසේ නොමැති නම් ජාතික හැඳුනුම්පත අස්ථානගත වූ බවට පොලිස් වාර්තාව </li>
+<li> වයස අවු.15ට වැඩි පුද්ගලයෙකු මුල්වරට ජාතික හැඳුනුම්පත සඳහා ඉල්ලුම් කරන්නේ නම්, උචිත නියමිත කාලය තුළ හැඳුනුම්පතක් ලබාගෙන නොමැති බවටත්, ඒ සඳහා ඉල්ලුම්පත්‍රයක් ඉදිරිපත් කර නොමැති බවටත් කරන 
+  <a href='assets/formats/ag_office23.pdf'>පු.ලි.දෙ/මෙ/02/3 ප්‍රකාශය </a></li>
+</ol>
+
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo4">
+ ද්විත්ව පුරවැසියන් සඳහා නම ලබා දීම
+ <i class="bi bi-hand-index"></i>
+</button> 
+ <div id="demo4" class="collapse">
+ <ol align="justify">
+ <li> ඉදිරිපත් කර ඇති ද්විත්ව පුරවැසි සහතිකයේ සඳහන් නම ලබා දෙනු ලබයි.</li>
+<li> ද්විත්ව පුරවැසි සහතිකයේ සඳහන් නමට වඩා වෙනස් නමක් ඉල්ලා සිටින්නේ එම ඉල්ලීමට අනුව ද්විත්ව පුරවැසි සහතිකයේ නම සංශෝධනය කර ඉදිරිපත් කළ යුතුය.</li>
+<li> ඉහත සඳහන් අවස්ථා දෙකහිදීම ද්විත්ව පුරවැසි සහතිකයේ සඳහන් නම, උප්පැන්න සහතිකයේ සඳහන් නමට වඩා වෙනස් වන්නේ නම් උප්පැන්න සහතිකය ඒ අනුව සංශෝධනය කර ඉදිරිපත් කළ යුතුය.</li>
+<li> ද්විත්ව පුරවැසි සහතිකයේ පියාගේ නම/වාසගම සඳහන්ව ඇති විට ඉල්ලුම්කරුගේ නම සමඟ පියාගේ නම/වාසගම ඉල්ලන්නේ නම් ලබාදිය හැකිය.</li>
+<li>ද්විත්ව පුරවැසි සහතිකයේ සඳහන් නම සමඟ විවාහ සහතිකය ඉදිරිපත් කරමින් ස්වාමියාගේ නම/ වාසගම ඉල්ලන්නේ නම් ලබාදිය හැකිය.</li>
+ </ol>
+ </div>
+ </div>
+<br>
+<div class="d-grid gap-3">
+  <button class="block" data-bs-toggle="collapse" data-bs-target="#demo5">
+ ද්විත්ව පුරවැසියන් සඳහා  ලිපිනය ලබා දීම
+ <i class="bi bi-hand-index"></i></button> 
+ <div id="demo5" class="collapse">
+ <p align="justify"> 1948 අංක 19 දරණ පුරවැසිභාවය පිළිබඳ පනතේ 19(2) හා 19(3) වගන්ති යටතේ පුරවැසිභාවය ලබා ගත් ශ්‍රී ලංකාවේ ද්විත්ව පුරවැසියන් වන පුද්ගලයන්හට ජාතික හැඳුනුම්පත ලබා ගැනීම සඳහා තම ස්ථිර පදිංචිය සනාථ කිරීමට නොහැකි අවස්ථාවලදී තම ළඟම ඥාතියෙකුගේ/ හිතවතකුගේ ලිපිනය භාවිතා කර ජාතික හැඳුනුම්පත සකස් කිරීමට හැකියාව ඇති අතර, එහිදී <a href="assets/downloads/1.4.pdf">පු.ලි.දෙ./මෙ/01/04 ආකෘතිය මගින් ලිපිනය සනාථ කර ජාතික හැඳුනුම්පත සඳහා  </td>ඉල්ලුම් කළ යුතුය. </a> 
+ </p>
+ </div>
+       </div> </div>
+          </div>
+       </div>  
+        </div>
+ 
+</section>                            </div>
+
+                            <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-audit' role='tabpanel' aria-labelledby='v-pills-audit-tab'>
+                              <section class='ftco-section'>
+      <div class='container' style="padding: 0;">
+        <div class='row justify-content-left'>
+          <div class='col-lg-12 heading-section ftco-animate'>
+           <h5> <b><u> එක්දින සේවාව යටතේ ජාතික හැඳුනුම්පත් නිකුත් කිරීම </u></b>  </h5>
+          <p align='justify'>ජාතික හැඳුනුම්පත කඩිනමින් ලබාගැනීමට අවශ්‍ය පුද්ගලයන්ට ජාතික හැඳුනුම්පත් නිකුත් කිරීම එක්දින සේවය යටතේ සිදුකෙරේ.<br><br>
+එක්දින සේවාව පුද්ගලයන් ලියාදිංචි කිරීමේ දෙපාර්තමේන්තු ප්‍රධාන කාර්යාලයේ හා ගාල්ල පළාත් කාර්යාලයේ ක්‍රියාත්මක වේ.
+පෙ.ව.7.30 සිට 12.30 දක්වා කාලය තුල ප්‍රධාන කාර්යාලය වෙත පැමිණෙන ඉල්ලුම්කරුවන් 9 වන මහලේ D පර්යන්තය වෙත පැමිණීමෙන් මෙම සේවාව ලබාගත හැකිවේ.</p>
+         <p style="background-color: #362419; padding-left: 5px; color: white;">ගාස්තු / දඩ මුදල් අය කිරීම</p>
+<table class="table table-hover">
+  <thead> </thead>
+  <tbody>
+    <tr>
+      <th scope="row">1</th>
+      <td style="text-align: justify;"> එක්දින සේවා ගාස්තුව </td>
+      <td>රු.2000/-</td>
+      </tr>
+    <tr>
+      <th scope="row">2</th>
+      <td style="text-align: justify;">මුල්වරට ජාතික හැඳුනුම්පතක් නිකුත් කිරීම සඳහා ගාස්තුව </td>
+      <td> රු.200/-</td>
+      </tr>
+    <tr>
+      <th scope="row">3</th>
+      <td>සංශෝධිත ජාතික හැඳුනුම්පතක් ලබාගැනීම </td>
+      <td>රු.500/-</td>
+    </tr>
+     <tr>
+    <th scope="row">4</th>
+    <td style="text-align: justify;"> නැතිවූ ජාතික හැඳුනුම්පතක් සඳහා නව ජාතික හැඳුනුම්පතක් ලබාගැනීම</td>
+    <td> රු.1000/-</td>
+  </tr>
+   <tr>
+    <th scope="row">5</th>
+    <td style="text-align: justify;"> වයස අවුරුදු 15 ට එළඹෙන දින සිට වසරක් ඇතුළත ජාතික හැඳුනුම්පත ලබා ගැනීමට ඉල්ලුම් නොකළ ඉල්ලුම්කරුවෙක් සඳහා දඩ මුදල</td>
+    <td> රු.2500/-</td>
+  </tr>
+   <tr>
+    <th scope="row">6</th>
+   <td style="text-align: justify;"> පුරවැසිභාවය පිළිබඳ පනතේ 19(2) වගන්තිය යටතේ ද්විත්ව පුරවැසි සහතිකය නිකුත්කළ දින සිට මාස 06ක් ඇතුළත ජාතික හැඳුනුම්පත ලබා නොගත් ඉල්ලුම්කරුවෙක් සඳහා දඩ මුදල </td>
+    <td> රු.2500/-</td>
+  </tr>
+  </tbody>
+</table> 
+<p align="left"> ඉහත කී ගාස්තු හා දඩ මුදල් එක් දින සේවයේ සරප් වෙත ගෙවිය යුතුය.</p>
+<p style="background-color: #362419; padding-left: 5px; color: white;"> ඉල්ලුම්පත්‍රය සමග ඉදිරිපත් කළ යුතු ලේඛණ</p> <p align="justify">
+<a href="#v-pills-home-tab"> මුල්වරට ජාතික හැඳුනුම්පත් ලබාගැනීම</a><br>
+<a href="#v-pills-profile-tab">නැතිවූ ජාතික හැඳුනුම්පතක් සඳහා </a>නව ජාතික හැඳුනුම්පතක් ලබා ගැනීම <br>
+<a href="#v-pills-operation-tab">සංශෝධිත </a>ජාතික හැඳුනුම්පත් ලබාගැනීම<br>
+
+<a href="#v-pills-development-tab">ද්විත්ව පුරවැසියන් සඳහා </a>ජාතික හැඳුනුම්පත් නිකුත් කිරීම<br>
+<br><p align="justify">
+ඉහත එක් එක් අවස්ථාවන්ට අදාලව අවශ්‍ය ලේඛණ සමග ග්‍රාම නිලධාරී හමුවීමෙන් ඉල්ලුම්පතක් යොමු කළ හැකිවේ.
+ඉල්ලුම්කරු එක්දින සේවාව වෙත පැමිණීමේදී ඉහතින් සඳහන් කළ ලේඛණවල “මුල් පිටපත්” රැගෙන ඒම අනිවාර්ය වේ.
+ </p>
+
+ 
+</section>
+<!-- Tabs nav -->
+<div class="d-grid gap-3">
+<button class="block" data-bs-toggle="collapse" data-bs-target="#demo1"> <strong>එක්දින  සේවය හරහා ජාතික හැදුනුම්පතක් නිකුත් කිරීමේ ක්‍රියාවලිය </strong><i class="bi bi-hand-index"></i></button>
+ <div id="demo1" class="collapse">
+        
+<a href='assets\formats\act sin1.pdf'> එක්දින  සේවය හරහා ජාතික හැදුනුම්පතක් නිකුත් කිරීමේ ක්‍රියාවලිය </a>
+
+ 
+  </p>
+</div>
+
+</div>
+</div>
+
+<br>                          </div>
+
+
+                      </div>
+                  </section>
+
+
+              </main><!-- End #main -->
+              <!-- =======  Section ======= -->
+
+
+              <!-- ======= Footer ======= -->
+  <footer id="footer">
+    <div class="footer-top">
+      <div class="container">
+        <div class="row">
+          <div class="col-lg-3 col-md-6">
+            <div class="footer-info">
+              <p>
+               පුද්ගලයින් ලියාපදිංචි කිරිමේ දෙපාර්තමේන්තුව,<br>සුහුරුපාය,<br>ශ්‍රි සුභූතිපුර පාර,<br>බත්තරමුල්ල. <br>
+               </p>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links">
+            <h4> වැදගත් සබැඳි  </h4>
+            <ul>
+               <li><i class='bx bx-chevron-right'></i> <a href='https://mode.gov.lk/'> ඩිජිටල් ආර්ථික අමාත්‍යාංශය </a></li>
+               <li><i class="bx bx-chevron-right"></i><a href="https://www.immigration.gov.lk/index_e.php">ආගමන හා  විගමන දෙපාර්තමේන්තුව</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://www.rgd.gov.lk/web/index.php/en/'> රෙජිස්ටාර් ජනරාල් දෙපාර්තමේන්තුව </a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://apps.moha.gov.lk:8090/moha/'>ස්වදේශ කටයුතු රාජ්‍ය අමාත්‍යාංශය </a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='https://www.gov.lk/index.php'>රාජ්‍ය තොරතුරු කේන්ද්‍රය </a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='http://www.rticommission.lk/'>ශ්‍රී ලංකා තොරතුරු දැනගැනීමේ අයිතිවාසිකම පිළිබඳ කොමිෂන් සභාව  </a></li>
+            </ul>
+   
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links">
+          <h4 >අපගේ සේවාවන් </h4>
+            <ul>
+              <li><i class='bx bx-chevron-right'></i> <a href='normal.php'> ජාතික හැඳුනුම්පත් නිකුත් කිරීම  </a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='nicverification.php'> ජාතික හැඳුනුම්පතෙහි තොරතුරු තහවුරු කිරීම  </a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='icao.php'>ICAO අනුමත ඡායාරූපාගාර විස්තර </a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='other_service.php'> වෙනත් සේවා </a></li>
+              </ul>
+			  <br>
+         <h4 > කාර්යසාධන වාර්තා හා ප්‍රකාශන  </h4>
+			  <ul>
+              <li><i class='bx bx-chevron-right'></i> <a href='assets/downloads/MRF.pdf'> අමාත්‍යාංශ ප්‍රතිඵල රාමුව  </a></li>
+			  </ul>
+          </div>
+
+   <div class="col-lg-3 col-md-6 footer-links"> 
+       <ul>
+      <li> <i class='bx bx-chevron-right'></i> දුරකථන : (011)5226100/ (011)5226126</li>
+      <li><i class='bx bx-chevron-right'></i> ෆැක්ස් : (011) 2862290 </li>
+      <li> <i class='bx bx-chevron-right'></i> විද්‍යුත් තැපෑල :  info@drp.lk </li>
+    </ul></p>
+
+            <div class="footer-info">
+              <div class="social-links mt-3">
+                <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+                  <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+               </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="copyright">
+        &copy; කතෘ හිමිකම  <strong><span>පු.ලි.දෙ  </span></strong>. සියළුම හිමිකම් ඇවරිණි.
+<br>
+අවසන් යාවත්කාලීනය 09 December 2026      
+       </div>
+</div>
+     
+    </div>
+  </footer><!-- End Footer -->
+  
+              <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+              <!-- Vendor JS Files -->
+              <script src="assets/vendor/aos/aos.js"></script>
+              <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+              <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
+              <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+              <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
+              <script src="assets/vendor/php-email-form/validate.js"></script>
+              <script src='https://code.jquery.com/jquery-3.6.0.min.js'></script>
+              <script src='https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js'></script>
+
+              <!-- Template Main JS File -->
+              <script src="assets/js/main.js"></script>
+
+          </body>
+
+          </html>
