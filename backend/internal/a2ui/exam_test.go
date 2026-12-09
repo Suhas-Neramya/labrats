@@ -73,11 +73,11 @@ func TestExamLookupOnlyRendersUnknownPublicContextAsInputs(t *testing.T) {
 			fields[item["value"].(map[string]any)["@path"].(string)] = true
 		}
 	}
-	if fields["/exam"] || fields["/year"] || !fields["/indexNumber"] {
+	if fields["/exam"] || fields["/year"] || !fields["/index"] {
 		t.Fatalf("unexpected fields for known context: %#v", fields)
 	}
 	model := known.CreateSurface.DataModel
-	if !reflect.DeepEqual(model["exam"], []any{"al"}) || !reflect.DeepEqual(model["year"], []any{"2025"}) || model["indexNumber"] != "" {
+	if !reflect.DeepEqual(model["exam"], []any{"al"}) || !reflect.DeepEqual(model["year"], []any{"2025"}) || model["index"] != "" {
 		t.Fatalf("unsafe or incorrect initial model: %#v", model)
 	}
 }

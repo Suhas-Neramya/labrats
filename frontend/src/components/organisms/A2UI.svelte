@@ -60,12 +60,12 @@
     event.preventDefault();
     if (!surface || !runtime || !button || submitting || busy) return;
     if (surface.profile === 'exam') {
-      if (runtime.get('/indexNumber') !== undefined) runtime.set('/indexNumber', String(runtime.get('/indexNumber')).trim());
+      if (runtime.get('/index') !== undefined) runtime.set('/index', String(runtime.get('/index')).trim());
       for (const component of surface.components.values()) {
         const failed = runtime.failures(component)[0];
         if (failed) { validation = t(failed); return; }
       }
-      const context = runtime.context(button) as { exam: string[]; year?: string[]; indexNumber?: string };
+      const context = runtime.context(button) as { exam: string[]; year?: string[]; index?: string };
       const exam = context.exam[0];
       if (!offered('/exam', exam) && surface.components.has('exam')) { validation = t('Choose a listed examination.'); return; }
       if (button.action?.event.name === 'prepareExamLookup') {
@@ -81,7 +81,7 @@
       if (!onsubmit) return;
       validation = '';
       submitting = true;
-      try { await onsubmit({ exam, year, indexNumber: context.indexNumber ?? '' }); }
+      try { await onsubmit({ exam, year, indexNumber: context.index ?? '' }); }
       finally { submitting = false; }
       return;
     }

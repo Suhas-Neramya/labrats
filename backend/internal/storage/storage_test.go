@@ -249,3 +249,30 @@ func TestCredentialHTTPReturnsMetadataOnly(t *testing.T) {
 		t.Fatalf("unsafe credential response %d %s", w.Code, w.Body.String())
 	}
 }
+
+// Saved chats keep the A2UI form the user was looking at. Every surface the
+// builder emits must pass the protected-value check, so a form definition never
+// carries a key the store treats as a private value.
+func TestChatSavesEveryBuiltA2UISurface(t *testing.T) {
+	s := openTestStore(t)
+	mux := http.NewServeMux()
+	s.Register(mux)
+	wrapped := s.SessionMiddleware(mux)
+	first := httptest.NewRecorder()
+	wrapped.ServeHTTP(first, httptest.NewRequest("GET", "/api/chats", nil))
+	cookie := first.Result().Cookies()[0]
+	for _, name := range []string{"exam_choose_exam", "exam_choose_year", "exam_ready", "doenets_services"} {
+		surface, err := os.ReadFile("../a2ui/testdata/" + name + ".json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := `{"id":"chat_` + name + `","messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"form"}],"a2ui":` + string(surface) + `,"updatedAt":1}`
+		r := httptest.NewRequest("PUT", "/api/chats/chat_"+name, strings.NewReader(body))
+		r.AddCookie(cookie)
+		w := httptest.NewRecorder()
+		wrapped.ServeHTTP(w, r)
+		if w.Code != http.StatusNoContent {
+			t.Errorf("%s was rejected as a saved surface: %d %s", name, w.Code, w.Body.String())
+		}
+	}
+}

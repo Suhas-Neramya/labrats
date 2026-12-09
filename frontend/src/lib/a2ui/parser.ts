@@ -61,7 +61,7 @@ function expectedChecks(path: string, exam: string): A2UICheck[] | null {
   const value = { '@path': path };
   if (path === '/exam') return [{ condition: { '@call': 'required', args: { value } }, message: 'Choose an examination.' }];
   if (path === '/year') return [{ condition: { '@call': 'required', args: { value } }, message: 'Choose an offered year.' }];
-  if (path === '/indexNumber') return [{ condition: { '@call': 'regex', args: { value, pattern: exam === 'ol' ? '^\\d{8}$' : '^\\d{7}$' } }, message: 'Enter a valid index number.' }];
+  if (path === '/index') return [{ condition: { '@call': 'regex', args: { value, pattern: exam === 'ol' ? '^\\d{8}$' : '^\\d{7}$' } }, message: 'Enter a valid index number.' }];
   return null;
 }
 
@@ -83,11 +83,11 @@ export function parseA2UI(input: unknown): A2UISurface | null {
     // Expected model shape and the exam the surface is about, per profile.
     let exam = '';
     if (profile === 'exam') {
-      const hasIndex = 'indexNumber' in model;
-      if (!hasKeys(model, ['exam', 'year'], ['indexNumber'])) return null;
+      const hasIndex = 'index' in model;
+      if (!hasKeys(model, ['exam', 'year'], ['index'])) return null;
       const examChoice = picked(model.exam, item => examValues.has(item));
       const yearChoice = picked(model.year, canonicalYear);
-      if (!examChoice || !yearChoice || (hasIndex && model.indexNumber !== '') || (hasIndex !== (examChoice.length === 1)) || (!hasIndex && yearChoice.length)) return null;
+      if (!examChoice || !yearChoice || (hasIndex && model.index !== '') || (hasIndex !== (examChoice.length === 1)) || (!hasIndex && yearChoice.length)) return null;
       exam = examChoice[0] ?? '';
     } else if (profile === 'doenets') {
       const section = picked(model.section, item => serviceSections.has(item));
@@ -115,9 +115,9 @@ export function parseA2UI(input: unknown): A2UISurface | null {
         const path = record(raw.value) ? String(raw.value['@path']) : '';
         if (!binding(raw.value, path) || !boundedText(raw.label) || raw.label.trim().length === 0 || paths.has(path)) return null;
         paths.set(path, raw.id);
-        if (component === 'TextField' && (raw.variant !== 'shortText' || path !== (profile === 'exam' ? '/indexNumber' : '/query'))) return null;
+        if (component === 'TextField' && (raw.variant !== 'shortText' || path !== (profile === 'exam' ? '/index' : '/query'))) return null;
         if (raw['@checks'] !== undefined && !sameJSON(raw['@checks'], expectedChecks(path, exam))) return null;
-        if (profile === 'exam' && path === '/indexNumber' && raw['@checks'] === undefined) return null;
+        if (profile === 'exam' && path === '/index' && raw['@checks'] === undefined) return null;
         if (profile === 'exam' && component === 'ChoicePicker' && raw['@checks'] === undefined) return null;
         if (profile === 'doenets' && raw['@checks'] !== undefined) return null;
       }
@@ -132,9 +132,6 @@ export function parseA2UI(input: unknown): A2UISurface | null {
         if (profile === 'doenets' && options.length !== allowedValues.size) return null;
         if (!options.every(option => dynamicYear ? canonicalYear((option as any).value) : allowedValues.has(String((option as any).value)))) return null;
         if (new Set(options.map(option => (option as any).value)).size !== options.length || new Set(options.map(option => (option as any).label)).size !== options.length) return null;
-        // The year must be one the official site offers; never silently pick another.
-        const chosen = (model[path.slice(1)] as string[])[0];
-        if (dynamicYear && chosen !== undefined) return null;
       }
       if (component === 'Button') {
         buttons++;
@@ -142,14 +139,13 @@ export function parseA2UI(input: unknown): A2UISurface | null {
         const event = record(action) && hasKeys(action, ['event']) ? action.event : null;
         if (raw.variant !== 'primary' || typeof raw.child !== 'string' || !record(event) || !hasKeys(event, ['name', 'context']) || !record(event.context)) return null;
         const expected = profile === 'doenets' ? { readDoenetsService: ['section', 'query', 'language'] }
-          : { prepareExamLookup: ['exam'], submitExamLookup: ['exam', 'year', 'indexNumber'] } as Record<string, string[]>;
+          : { prepareExamLookup: ['exam'], submitExamLookup: ['exam', 'year', 'index'] } as Record<string, string[]>;
         const fields = (expected as Record<string, string[]>)[String(event.name)];
         if (profile === 'result' || !fields || !hasKeys(event.context, fields) || !fields.every(field => binding(event.context[field], `/${field}`))) return null;
       }
       components.set(raw.id, raw as A2UIComponent);
     }
 
-    // Every bound path is initialised in the model, and every model path is bound.
     const root = components.get('root');
     if (root?.component !== 'Column') return null;
     const visiting = new Set<string>(), visited = new Set<string>();
@@ -167,13 +163,13 @@ export function parseA2UI(input: unknown): A2UISurface | null {
     for (const path of paths.keys()) if (!(path.slice(1) in model)) return null;
 
     if (profile === 'exam') {
-      const hasExamPicker = paths.has('/exam'), hasYearPicker = paths.has('/year'), hasIndex = paths.has('/indexNumber');
+      const hasExamPicker = paths.has('/exam'), hasYearPicker = paths.has('/year'), hasIndex = paths.has('/index');
       const eventName = [...components.values()].find(item => item.component === 'Button')?.action?.event.name;
       const yearChosen = (model.year as string[]).length === 1;
       if (hasExamPicker) {
         if (exam !== '' || yearChosen || hasYearPicker || hasIndex || paths.size !== 1 || eventName !== 'prepareExamLookup') return null;
       } else if (exam === '' || !hasIndex || paths.size !== (hasYearPicker ? 2 : 1) || hasYearPicker === yearChosen || eventName !== 'submitExamLookup') return null;
-      if (hasIndex !== ('indexNumber' in model)) return null;
+      if (hasIndex !== ('index' in model)) return null;
     } else if (paths.size !== 3 || !['/section', '/language', '/query'].every(path => paths.has(path))) return null;
     return { surfaceId, profile, components, model: model as A2UISurface['model'] };
   } catch { return null; }

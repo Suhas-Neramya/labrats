@@ -72,7 +72,7 @@ test('unknown components, properties, surfaces and catalogs are dropped', () => 
     ['exam_choose_year', data => { comp(data, 'index')['@checks'][0].condition.args.pattern = '^\\d{7}$'; }],
     ['exam_choose_year', data => { delete comp(data, 'index')['@checks']; }],
     ['exam_choose_year', data => { surface(data).dataModel.year = ['2025']; }],
-    ['exam_choose_year', data => { surface(data).dataModel.indexNumber = '87654321'; }],
+    ['exam_choose_year', data => { surface(data).dataModel.index = '87654321'; }],
     ['exam_choose_year', data => { comp(data, 'year').options[0].value = '2030-01'; }],
     ['exam_ready', data => { surface(data).dataModel.year = []; }],
     ['exam_ready', data => { comp(data, 'submit').action.event.name = 'prepareExamLookup'; }],
@@ -98,13 +98,13 @@ test('unknown components, properties, surfaces and catalogs are dropped', () => 
 test('the exam form validates the index number with the server-built @checks', () => {
   const runtime = createRuntime(fixture('exam_ready'))!;
   const index = runtime.surface.components.get('index')!;
-  assert.deepEqual(runtime.surface.model, { exam: ['ol'], year: ['2025(2026)'], indexNumber: '' });
+  assert.deepEqual(runtime.surface.model, { exam: ['ol'], year: ['2025(2026)'], index: '' });
   assert.deepEqual(runtime.failures(index), ['Enter a valid index number.']);
-  runtime.set('/indexNumber', '1234567');
+  runtime.set('/index', '1234567');
   assert.deepEqual(runtime.failures(index), ['Enter a valid index number.'], 'O/L needs 8 digits');
-  runtime.set('/indexNumber', '12345678');
+  runtime.set('/index', '12345678');
   assert.deepEqual(runtime.failures(index), []);
-  assert.deepEqual(runtime.context(runtime.surface.components.get('submit')!), { exam: ['ol'], year: ['2025(2026)'], indexNumber: '12345678' });
+  assert.deepEqual(runtime.context(runtime.surface.components.get('submit')!), { exam: ['ol'], year: ['2025(2026)'], index: '12345678' });
 });
 
 test('year labels and values are copied exactly and never auto-selected', () => {

@@ -89,11 +89,11 @@ func ExamLookup(exam, year, notice string, options []examoptions.Exam, years []e
 		if exam == "ol" {
 			pattern = `^\d{8}$`
 		}
-		s.Model["indexNumber"] = ""
+		s.Model["index"] = ""
 		children = append(children, "index", "submit")
 		s.Add(
-			TextField("index", "Index number", "/indexNumber", Regex("/indexNumber", pattern, "Enter a valid index number.")),
-			Button("submit", "submit_label", "submitExamLookup", map[string]any{"exam": Path("/exam"), "year": Path("/year"), "indexNumber": Path("/indexNumber")}),
+			TextField("index", "Index number", "/index", Regex("/index", pattern, "Enter a valid index number.")),
+			Button("submit", "submit_label", "submitExamLookup", map[string]any{"exam": Path("/exam"), "year": Path("/year"), "index": Path("/index")}),
 			Text("submit_label", "Continue", "body"),
 		)
 	}

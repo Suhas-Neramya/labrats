@@ -40,7 +40,7 @@ test('history keeps the protected index field definition without storing entered
   const storage = { getItem: () => raw, setItem: (_key: string, value: string) => { raw = value; } };
   const stagedForm = fixture('exam_ready');
   saveHistory(storage, { activeId: 'a', chats: [{ id: 'a', updatedAt: 1, messages: [], lookup: null, a2ui: stagedForm }] });
-  assert.ok(raw!.includes('/indexNumber'));
+  assert.ok(raw!.includes('"/index"'));
   assert.equal(raw!.includes('87654321'), false);
 });
 

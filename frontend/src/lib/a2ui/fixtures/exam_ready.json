@@ -47,7 +47,7 @@
                 "args": {
                   "pattern": "^\\d{8}$",
                   "value": {
-                    "@path": "/indexNumber"
+                    "@path": "/index"
                   }
                 }
               },
@@ -58,7 +58,7 @@
           "id": "index",
           "label": "Index number",
           "value": {
-            "@path": "/indexNumber"
+            "@path": "/index"
           },
           "variant": "shortText"
         },
@@ -69,8 +69,8 @@
                 "exam": {
                   "@path": "/exam"
                 },
-                "indexNumber": {
-                  "@path": "/indexNumber"
+                "index": {
+                  "@path": "/index"
                 },
                 "year": {
                   "@path": "/year"
@@ -95,7 +95,7 @@
         "exam": [
           "ol"
         ],
-        "indexNumber": "",
+        "index": "",
         "year": [
           "2025(2026)"
         ]
