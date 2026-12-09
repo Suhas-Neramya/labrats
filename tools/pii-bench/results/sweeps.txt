@@ -1,0 +1,14 @@
+sweep PII-Binary-Filter__fp32: thr for >=99% recall on test = 0.8827, precision there 50.9
+sweep PII-Binary-Filter__int8: thr for >=99% recall on test = 0.8783, precision there 50.9
+sweep PII-Binary-Filter-Hard-gretel-pii-ready__fp32: thr for >=99% recall on test = 0.4901, precision there 50.2
+sweep PII-Binary-Filter-Hard-gretel-pii-ready__int8: thr for >=99% recall on test = 0.9702, precision there 50.2
+sweep PII-Binary-Filter-Extreme-Recall-Fix__fp32: thr for >=99% recall on test = 0.0044, precision there 49.8
+sweep PII-Binary-Filter-Extreme-Recall-Fix__int8: thr for >=99% recall on test = 0.0098, precision there 49.8
+sweep multilingual-e5-small-pii-detector__fp32: thr for >=99% recall on test = 0.0017, precision there 70.3
+sweep multilingual-e5-small-pii-detector__int8: thr for >=99% recall on test = 0.0016, precision there 64.5
+sweep own_e5s__fp32: thr for >=99% recall on test = 0.2256, precision there 94.9
+sweep own_e5s__int8: thr for >=99% recall on test = 0.0092, precision there 92.5
+sweep own_xlmr__fp32: thr for >=99% recall on test = 0.9999, precision there 92.5
+sweep own_xlmr__onnx32: thr for >=99% recall on test = 0.9999, precision there 92.5
+sweep own_xlmr__int8: thr for >=99% recall on test = 0.9998, precision there 95.5
+sweep own_labse_lr__fp32: thr for >=99% recall on test = 0.4064, precision there 86.1

@@ -1,0 +1,664 @@
+[
+ {
+  "name": "Go layer 1 rules (regex only)",
+  "spans": [
+   "go-layer1__rules"
+  ]
+ },
+ {
+  "name": "Ramosh99 mixcode XLM-R [fp32]",
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ]
+ },
+ {
+  "name": "Ramosh99 mixcode XLM-R [onnx32]",
+  "spans": [
+   "ramosh_xlmr__onnx32"
+  ]
+ },
+ {
+  "name": "Ramosh99 mixcode XLM-R [int8]",
+  "spans": [
+   "ramosh_xlmr__int8"
+  ]
+ },
+ {
+  "name": "Ramosh99 mixcode XLM-R [int8pc]",
+  "spans": [
+   "ramosh_xlmr__int8pc"
+  ]
+ },
+ {
+  "name": "exentai Tamil NER [fp32]",
+  "spans": [
+   "exentai_tamil__fp32"
+  ]
+ },
+ {
+  "name": "exentai Tamil NER [int8]",
+  "spans": [
+   "exentai_tamil__int8"
+  ]
+ },
+ {
+  "name": "IndicNER (mirror) [fp32]",
+  "spans": [
+   "indicner__fp32"
+  ]
+ },
+ {
+  "name": "IndicNER (mirror) [int8]",
+  "spans": [
+   "indicner__int8"
+  ]
+ },
+ {
+  "name": "MiniLM-L6 PII [fp32]",
+  "spans": [
+   "minilm_pii__fp32"
+  ]
+ },
+ {
+  "name": "MiniLM-L6 PII [int8]",
+  "spans": [
+   "minilm_pii__int8"
+  ]
+ },
+ {
+  "name": "piiranha (reference, NC licence) [fp32]",
+  "spans": [
+   "piiranha_ref__fp32"
+  ]
+ },
+ {
+  "name": "GLiNER multi-pii-v1 [fp32]",
+  "spans": [
+   "gliner_multi_pii__fp32"
+  ]
+ },
+ {
+  "name": "GLiNER knowledgator pii-base [fp32]",
+  "spans": [
+   "gliner_knowledgator__fp32"
+  ]
+ },
+ {
+  "name": "GLiNER knowledgator pii-base [int8]",
+  "spans": [
+   "gliner_knowledgator__int8"
+  ]
+ },
+ {
+  "name": "GLiNER nullpii (ONNX) [int8]",
+  "spans": [
+   "gliner_nullpii__int8"
+  ]
+ },
+ {
+  "name": "GLiNER2 fastino PII-multi [fp32]",
+  "spans": [
+   "gliner2_fastino__fp32"
+  ]
+ },
+ {
+  "name": "L1 + Ramosh99 mixcode XLM-R [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "ramosh_xlmr__fp32"
+  ]
+ },
+ {
+  "name": "L1 + Ramosh99 mixcode XLM-R [int8]",
+  "spans": [
+   "go-layer1__rules",
+   "ramosh_xlmr__int8"
+  ]
+ },
+ {
+  "name": "L1 + exentai Tamil NER [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "exentai_tamil__fp32"
+  ]
+ },
+ {
+  "name": "L1 + exentai Tamil NER [int8]",
+  "spans": [
+   "go-layer1__rules",
+   "exentai_tamil__int8"
+  ]
+ },
+ {
+  "name": "L1 + IndicNER (mirror) [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "indicner__fp32"
+  ]
+ },
+ {
+  "name": "L1 + IndicNER (mirror) [int8]",
+  "spans": [
+   "go-layer1__rules",
+   "indicner__int8"
+  ]
+ },
+ {
+  "name": "L1 + piiranha (reference, NC licence) [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "piiranha_ref__fp32"
+  ]
+ },
+ {
+  "name": "L1 + GLiNER multi-pii-v1 [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "gliner_multi_pii__fp32"
+  ]
+ },
+ {
+  "name": "L1 + GLiNER knowledgator pii-base [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "gliner_knowledgator__fp32"
+  ]
+ },
+ {
+  "name": "L1 + GLiNER knowledgator pii-base [int8]",
+  "spans": [
+   "go-layer1__rules",
+   "gliner_knowledgator__int8"
+  ]
+ },
+ {
+  "name": "L1 + GLiNER nullpii (ONNX) [int8]",
+  "spans": [
+   "go-layer1__rules",
+   "gliner_nullpii__int8"
+  ]
+ },
+ {
+  "name": "L1 + GLiNER2 fastino PII-multi [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "gliner2_fastino__fp32"
+  ]
+ },
+ {
+  "name": "Ensemble: Ramosh XLM-R + exentai on Tamil script [int8]",
+  "spans": [
+   "ramosh_xlmr__int8"
+  ],
+  "route_tamil": [
+   "exentai_tamil__int8"
+  ]
+ },
+ {
+  "name": "Ensemble: Ramosh XLM-R + IndicNER on Tamil script [int8]",
+  "spans": [
+   "ramosh_xlmr__int8"
+  ],
+  "route_tamil": [
+   "indicner__int8"
+  ]
+ },
+ {
+  "name": "L1 + ensemble (Ramosh + exentai on Tamil) [int8]",
+  "spans": [
+   "go-layer1__rules",
+   "ramosh_xlmr__int8"
+  ],
+  "route_tamil": [
+   "exentai_tamil__int8"
+  ]
+ },
+ {
+  "name": "Ensemble: Ramosh XLM-R + exentai on Tamil script [fp32]",
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ],
+  "route_tamil": [
+   "exentai_tamil__fp32"
+  ]
+ },
+ {
+  "name": "Ensemble: Ramosh XLM-R + IndicNER on Tamil script [fp32]",
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ],
+  "route_tamil": [
+   "indicner__fp32"
+  ]
+ },
+ {
+  "name": "L1 + ensemble (Ramosh + exentai on Tamil) [fp32]",
+  "spans": [
+   "go-layer1__rules",
+   "ramosh_xlmr__fp32"
+  ],
+  "route_tamil": [
+   "exentai_tamil__fp32"
+  ]
+ },
+ {
+  "name": "BINARY PuxAI PII-Binary-Filter [fp32] @0.5",
+  "binary_file": [
+   "PII-Binary-Filter__fp32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI PII-Binary-Filter [fp32] @0.05",
+  "binary_file": [
+   "PII-Binary-Filter__fp32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI PII-Binary-Filter [int8] @0.5",
+  "binary_file": [
+   "PII-Binary-Filter__int8",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI PII-Binary-Filter [int8] @0.05",
+  "binary_file": [
+   "PII-Binary-Filter__int8",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Hard [fp32] @0.5",
+  "binary_file": [
+   "PII-Binary-Filter-Hard-gretel-pii-ready__fp32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Hard [fp32] @0.05",
+  "binary_file": [
+   "PII-Binary-Filter-Hard-gretel-pii-ready__fp32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Hard [int8] @0.5",
+  "binary_file": [
+   "PII-Binary-Filter-Hard-gretel-pii-ready__int8",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Hard [int8] @0.05",
+  "binary_file": [
+   "PII-Binary-Filter-Hard-gretel-pii-ready__int8",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Extreme-Recall-Fix [fp32] @0.5",
+  "binary_file": [
+   "PII-Binary-Filter-Extreme-Recall-Fix__fp32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Extreme-Recall-Fix [fp32] @0.05",
+  "binary_file": [
+   "PII-Binary-Filter-Extreme-Recall-Fix__fp32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Extreme-Recall-Fix [int8] @0.5",
+  "binary_file": [
+   "PII-Binary-Filter-Extreme-Recall-Fix__int8",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY PuxAI Binary-Filter-Extreme-Recall-Fix [int8] @0.05",
+  "binary_file": [
+   "PII-Binary-Filter-Extreme-Recall-Fix__int8",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY agentlans multilingual-e5-small [fp32] @0.5",
+  "binary_file": [
+   "multilingual-e5-small-pii-detector__fp32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY agentlans multilingual-e5-small [fp32] @0.05",
+  "binary_file": [
+   "multilingual-e5-small-pii-detector__fp32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY agentlans multilingual-e5-small [int8] @0.5",
+  "binary_file": [
+   "multilingual-e5-small-pii-detector__int8",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY agentlans multilingual-e5-small [int8] @0.05",
+  "binary_file": [
+   "multilingual-e5-small-pii-detector__int8",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN e5-small fine-tune [fp32] @0.5",
+  "binary_file": [
+   "own_e5s__fp32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN e5-small fine-tune [fp32] @0.05",
+  "binary_file": [
+   "own_e5s__fp32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN e5-small fine-tune [int8] @0.5",
+  "binary_file": [
+   "own_e5s__int8",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN e5-small fine-tune [int8] @0.05",
+  "binary_file": [
+   "own_e5s__int8",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN XLM-R base fine-tune [fp32] @0.5",
+  "binary_file": [
+   "own_xlmr__fp32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN XLM-R base fine-tune [fp32] @0.05",
+  "binary_file": [
+   "own_xlmr__fp32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN XLM-R base fine-tune [onnx32] @0.5",
+  "binary_file": [
+   "own_xlmr__onnx32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN XLM-R base fine-tune [onnx32] @0.05",
+  "binary_file": [
+   "own_xlmr__onnx32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN XLM-R base fine-tune [int8] @0.5",
+  "binary_file": [
+   "own_xlmr__int8",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN XLM-R base fine-tune [int8] @0.05",
+  "binary_file": [
+   "own_xlmr__int8",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN LaBSE + logistic [fp32] @0.5",
+  "binary_file": [
+   "own_labse_lr__fp32",
+   0.5
+  ],
+  "spans": []
+ },
+ {
+  "name": "BINARY OWN LaBSE + logistic [fp32] @0.05",
+  "binary_file": [
+   "own_labse_lr__fp32",
+   0.05
+  ],
+  "spans": []
+ },
+ {
+  "name": "PIPE gate own_xlmr [int8] @0.05 -> ramosh_xlmr [int8]",
+  "gate": [
+   "own_xlmr__int8",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__int8"
+  ]
+ },
+ {
+  "name": "PIPE gate own_xlmr [int8] @0.05 -> ensemble [int8]",
+  "gate": [
+   "own_xlmr__int8",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__int8"
+  ],
+  "route_tamil": [
+   "exentai_tamil__int8"
+  ]
+ },
+ {
+  "name": "PIPE gate own_xlmr [int8] @0.05 -> ensemble + ungated L1 [int8]",
+  "gate": [
+   "own_xlmr__int8",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__int8"
+  ],
+  "route_tamil": [
+   "exentai_tamil__int8"
+  ],
+  "spans_ungated": [
+   "go-layer1__rules"
+  ]
+ },
+ {
+  "name": "PIPE gate own_xlmr [int8] @0.05 -> GLiNER multi-pii",
+  "gate": [
+   "own_xlmr__int8",
+   0.05
+  ],
+  "spans": [
+   "gliner_multi_pii__fp32"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [int8] @0.05 -> ramosh_xlmr [int8]",
+  "gate": [
+   "own_e5s__int8",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__int8"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [int8] @0.05 -> ensemble [int8]",
+  "gate": [
+   "own_e5s__int8",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__int8"
+  ],
+  "route_tamil": [
+   "exentai_tamil__int8"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [int8] @0.05 -> ensemble + ungated L1 [int8]",
+  "gate": [
+   "own_e5s__int8",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__int8"
+  ],
+  "route_tamil": [
+   "exentai_tamil__int8"
+  ],
+  "spans_ungated": [
+   "go-layer1__rules"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [int8] @0.05 -> GLiNER multi-pii",
+  "gate": [
+   "own_e5s__int8",
+   0.05
+  ],
+  "spans": [
+   "gliner_multi_pii__fp32"
+  ]
+ },
+ {
+  "name": "PIPE gate own_xlmr [fp32] @0.05 -> ramosh_xlmr [fp32]",
+  "gate": [
+   "own_xlmr__fp32",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ]
+ },
+ {
+  "name": "PIPE gate own_xlmr [fp32] @0.05 -> ensemble [fp32]",
+  "gate": [
+   "own_xlmr__fp32",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ],
+  "route_tamil": [
+   "exentai_tamil__fp32"
+  ]
+ },
+ {
+  "name": "PIPE gate own_xlmr [fp32] @0.05 -> ensemble + ungated L1 [fp32]",
+  "gate": [
+   "own_xlmr__fp32",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ],
+  "route_tamil": [
+   "exentai_tamil__fp32"
+  ],
+  "spans_ungated": [
+   "go-layer1__rules"
+  ]
+ },
+ {
+  "name": "PIPE gate own_xlmr [fp32] @0.05 -> GLiNER multi-pii",
+  "gate": [
+   "own_xlmr__fp32",
+   0.05
+  ],
+  "spans": [
+   "gliner_multi_pii__fp32"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [fp32] @0.05 -> ramosh_xlmr [fp32]",
+  "gate": [
+   "own_e5s__fp32",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [fp32] @0.05 -> ensemble [fp32]",
+  "gate": [
+   "own_e5s__fp32",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ],
+  "route_tamil": [
+   "exentai_tamil__fp32"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [fp32] @0.05 -> ensemble + ungated L1 [fp32]",
+  "gate": [
+   "own_e5s__fp32",
+   0.05
+  ],
+  "spans": [
+   "ramosh_xlmr__fp32"
+  ],
+  "route_tamil": [
+   "exentai_tamil__fp32"
+  ],
+  "spans_ungated": [
+   "go-layer1__rules"
+  ]
+ },
+ {
+  "name": "PIPE gate own_e5s [fp32] @0.05 -> GLiNER multi-pii",
+  "gate": [
+   "own_e5s__fp32",
+   0.05
+  ],
+  "spans": [
+   "gliner_multi_pii__fp32"
+  ]
+ }
+]

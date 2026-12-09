@@ -1,0 +1,301 @@
+{"meta": {"model": "iiiorg/piiranha-v1-detect-personal-information", "kind": "tokcls", "mode": "fp32", "p50_ms": 68.80481300140673, "p95_ms": 107.41487500126823, "rss_mb": 1050.90234375, "rss_delta_mb": 846.35546875, "rss_after_load_mb": 961.7109375, "load_s": 2.6085808277130127, "n": 300}}
+{"id": "test-00000", "spans": [{"start": 8, "end": 15, "label": "GIVENNAME", "score": 0.9993728995323181}, {"start": 16, "end": 27, "label": "SURNAME", "score": 0.9984692335128784}], "score": null, "ms": 72.44270900264382}
+{"id": "test-00001", "spans": [{"start": 10, "end": 20, "label": "IDCARDNUM", "score": 0.9993488192558289}], "score": null, "ms": 64.2359999983455}
+{"id": "test-00002", "spans": [{"start": 35, "end": 38, "label": "BUILDINGNUM", "score": 0.9992018342018127}, {"start": 40, "end": 51, "label": "STREET", "score": 0.9240737557411194}, {"start": 53, "end": 59, "label": "CITY", "score": 0.998650312423706}], "score": null, "ms": 68.48229200113565}
+{"id": "test-00003", "spans": [{"start": 55, "end": 67, "label": "IDCARDNUM", "score": 0.5834798812866211}], "score": null, "ms": 65.20204199841828}
+{"id": "test-00004", "spans": [{"start": 8, "end": 19, "label": "DATEOFBIRTH", "score": 0.991896390914917}, {"start": 27, "end": 35, "label": "GIVENNAME", "score": 0.9796639680862427}], "score": null, "ms": 66.28408300093724}
+{"id": "test-00005", "spans": [{"start": 34, "end": 45, "label": "ACCOUNTNUM", "score": 0.9958133697509766}, {"start": 61, "end": 67, "label": "GIVENNAME", "score": 0.9990397691726685}, {"start": 68, "end": 79, "label": "SURNAME", "score": 0.9992650747299194}], "score": null, "ms": 65.28391600295436}
+{"id": "test-00006", "spans": [{"start": 10, "end": 20, "label": "TAXNUM", "score": 0.8031982779502869}], "score": null, "ms": 62.29683400306385}
+{"id": "test-00007", "spans": [{"start": 51, "end": 57, "label": "GIVENNAME", "score": 0.9993470907211304}, {"start": 58, "end": 68, "label": "SURNAME", "score": 0.9992969632148743}, {"start": 77, "end": 90, "label": "TELEPHONENUM", "score": 0.7761747241020203}], "score": null, "ms": 73.85466699997778}
+{"id": "test-00008", "spans": [{"start": 8, "end": 14, "label": "GIVENNAME", "score": 0.9965870380401611}, {"start": 15, "end": 22, "label": "SURNAME", "score": 0.9909929037094116}, {"start": 32, "end": 35, "label": "BUILDINGNUM", "score": 0.9994051456451416}, {"start": 37, "end": 48, "label": "STREET", "score": 0.9651217460632324}, {"start": 50, "end": 57, "label": "CITY", "score": 0.9991976022720337}, {"start": 66, "end": 76, "label": "IDCARDNUM", "score": 0.9991418123245239}], "score": null, "ms": 71.76541599983466}
+{"id": "test-00009", "spans": [{"start": 72, "end": 85, "label": "DATEOFBIRTH", "score": 0.995858371257782}], "score": null, "ms": 67.91199999861419}
+{"id": "test-00010", "spans": [{"start": 8, "end": 15, "label": "GIVENNAME", "score": 0.9993729591369629}, {"start": 16, "end": 27, "label": "SURNAME", "score": 0.9985108375549316}], "score": null, "ms": 73.60700000208453}
+{"id": "test-00011", "spans": [{"start": 10, "end": 20, "label": "IDCARDNUM", "score": 0.9994484186172485}], "score": null, "ms": 65.18741699983366}
+{"id": "test-00012", "spans": [{"start": 35, "end": 38, "label": "BUILDINGNUM", "score": 0.9992129802703857}, {"start": 45, "end": 51, "label": "STREET", "score": 0.5027910470962524}, {"start": 53, "end": 62, "label": "CITY", "score": 0.8826712965965271}, {"start": 83, "end": 95, "label": "TELEPHONENUM", "score": 0.9997677206993103}], "score": null, "ms": 69.44525000290014}
+{"id": "test-00013", "spans": [{"start": 55, "end": 67, "label": "IDCARDNUM", "score": 0.8591413497924805}], "score": null, "ms": 64.565542001219}
+{"id": "test-00014", "spans": [{"start": 8, "end": 23, "label": "DATEOFBIRTH", "score": 0.9871748685836792}, {"start": 31, "end": 36, "label": "GIVENNAME", "score": 0.9989722967147827}, {"start": 37, "end": 48, "label": "SURNAME", "score": 0.9988691210746765}], "score": null, "ms": 72.1523749998596}
+{"id": "test-00015", "spans": [{"start": 34, "end": 44, "label": "ACCOUNTNUM", "score": 0.9961093068122864}, {"start": 60, "end": 68, "label": "GIVENNAME", "score": 0.99162757396698}, {"start": 69, "end": 76, "label": "SURNAME", "score": 0.9965846538543701}], "score": null, "ms": 69.58758299879264}
+{"id": "test-00016", "spans": [{"start": 10, "end": 19, "label": "TAXNUM", "score": 0.3471146523952484}], "score": null, "ms": 67.60687499991036}
+{"id": "test-00017", "spans": [{"start": 51, "end": 57, "label": "GIVENNAME", "score": 0.9993256330490112}, {"start": 58, "end": 67, "label": "SURNAME", "score": 0.9992831349372864}, {"start": 76, "end": 88, "label": "TELEPHONENUM", "score": 0.9998059868812561}], "score": null, "ms": 79.14879099917016}
+{"id": "test-00018", "spans": [{"start": 8, "end": 13, "label": "GIVENNAME", "score": 0.9450163841247559}, {"start": 14, "end": 25, "label": "SURNAME", "score": 0.9990445375442505}, {"start": 35, "end": 39, "label": "BUILDINGNUM", "score": 0.9989259839057922}, {"start": 40, "end": 49, "label": "STREET", "score": 0.998418927192688}, {"start": 51, "end": 57, "label": "CITY", "score": 0.9994492530822754}, {"start": 66, "end": 76, "label": "IDCARDNUM", "score": 0.9994455575942993}, {"start": 87, "end": 100, "label": "TELEPHONENUM", "score": 0.7049741744995117}], "score": null, "ms": 74.72391700139269}
+{"id": "test-00019", "spans": [{"start": 72, "end": 84, "label": "DATEOFBIRTH", "score": 0.9935337901115417}], "score": null, "ms": 69.01762500274344}
+{"id": "test-00020", "spans": [{"start": 8, "end": 15, "label": "GIVENNAME", "score": 0.9993904829025269}, {"start": 16, "end": 27, "label": "SURNAME", "score": 0.998147189617157}], "score": null, "ms": 68.95458299914026}
+{"id": "test-00021", "spans": [{"start": 10, "end": 20, "label": "IDCARDNUM", "score": 0.999299168586731}], "score": null, "ms": 65.20683300186647}
+{"id": "test-00022", "spans": [{"start": 35, "end": 38, "label": "BUILDINGNUM", "score": 0.9993895292282104}, {"start": 40, "end": 49, "label": "STREET", "score": 0.9986279010772705}, {"start": 51, "end": 60, "label": "CITY", "score": 0.9176533222198486}], "score": null, "ms": 68.75458400099888}
+{"id": "test-00023", "spans": [{"start": 55, "end": 67, "label": "IDCARDNUM", "score": 0.43011924624443054}], "score": null, "ms": 66.62508400040679}
+{"id": "test-00024", "spans": [{"start": 8, "end": 18, "label": "DATEOFBIRTH", "score": 0.9898862838745117}, {"start": 26, "end": 34, "label": "GIVENNAME", "score": 0.9987387657165527}], "score": null, "ms": 67.25383400043938}
+{"id": "test-00025", "spans": [{"start": 34, "end": 46, "label": "ACCOUNTNUM", "score": 0.9962058067321777}, {"start": 62, "end": 70, "label": "GIVENNAME", "score": 0.9988375902175903}, {"start": 71, "end": 80, "label": "SURNAME", "score": 0.9983236789703369}], "score": null, "ms": 65.86316700122552}
+{"id": "test-00026", "spans": [{"start": 10, "end": 19, "label": "TAXNUM", "score": 0.5917689800262451}], "score": null, "ms": 64.41616699885344}
+{"id": "test-00027", "spans": [{"start": 53, "end": 60, "label": "GIVENNAME", "score": 0.9994332790374756}, {"start": 61, "end": 68, "label": "SURNAME", "score": 0.9992733597755432}, {"start": 77, "end": 90, "label": "TELEPHONENUM", "score": 0.9997857213020325}], "score": null, "ms": 73.17891699858592}
+{"id": "test-00028", "spans": [{"start": 8, "end": 14, "label": "GIVENNAME", "score": 0.9819636344909668}, {"start": 24, "end": 27, "label": "BUILDINGNUM", "score": 0.9991270899772644}, {"start": 29, "end": 40, "label": "STREET", "score": 0.9713542461395264}, {"start": 42, "end": 48, "label": "CITY", "score": 0.9992225766181946}, {"start": 57, "end": 67, "label": "IDCARDNUM", "score": 0.9973751902580261}], "score": null, "ms": 77.98058299886179}
+{"id": "test-00029", "spans": [{"start": 72, "end": 85, "label": "DATEOFBIRTH", "score": 0.992729663848877}], "score": null, "ms": 67.74312500056112}
+{"id": "test-00030", "spans": [], "score": null, "ms": 62.618291998660425}
+{"id": "test-00031", "spans": [], "score": null, "ms": 64.82933300139848}
+{"id": "test-00032", "spans": [], "score": null, "ms": 63.87279100090382}
+{"id": "test-00033", "spans": [], "score": null, "ms": 64.91895799990743}
+{"id": "test-00034", "spans": [], "score": null, "ms": 62.838583002303494}
+{"id": "test-00035", "spans": [], "score": null, "ms": 62.53945899879909}
+{"id": "test-00036", "spans": [], "score": null, "ms": 65.25020800108905}
+{"id": "test-00037", "spans": [{"start": 33, "end": 40, "label": "CITY", "score": 0.9993538856506348}], "score": null, "ms": 62.871291000192286}
+{"id": "test-00038", "spans": [], "score": null, "ms": 61.32774999787216}
+{"id": "test-00039", "spans": [], "score": null, "ms": 64.25008400037768}
+{"id": "test-00040", "spans": [], "score": null, "ms": 65.33708300048602}
+{"id": "test-00041", "spans": [], "score": null, "ms": 65.57125000108499}
+{"id": "test-00042", "spans": [], "score": null, "ms": 70.82270800310653}
+{"id": "test-00043", "spans": [{"start": 33, "end": 40, "label": "CITY", "score": 0.9992384910583496}], "score": null, "ms": 76.75750000271364}
+{"id": "test-00044", "spans": [], "score": null, "ms": 69.03487499948824}
+{"id": "test-00045", "spans": [{"start": 33, "end": 38, "label": "CITY", "score": 0.9974368810653687}], "score": null, "ms": 64.03854199743364}
+{"id": "test-00046", "spans": [], "score": null, "ms": 67.59583299935912}
+{"id": "test-00047", "spans": [{"start": 33, "end": 40, "label": "CITY", "score": 0.9995178580284119}], "score": null, "ms": 63.7151669980085}
+{"id": "test-00048", "spans": [], "score": null, "ms": 67.5344170012977}
+{"id": "test-00049", "spans": [], "score": null, "ms": 62.332792000233894}
+{"id": "test-00050", "spans": [], "score": null, "ms": 64.81312500181957}
+{"id": "test-00051", "spans": [{"start": 33, "end": 39, "label": "CITY", "score": 0.9992833733558655}], "score": null, "ms": 72.07629199911025}
+{"id": "test-00052", "spans": [], "score": null, "ms": 101.91491700243205}
+{"id": "test-00053", "spans": [], "score": null, "ms": 67.44379099836806}
+{"id": "test-00054", "spans": [], "score": null, "ms": 65.60070799969253}
+{"id": "test-00055", "spans": [], "score": null, "ms": 67.73995899857255}
+{"id": "test-00056", "spans": [], "score": null, "ms": 67.97637500130804}
+{"id": "test-00057", "spans": [], "score": null, "ms": 68.40374999956111}
+{"id": "test-00058", "spans": [], "score": null, "ms": 67.62299999900279}
+{"id": "test-00059", "spans": [], "score": null, "ms": 83.51137499994365}
+{"id": "test-00060", "spans": [{"start": 3, "end": 8, "label": "USERNAME", "score": 0.6363546252250671}, {"start": 9, "end": 12, "label": "USERNAME", "score": 0.8517489433288574}], "score": null, "ms": 89.22770900244359}
+{"id": "test-00061", "spans": [{"start": 27, "end": 40, "label": "IDCARDNUM", "score": 0.9964778423309326}], "score": null, "ms": 79.08512499852804}
+{"id": "test-00062", "spans": [{"start": 11, "end": 14, "label": "BUILDINGNUM", "score": 0.9966269731521606}, {"start": 16, "end": 23, "label": "STREET", "score": 0.996497631072998}, {"start": 25, "end": 30, "label": "CITY", "score": 0.9989898204803467}], "score": null, "ms": 79.70312500037835}
+{"id": "test-00063", "spans": [], "score": null, "ms": 76.94933300081175}
+{"id": "test-00064", "spans": [{"start": 10, "end": 21, "label": "DATEOFBIRTH", "score": 0.9947798848152161}, {"start": 25, "end": 29, "label": "CITY", "score": 0.7505548596382141}], "score": null, "ms": 89.59833400149364}
+{"id": "test-00065", "spans": [{"start": 52, "end": 65, "label": "ACCOUNTNUM", "score": 0.9941665530204773}], "score": null, "ms": 76.67674999902374}
+{"id": "test-00066", "spans": [{"start": 13, "end": 19, "label": "ACCOUNTNUM", "score": 0.4971957206726074}, {"start": 19, "end": 23, "label": "TAXNUM", "score": 0.48008573055267334}], "score": null, "ms": 74.85391699810862}
+{"id": "test-00067", "spans": [{"start": 60, "end": 66, "label": "GIVENNAME", "score": 0.9882728457450867}, {"start": 67, "end": 75, "label": "SURNAME", "score": 0.9218799471855164}, {"start": 82, "end": 95, "label": "TELEPHONENUM", "score": 0.9963210821151733}], "score": null, "ms": 118.73145799836493}
+{"id": "test-00068", "spans": [{"start": 31, "end": 34, "label": "BUILDINGNUM", "score": 0.9990729093551636}, {"start": 36, "end": 49, "label": "STREET", "score": 0.9884855151176453}, {"start": 51, "end": 55, "label": "CITY", "score": 0.8286213874816895}, {"start": 68, "end": 81, "label": "IDCARDNUM", "score": 0.7414369583129883}], "score": null, "ms": 76.18012500097393}
+{"id": "test-00069", "spans": [{"start": 15, "end": 22, "label": "ACCOUNTNUM", "score": 0.5248124003410339}, {"start": 61, "end": 79, "label": "DATEOFBIRTH", "score": 0.9941548705101013}], "score": null, "ms": 80.72179200098617}
+{"id": "test-00070", "spans": [{"start": 3, "end": 16, "label": "GIVENNAME", "score": 0.9720325469970703}], "score": null, "ms": 74.64216600055806}
+{"id": "test-00071", "spans": [{"start": 27, "end": 40, "label": "IDCARDNUM", "score": 0.9957903027534485}], "score": null, "ms": 106.56708399983472}
+{"id": "test-00072", "spans": [{"start": 11, "end": 14, "label": "BUILDINGNUM", "score": 0.9960230588912964}, {"start": 16, "end": 26, "label": "STREET", "score": 0.9992943406105042}, {"start": 28, "end": 35, "label": "CITY", "score": 0.9978744387626648}], "score": null, "ms": 78.43433300149627}
+{"id": "test-00073", "spans": [], "score": null, "ms": 71.13454200225533}
+{"id": "test-00074", "spans": [{"start": 10, "end": 27, "label": "DATEOFBIRTH", "score": 0.969360888004303}, {"start": 28, "end": 42, "label": "CITY", "score": 0.7711390256881714}], "score": null, "ms": 75.32154199725483}
+{"id": "test-00075", "spans": [{"start": 41, "end": 55, "label": "ACCOUNTNUM", "score": 0.9917792081832886}], "score": null, "ms": 70.4479590021947}
+{"id": "test-00076", "spans": [{"start": 13, "end": 22, "label": "TAXNUM", "score": 0.8390464186668396}], "score": null, "ms": 101.76887499983422}
+{"id": "test-00077", "spans": [{"start": 60, "end": 62, "label": "GIVENNAME", "score": 0.506790280342102}, {"start": 78, "end": 91, "label": "TELEPHONENUM", "score": 0.7958009839057922}], "score": null, "ms": 79.10720899963053}
+{"id": "test-00078", "spans": [{"start": 8, "end": 17, "label": "GIVENNAME", "score": 0.9133155345916748}, {"start": 29, "end": 32, "label": "BUILDINGNUM", "score": 0.9992403984069824}, {"start": 34, "end": 47, "label": "STREET", "score": 0.9980255365371704}, {"start": 49, "end": 54, "label": "CITY", "score": 0.9929766654968262}, {"start": 67, "end": 77, "label": "IDCARDNUM", "score": 0.999767541885376}], "score": null, "ms": 75.19491700077197}
+{"id": "test-00079", "spans": [{"start": 15, "end": 22, "label": "ACCOUNTNUM", "score": 0.5650050044059753}, {"start": 61, "end": 71, "label": "DATEOFBIRTH", "score": 0.9940676689147949}], "score": null, "ms": 74.68650000009802}
+{"id": "test-00080", "spans": [{"start": 3, "end": 8, "label": "GIVENNAME", "score": 0.7236735224723816}], "score": null, "ms": 73.90925000072457}
+{"id": "test-00081", "spans": [{"start": 27, "end": 37, "label": "IDCARDNUM", "score": 0.999809205532074}], "score": null, "ms": 77.1319580017007}
+{"id": "test-00082", "spans": [{"start": 11, "end": 14, "label": "BUILDINGNUM", "score": 0.8025245070457458}, {"start": 15, "end": 24, "label": "STREET", "score": 0.996675968170166}, {"start": 26, "end": 33, "label": "CITY", "score": 0.995394229888916}], "score": null, "ms": 78.44962499802932}
+{"id": "test-00083", "spans": [], "score": null, "ms": 70.25183400037349}
+{"id": "test-00084", "spans": [{"start": 10, "end": 22, "label": "DATEOFBIRTH", "score": 0.9873964786529541}], "score": null, "ms": 73.49362500099232}
+{"id": "test-00085", "spans": [{"start": 41, "end": 52, "label": "ACCOUNTNUM", "score": 0.9937634468078613}], "score": null, "ms": 71.5916670014849}
+{"id": "test-00086", "spans": [{"start": 13, "end": 23, "label": "ACCOUNTNUM", "score": 0.7845497131347656}], "score": null, "ms": 70.81974999891827}
+{"id": "test-00087", "spans": [{"start": 56, "end": 61, "label": "GIVENNAME", "score": 0.9983563423156738}, {"start": 62, "end": 72, "label": "SURNAME", "score": 0.9887464642524719}, {"start": 79, "end": 91, "label": "TELEPHONENUM", "score": 0.9945410490036011}], "score": null, "ms": 81.94191700022202}
+{"id": "test-00088", "spans": [{"start": 3, "end": 7, "label": "GIVENNAME", "score": 0.9061957001686096}, {"start": 19, "end": 22, "label": "BUILDINGNUM", "score": 0.9989976286888123}, {"start": 24, "end": 33, "label": "STREET", "score": 0.9984952807426453}, {"start": 35, "end": 42, "label": "CITY", "score": 0.9993593096733093}, {"start": 55, "end": 65, "label": "IDCARDNUM", "score": 0.9997696876525879}], "score": null, "ms": 71.58258299750742}
+{"id": "test-00089", "spans": [{"start": 61, "end": 71, "label": "DATEOFBIRTH", "score": 0.9924699664115906}], "score": null, "ms": 71.33558300120058}
+{"id": "test-00090", "spans": [], "score": null, "ms": 65.85754200204974}
+{"id": "test-00091", "spans": [], "score": null, "ms": 66.0579579998739}
+{"id": "test-00092", "spans": [], "score": null, "ms": 68.48954200177104}
+{"id": "test-00093", "spans": [], "score": null, "ms": 69.62274999750662}
+{"id": "test-00094", "spans": [], "score": null, "ms": 65.99816699963412}
+{"id": "test-00095", "spans": [], "score": null, "ms": 66.13595899762004}
+{"id": "test-00096", "spans": [], "score": null, "ms": 68.29095900320681}
+{"id": "test-00097", "spans": [{"start": 0, "end": 5, "label": "CITY", "score": 0.984367847442627}], "score": null, "ms": 66.67050000032759}
+{"id": "test-00098", "spans": [], "score": null, "ms": 64.05695799912792}
+{"id": "test-00099", "spans": [], "score": null, "ms": 74.54191700162482}
+{"id": "test-00100", "spans": [], "score": null, "ms": 75.96062499942491}
+{"id": "test-00101", "spans": [], "score": null, "ms": 64.22133399973973}
+{"id": "test-00102", "spans": [], "score": null, "ms": 64.53583300026366}
+{"id": "test-00103", "spans": [], "score": null, "ms": 64.91208399893367}
+{"id": "test-00104", "spans": [], "score": null, "ms": 65.41358300091815}
+{"id": "test-00105", "spans": [], "score": null, "ms": 69.70962500054156}
+{"id": "test-00106", "spans": [], "score": null, "ms": 68.18033300078241}
+{"id": "test-00107", "spans": [{"start": 0, "end": 4, "label": "CITY", "score": 0.5546559691429138}], "score": null, "ms": 65.77312500303378}
+{"id": "test-00108", "spans": [], "score": null, "ms": 66.9205830017745}
+{"id": "test-00109", "spans": [], "score": null, "ms": 68.07124999977532}
+{"id": "test-00110", "spans": [], "score": null, "ms": 63.94416600232944}
+{"id": "test-00111", "spans": [{"start": 0, "end": 7, "label": "CITY", "score": 0.8466452956199646}], "score": null, "ms": 64.24508300187881}
+{"id": "test-00112", "spans": [{"start": 0, "end": 5, "label": "CITY", "score": 0.987399160861969}], "score": null, "ms": 63.93166599809774}
+{"id": "test-00113", "spans": [{"start": 0, "end": 6, "label": "CITY", "score": 0.9936037659645081}], "score": null, "ms": 71.79104199894937}
+{"id": "test-00114", "spans": [], "score": null, "ms": 69.61066700023366}
+{"id": "test-00115", "spans": [], "score": null, "ms": 64.7920420014998}
+{"id": "test-00116", "spans": [], "score": null, "ms": 69.31295799950021}
+{"id": "test-00117", "spans": [], "score": null, "ms": 67.24550000217278}
+{"id": "test-00118", "spans": [], "score": null, "ms": 71.40429199716891}
+{"id": "test-00119", "spans": [], "score": null, "ms": 67.14695800110349}
+{"id": "test-00120", "spans": [{"start": 5, "end": 9, "label": "GIVENNAME", "score": 0.9255192875862122}, {"start": 10, "end": 17, "label": "SURNAME", "score": 0.9211363196372986}], "score": null, "ms": 70.6807079986902}
+{"id": "test-00121", "spans": [{"start": 27, "end": 37, "label": "IDCARDNUM", "score": 0.9997602105140686}], "score": null, "ms": 72.37204199918779}
+{"id": "test-00122", "spans": [{"start": 14, "end": 17, "label": "BUILDINGNUM", "score": 0.996217668056488}, {"start": 19, "end": 30, "label": "STREET", "score": 0.9637160897254944}], "score": null, "ms": 71.10841599933337}
+{"id": "test-00123", "spans": [{"start": 80, "end": 90, "label": "IDCARDNUM", "score": 0.9997513890266418}], "score": null, "ms": 69.65804200081038}
+{"id": "test-00124", "spans": [{"start": 14, "end": 25, "label": "DATEOFBIRTH", "score": 0.7867763638496399}], "score": null, "ms": 68.04275000104099}
+{"id": "test-00125", "spans": [{"start": 18, "end": 21, "label": "GIVENNAME", "score": 0.8931189179420471}, {"start": 46, "end": 60, "label": "ACCOUNTNUM", "score": 0.9775650501251221}], "score": null, "ms": 66.7813340005523}
+{"id": "test-00126", "spans": [{"start": 12, "end": 22, "label": "TAXNUM", "score": 0.9463452696800232}], "score": null, "ms": 65.67374999940512}
+{"id": "test-00127", "spans": [{"start": 58, "end": 61, "label": "GIVENNAME", "score": 0.8969840407371521}, {"start": 62, "end": 71, "label": "SURNAME", "score": 0.6023514270782471}, {"start": 84, "end": 96, "label": "TELEPHONENUM", "score": 0.695680558681488}], "score": null, "ms": 80.54287599952659}
+{"id": "test-00128", "spans": [{"start": 5, "end": 13, "label": "GIVENNAME", "score": 0.6147426962852478}, {"start": 28, "end": 31, "label": "BUILDINGNUM", "score": 0.9991750121116638}, {"start": 33, "end": 41, "label": "STREET", "score": 0.9916677474975586}, {"start": 43, "end": 54, "label": "CITY", "score": 0.9749606251716614}, {"start": 89, "end": 101, "label": "IDCARDNUM", "score": 0.8636415004730225}], "score": null, "ms": 76.4515000009851}
+{"id": "test-00129", "spans": [{"start": 75, "end": 85, "label": "DATEOFBIRTH", "score": 0.9952590465545654}], "score": null, "ms": 92.07900000183145}
+{"id": "test-00130", "spans": [{"start": 5, "end": 8, "label": "GIVENNAME", "score": 0.7198576927185059}, {"start": 9, "end": 16, "label": "SURNAME", "score": 0.8240320086479187}], "score": null, "ms": 87.31116600029054}
+{"id": "test-00131", "spans": [{"start": 27, "end": 37, "label": "IDCARDNUM", "score": 0.9997959733009338}], "score": null, "ms": 73.04179199854843}
+{"id": "test-00132", "spans": [{"start": 14, "end": 17, "label": "BUILDINGNUM", "score": 0.9725488424301147}, {"start": 19, "end": 30, "label": "STREET", "score": 0.9990631937980652}, {"start": 32, "end": 44, "label": "CITY", "score": 0.9995115995407104}, {"start": 75, "end": 87, "label": "TELEPHONENUM", "score": 0.9996771216392517}], "score": null, "ms": 80.97295799962012}
+{"id": "test-00133", "spans": [{"start": 80, "end": 90, "label": "IDCARDNUM", "score": 0.9997517466545105}], "score": null, "ms": 97.12283299813862}
+{"id": "test-00134", "spans": [{"start": 14, "end": 24, "label": "DATEOFBIRTH", "score": 0.9799039363861084}, {"start": 36, "end": 39, "label": "GIVENNAME", "score": 0.4531111419200897}], "score": null, "ms": 72.22249999904307}
+{"id": "test-00135", "spans": [{"start": 18, "end": 33, "label": "GIVENNAME", "score": 0.8596230149269104}, {"start": 58, "end": 71, "label": "ACCOUNTNUM", "score": 0.9882854223251343}], "score": null, "ms": 69.69983399903867}
+{"id": "test-00136", "spans": [{"start": 12, "end": 21, "label": "TAXNUM", "score": 0.8573058247566223}], "score": null, "ms": 65.41679200017825}
+{"id": "test-00137", "spans": [{"start": 61, "end": 68, "label": "SURNAME", "score": 0.9679741859436035}, {"start": 79, "end": 92, "label": "TELEPHONENUM", "score": 0.9927547574043274}], "score": null, "ms": 74.95691599979182}
+{"id": "test-00138", "spans": [{"start": 5, "end": 19, "label": "GIVENNAME", "score": 0.6495612263679504}, {"start": 25, "end": 29, "label": "BUILDINGNUM", "score": 0.9986012578010559}, {"start": 30, "end": 41, "label": "STREET", "score": 0.9989212155342102}, {"start": 76, "end": 88, "label": "IDCARDNUM", "score": 0.9456076622009277}], "score": null, "ms": 111.2915840021742}
+{"id": "test-00139", "spans": [{"start": 75, "end": 85, "label": "DATEOFBIRTH", "score": 0.9944205284118652}], "score": null, "ms": 81.5957079976215}
+{"id": "test-00140", "spans": [{"start": 5, "end": 25, "label": "GIVENNAME", "score": 0.7982596158981323}], "score": null, "ms": 83.6945420014672}
+{"id": "test-00141", "spans": [{"start": 27, "end": 39, "label": "IDCARDNUM", "score": 0.9919648170471191}], "score": null, "ms": 70.83091599997715}
+{"id": "test-00142", "spans": [{"start": 14, "end": 17, "label": "BUILDINGNUM", "score": 0.9963998794555664}, {"start": 19, "end": 27, "label": "STREET", "score": 0.9988170266151428}], "score": null, "ms": 84.60279199789511}
+{"id": "test-00143", "spans": [{"start": 80, "end": 84, "label": "DRIVERLICENSENUM", "score": 0.4608505368232727}, {"start": 84, "end": 87, "label": "IDCARDNUM", "score": 0.45680421590805054}, {"start": 87, "end": 93, "label": "DRIVERLICENSENUM", "score": 0.4608999788761139}], "score": null, "ms": 75.31495900184382}
+{"id": "test-00144", "spans": [{"start": 14, "end": 25, "label": "DATEOFBIRTH", "score": 0.9772874712944031}, {"start": 32, "end": 37, "label": "GIVENNAME", "score": 0.9793391823768616}], "score": null, "ms": 72.83579199793166}
+{"id": "test-00145", "spans": [{"start": 18, "end": 24, "label": "GIVENNAME", "score": 0.8631272912025452}, {"start": 25, "end": 32, "label": "SURNAME", "score": 0.7268477082252502}, {"start": 57, "end": 67, "label": "ACCOUNTNUM", "score": 0.9927706718444824}], "score": null, "ms": 73.8559580022411}
+{"id": "test-00146", "spans": [{"start": 12, "end": 21, "label": "TAXNUM", "score": 0.9093899130821228}], "score": null, "ms": 79.03508399977}
+{"id": "test-00147", "spans": [{"start": 62, "end": 69, "label": "SURNAME", "score": 0.9456496238708496}, {"start": 80, "end": 93, "label": "TELEPHONENUM", "score": 0.9999101758003235}], "score": null, "ms": 73.33550000112155}
+{"id": "test-00148", "spans": [{"start": 23, "end": 26, "label": "BUILDINGNUM", "score": 0.9991533756256104}, {"start": 28, "end": 36, "label": "STREET", "score": 0.9950810074806213}, {"start": 38, "end": 50, "label": "CITY", "score": 0.9990472793579102}, {"start": 85, "end": 95, "label": "IDCARDNUM", "score": 0.9997249841690063}], "score": null, "ms": 77.48958299998776}
+{"id": "test-00149", "spans": [{"start": 75, "end": 85, "label": "DATEOFBIRTH", "score": 0.9970555305480957}], "score": null, "ms": 68.54937499883818}
+{"id": "test-00150", "spans": [], "score": null, "ms": 95.192542001314}
+{"id": "test-00151", "spans": [], "score": null, "ms": 76.49450000099023}
+{"id": "test-00152", "spans": [], "score": null, "ms": 64.10875000074157}
+{"id": "test-00153", "spans": [], "score": null, "ms": 66.95649999892339}
+{"id": "test-00154", "spans": [], "score": null, "ms": 95.40766600184725}
+{"id": "test-00155", "spans": [], "score": null, "ms": 89.76745800100616}
+{"id": "test-00156", "spans": [], "score": null, "ms": 66.96787500186474}
+{"id": "test-00157", "spans": [{"start": 0, "end": 8, "label": "CITY", "score": 0.9317675232887268}], "score": null, "ms": 89.36262499992154}
+{"id": "test-00158", "spans": [], "score": null, "ms": 62.830499999108724}
+{"id": "test-00159", "spans": [], "score": null, "ms": 69.63112499943236}
+{"id": "test-00160", "spans": [{"start": 0, "end": 11, "label": "CITY", "score": 0.9990928173065186}], "score": null, "ms": 82.62129200011259}
+{"id": "test-00161", "spans": [], "score": null, "ms": 66.46729199928814}
+{"id": "test-00162", "spans": [], "score": null, "ms": 67.51654099934967}
+{"id": "test-00163", "spans": [{"start": 0, "end": 6, "label": "CITY", "score": 0.9960368871688843}], "score": null, "ms": 77.39016699997592}
+{"id": "test-00164", "spans": [], "score": null, "ms": 65.60666699806461}
+{"id": "test-00165", "spans": [], "score": null, "ms": 65.24112500119372}
+{"id": "test-00166", "spans": [], "score": null, "ms": 67.218000000139}
+{"id": "test-00167", "spans": [], "score": null, "ms": 69.78308399993693}
+{"id": "test-00168", "spans": [], "score": null, "ms": 69.51775000197813}
+{"id": "test-00169", "spans": [], "score": null, "ms": 80.10583299983409}
+{"id": "test-00170", "spans": [], "score": null, "ms": 71.37941700057127}
+{"id": "test-00171", "spans": [], "score": null, "ms": 65.6396259983012}
+{"id": "test-00172", "spans": [], "score": null, "ms": 73.23179200102459}
+{"id": "test-00173", "spans": [], "score": null, "ms": 105.05004099832149}
+{"id": "test-00174", "spans": [], "score": null, "ms": 127.60195800001384}
+{"id": "test-00175", "spans": [], "score": null, "ms": 138.49012499849778}
+{"id": "test-00176", "spans": [], "score": null, "ms": 125.21079200087115}
+{"id": "test-00177", "spans": [], "score": null, "ms": 108.02695799793582}
+{"id": "test-00178", "spans": [{"start": 0, "end": 11, "label": "CITY", "score": 0.9819396734237671}], "score": null, "ms": 117.86541599940392}
+{"id": "test-00179", "spans": [], "score": null, "ms": 92.0729579993349}
+{"id": "test-00180", "spans": [{"start": 9, "end": 15, "label": "GIVENNAME", "score": 0.9031168222427368}, {"start": 16, "end": 25, "label": "SURNAME", "score": 0.9205769896507263}], "score": null, "ms": 126.29541599744698}
+{"id": "test-00181", "spans": [{"start": 16, "end": 30, "label": "IDCARDNUM", "score": 0.9826510548591614}], "score": null, "ms": 107.41487500126823}
+{"id": "test-00182", "spans": [{"start": 20, "end": 23, "label": "BUILDINGNUM", "score": 0.9953551292419434}, {"start": 25, "end": 37, "label": "STREET", "score": 0.9997119903564453}, {"start": 39, "end": 49, "label": "CITY", "score": 0.9994942545890808}, {"start": 69, "end": 81, "label": "TELEPHONENUM", "score": 0.9959377646446228}], "score": null, "ms": 80.58495799923548}
+{"id": "test-00183", "spans": [{"start": 23, "end": 36, "label": "USERNAME", "score": 0.9997748136520386}, {"start": 51, "end": 62, "label": "USERNAME", "score": 0.9276272058486938}], "score": null, "ms": 76.2690420015133}
+{"id": "test-00184", "spans": [{"start": 15, "end": 25, "label": "DATEOFBIRTH", "score": 0.8499229550361633}, {"start": 32, "end": 40, "label": "GIVENNAME", "score": 0.7057111263275146}, {"start": 41, "end": 49, "label": "SURNAME", "score": 0.9975958466529846}], "score": null, "ms": 91.35800000149175}
+{"id": "test-00185", "spans": [{"start": 18, "end": 26, "label": "GIVENNAME", "score": 0.9531695246696472}, {"start": 27, "end": 36, "label": "SURNAME", "score": 0.9982519149780273}, {"start": 56, "end": 70, "label": "ACCOUNTNUM", "score": 0.9663126468658447}], "score": null, "ms": 76.31866700103274}
+{"id": "test-00186", "spans": [], "score": null, "ms": 73.10612500077696}
+{"id": "test-00187", "spans": [{"start": 60, "end": 66, "label": "GIVENNAME", "score": 0.9991487264633179}, {"start": 67, "end": 76, "label": "SURNAME", "score": 0.9989413619041443}, {"start": 85, "end": 97, "label": "TELEPHONENUM", "score": 0.9995186924934387}], "score": null, "ms": 81.95749999867985}
+{"id": "test-00188", "spans": [{"start": 5, "end": 10, "label": "GIVENNAME", "score": 0.8889892101287842}, {"start": 11, "end": 18, "label": "SURNAME", "score": 0.994458794593811}, {"start": 29, "end": 32, "label": "BUILDINGNUM", "score": 0.999193549156189}, {"start": 34, "end": 46, "label": "STREET", "score": 0.999667227268219}, {"start": 48, "end": 55, "label": "CITY", "score": 0.9989454746246338}, {"start": 61, "end": 75, "label": "IDCARDNUM", "score": 0.8666653037071228}], "score": null, "ms": 86.99350000097184}
+{"id": "test-00189", "spans": [{"start": 49, "end": 58, "label": "GIVENNAME", "score": 0.9328412413597107}], "score": null, "ms": 82.08966700112796}
+{"id": "test-00190", "spans": [], "score": null, "ms": 85.68400000149268}
+{"id": "test-00191", "spans": [{"start": 20, "end": 33, "label": "SOCIALNUM", "score": 0.9209360480308533}], "score": null, "ms": 84.30012499957229}
+{"id": "test-00192", "spans": [{"start": 20, "end": 23, "label": "BUILDINGNUM", "score": 0.9871878623962402}, {"start": 25, "end": 33, "label": "GIVENNAME", "score": 0.4170418977737427}, {"start": 34, "end": 41, "label": "SURNAME", "score": 0.7175958156585693}, {"start": 43, "end": 52, "label": "CITY", "score": 0.9142265319824219}, {"start": 75, "end": 87, "label": "TELEPHONENUM", "score": 0.9998052716255188}], "score": null, "ms": 129.22912499925587}
+{"id": "test-00193", "spans": [{"start": 23, "end": 36, "label": "USERNAME", "score": 0.9998963475227356}, {"start": 51, "end": 63, "label": "USERNAME", "score": 0.9909747242927551}], "score": null, "ms": 98.53200099678361}
+{"id": "test-00194", "spans": [{"start": 15, "end": 26, "label": "DATEOFBIRTH", "score": 0.9405857920646667}, {"start": 32, "end": 40, "label": "GIVENNAME", "score": 0.9967641830444336}, {"start": 41, "end": 50, "label": "SURNAME", "score": 0.9985302090644836}], "score": null, "ms": 83.28779099974781}
+{"id": "test-00195", "spans": [{"start": 8, "end": 16, "label": "GIVENNAME", "score": 0.4755924940109253}, {"start": 18, "end": 40, "label": "SURNAME", "score": 0.9852809906005859}, {"start": 60, "end": 76, "label": "ACCOUNTNUM", "score": 0.9781653881072998}], "score": null, "ms": 104.7353750000184}
+{"id": "test-00196", "spans": [{"start": 18, "end": 22, "label": "IDCARDNUM", "score": 0.45679062604904175}], "score": null, "ms": 80.31095900150831}
+{"id": "test-00197", "spans": [{"start": 60, "end": 65, "label": "GIVENNAME", "score": 0.9989627003669739}, {"start": 66, "end": 75, "label": "SURNAME", "score": 0.9965466856956482}, {"start": 84, "end": 96, "label": "TELEPHONENUM", "score": 0.878441572189331}], "score": null, "ms": 129.4674999990093}
+{"id": "test-00198", "spans": [{"start": 5, "end": 11, "label": "GIVENNAME", "score": 0.9640765190124512}, {"start": 12, "end": 18, "label": "SURNAME", "score": 0.9939954876899719}, {"start": 29, "end": 32, "label": "BUILDINGNUM", "score": 0.9991328120231628}, {"start": 34, "end": 46, "label": "STREET", "score": 0.9996745586395264}, {"start": 48, "end": 55, "label": "CITY", "score": 0.9972529411315918}, {"start": 65, "end": 75, "label": "IDCARDNUM", "score": 0.8228970766067505}], "score": null, "ms": 146.3036250024743}
+{"id": "test-00199", "spans": [{"start": 21, "end": 21, "label": "USERNAME", "score": 0.505007803440094}, {"start": 49, "end": 58, "label": "GIVENNAME", "score": 0.697314441204071}], "score": null, "ms": 170.64729199773865}
+{"id": "test-00200", "spans": [{"start": 9, "end": 15, "label": "GIVENNAME", "score": 0.994290828704834}, {"start": 16, "end": 27, "label": "SURNAME", "score": 0.9983680844306946}], "score": null, "ms": 292.1793749992503}
+{"id": "test-00201", "spans": [{"start": 20, "end": 33, "label": "SOCIALNUM", "score": 0.8071817755699158}], "score": null, "ms": 201.02487499752897}
+{"id": "test-00202", "spans": [{"start": 20, "end": 23, "label": "BUILDINGNUM", "score": 0.9976512789726257}, {"start": 25, "end": 35, "label": "STREET", "score": 0.9995110630989075}, {"start": 37, "end": 44, "label": "CITY", "score": 0.9983453154563904}], "score": null, "ms": 157.10391600077855}
+{"id": "test-00203", "spans": [{"start": 23, "end": 36, "label": "USERNAME", "score": 0.9998833537101746}, {"start": 51, "end": 63, "label": "USERNAME", "score": 0.9943658709526062}], "score": null, "ms": 72.17620799929136}
+{"id": "test-00204", "spans": [{"start": 15, "end": 26, "label": "DATEOFBIRTH", "score": 0.8806013464927673}, {"start": 32, "end": 38, "label": "GIVENNAME", "score": 0.9958227872848511}, {"start": 39, "end": 48, "label": "SURNAME", "score": 0.99864262342453}], "score": null, "ms": 74.19258400113904}
+{"id": "test-00205", "spans": [{"start": 18, "end": 36, "label": "SURNAME", "score": 0.9435200691223145}, {"start": 56, "end": 72, "label": "ACCOUNTNUM", "score": 0.9949455261230469}], "score": null, "ms": 83.75837499988847}
+{"id": "test-00206", "spans": [], "score": null, "ms": 68.49325000075623}
+{"id": "test-00207", "spans": [{"start": 56, "end": 63, "label": "GIVENNAME", "score": 0.9903539419174194}], "score": null, "ms": 78.22829200085835}
+{"id": "test-00208", "spans": [{"start": 5, "end": 11, "label": "GIVENNAME", "score": 0.9387691617012024}, {"start": 12, "end": 23, "label": "SURNAME", "score": 0.9990326166152954}, {"start": 34, "end": 37, "label": "BUILDINGNUM", "score": 0.9979642629623413}, {"start": 39, "end": 55, "label": "STREET", "score": 0.9360579252243042}, {"start": 57, "end": 63, "label": "CITY", "score": 0.9077522158622742}, {"start": 73, "end": 79, "label": "SOCIALNUM", "score": 0.5282352566719055}, {"start": 79, "end": 82, "label": "IDCARDNUM", "score": 0.5718197822570801}], "score": null, "ms": 72.22112499948707}
+{"id": "test-00209", "spans": [{"start": 13, "end": 26, "label": "USERNAME", "score": 0.7958548069000244}, {"start": 49, "end": 58, "label": "GIVENNAME", "score": 0.901878833770752}], "score": null, "ms": 66.17820800238405}
+{"id": "test-00210", "spans": [{"start": 29, "end": 45, "label": "USERNAME", "score": 0.7973874807357788}], "score": null, "ms": 64.71124999734457}
+{"id": "test-00211", "spans": [], "score": null, "ms": 67.65145800090977}
+{"id": "test-00212", "spans": [], "score": null, "ms": 65.53895799879683}
+{"id": "test-00213", "spans": [], "score": null, "ms": 65.27166700107045}
+{"id": "test-00214", "spans": [], "score": null, "ms": 63.763666003069375}
+{"id": "test-00215", "spans": [], "score": null, "ms": 65.8504589991935}
+{"id": "test-00216", "spans": [], "score": null, "ms": 62.96916700011934}
+{"id": "test-00217", "spans": [{"start": 0, "end": 7, "label": "CITY", "score": 0.9906967878341675}], "score": null, "ms": 62.425374999293126}
+{"id": "test-00218", "spans": [{"start": 34, "end": 51, "label": "USERNAME", "score": 0.9710254669189453}], "score": null, "ms": 64.38095799967414}
+{"id": "test-00219", "spans": [{"start": 0, "end": 7, "label": "GIVENNAME", "score": 0.856734037399292}], "score": null, "ms": 65.68920800054912}
+{"id": "test-00220", "spans": [], "score": null, "ms": 65.47345799845061}
+{"id": "test-00221", "spans": [], "score": null, "ms": 62.1800409971911}
+{"id": "test-00222", "spans": [], "score": null, "ms": 64.66362500214018}
+{"id": "test-00223", "spans": [{"start": 0, "end": 7, "label": "CITY", "score": 0.7829490900039673}], "score": null, "ms": 62.95687500096392}
+{"id": "test-00224", "spans": [], "score": null, "ms": 66.61416600036318}
+{"id": "test-00225", "spans": [], "score": null, "ms": 65.13516700215405}
+{"id": "test-00226", "spans": [], "score": null, "ms": 64.29362500057323}
+{"id": "test-00227", "spans": [], "score": null, "ms": 63.37741699826438}
+{"id": "test-00228", "spans": [{"start": 0, "end": 7, "label": "GIVENNAME", "score": 0.7905104756355286}], "score": null, "ms": 66.47104199873866}
+{"id": "test-00229", "spans": [{"start": 25, "end": 42, "label": "USERNAME", "score": 0.9285240769386292}, {"start": 49, "end": 53, "label": "USERNAME", "score": 0.7746021151542664}], "score": null, "ms": 66.37250000130734}
+{"id": "test-00230", "spans": [{"start": 0, "end": 7, "label": "GIVENNAME", "score": 0.800706148147583}], "score": null, "ms": 67.42091699925368}
+{"id": "test-00231", "spans": [], "score": null, "ms": 67.66999999672407}
+{"id": "test-00232", "spans": [{"start": 0, "end": 7, "label": "GIVENNAME", "score": 0.593845009803772}], "score": null, "ms": 65.49695899957442}
+{"id": "test-00233", "spans": [], "score": null, "ms": 66.74254199970164}
+{"id": "test-00234", "spans": [], "score": null, "ms": 68.18229099735618}
+{"id": "test-00235", "spans": [], "score": null, "ms": 93.3231250019162}
+{"id": "test-00236", "spans": [], "score": null, "ms": 67.05870799851255}
+{"id": "test-00237", "spans": [{"start": 0, "end": 7, "label": "GIVENNAME", "score": 0.7006297707557678}], "score": null, "ms": 67.60149999900023}
+{"id": "test-00238", "spans": [], "score": null, "ms": 66.37720800063107}
+{"id": "test-00239", "spans": [], "score": null, "ms": 64.49191600040649}
+{"id": "test-00240", "spans": [{"start": 9, "end": 14, "label": "GIVENNAME", "score": 0.9703223705291748}, {"start": 15, "end": 23, "label": "SURNAME", "score": 0.9277555346488953}], "score": null, "ms": 67.79374999678112}
+{"id": "test-00241", "spans": [{"start": 15, "end": 25, "label": "IDCARDNUM", "score": 0.9996896982192993}], "score": null, "ms": 64.60904199775541}
+{"id": "test-00242", "spans": [{"start": 18, "end": 21, "label": "BUILDINGNUM", "score": 0.9756624102592468}, {"start": 22, "end": 30, "label": "STREET", "score": 0.9552836418151855}, {"start": 32, "end": 44, "label": "CITY", "score": 0.9992841482162476}], "score": null, "ms": 72.93141699847183}
+{"id": "test-00243", "spans": [{"start": 65, "end": 75, "label": "IDCARDNUM", "score": 0.9950096607208252}], "score": null, "ms": 69.63133299723268}
+{"id": "test-00244", "spans": [{"start": 5, "end": 15, "label": "DATEOFBIRTH", "score": 0.9911742806434631}, {"start": 38, "end": 42, "label": "GIVENNAME", "score": 0.6222376227378845}, {"start": 43, "end": 50, "label": "SURNAME", "score": 0.6345338821411133}], "score": null, "ms": 67.4850420000439}
+{"id": "test-00245", "spans": [{"start": 9, "end": 14, "label": "GIVENNAME", "score": 0.9892104864120483}, {"start": 15, "end": 24, "label": "SURNAME", "score": 0.9862938523292542}, {"start": 55, "end": 68, "label": "ACCOUNTNUM", "score": 0.9967796802520752}], "score": null, "ms": 68.32258299982641}
+{"id": "test-00246", "spans": [{"start": 8, "end": 18, "label": "TAXNUM", "score": 0.8190018534660339}], "score": null, "ms": 64.30429099782486}
+{"id": "test-00247", "spans": [{"start": 78, "end": 91, "label": "TELEPHONENUM", "score": 0.8195314407348633}], "score": null, "ms": 71.57391700093285}
+{"id": "test-00248", "spans": [{"start": 5, "end": 9, "label": "GIVENNAME", "score": 0.7329498529434204}, {"start": 15, "end": 18, "label": "BUILDINGNUM", "score": 0.9990874528884888}, {"start": 20, "end": 28, "label": "STREET", "score": 0.9913997054100037}, {"start": 30, "end": 42, "label": "CITY", "score": 0.9974635243415833}, {"start": 64, "end": 77, "label": "SOCIALNUM", "score": 0.6431524753570557}], "score": null, "ms": 73.05116600036854}
+{"id": "test-00249", "spans": [{"start": 58, "end": 68, "label": "DATEOFBIRTH", "score": 0.9946989417076111}], "score": null, "ms": 69.60658399839303}
+{"id": "test-00250", "spans": [{"start": 9, "end": 13, "label": "GIVENNAME", "score": 0.8945637345314026}], "score": null, "ms": 67.2422080024262}
+{"id": "test-00251", "spans": [{"start": 15, "end": 28, "label": "SOCIALNUM", "score": 0.9376168251037598}], "score": null, "ms": 66.76316700031748}
+{"id": "test-00252", "spans": [{"start": 18, "end": 22, "label": "BUILDINGNUM", "score": 0.9926061630249023}, {"start": 23, "end": 34, "label": "STREET", "score": 0.8925487399101257}, {"start": 36, "end": 48, "label": "CITY", "score": 0.9992208480834961}], "score": null, "ms": 73.89424999928451}
+{"id": "test-00253", "spans": [{"start": 65, "end": 78, "label": "ACCOUNTNUM", "score": 0.3533329367637634}], "score": null, "ms": 68.91070799974841}
+{"id": "test-00254", "spans": [{"start": 5, "end": 15, "label": "DATEOFBIRTH", "score": 0.9744153022766113}, {"start": 38, "end": 43, "label": "GIVENNAME", "score": 0.997860312461853}, {"start": 44, "end": 53, "label": "SURNAME", "score": 0.9965211749076843}], "score": null, "ms": 68.5604999998759}
+{"id": "test-00255", "spans": [{"start": 9, "end": 15, "label": "GIVENNAME", "score": 0.6989128589630127}, {"start": 16, "end": 30, "label": "SURNAME", "score": 0.7550139427185059}, {"start": 61, "end": 75, "label": "ACCOUNTNUM", "score": 0.9954856038093567}], "score": null, "ms": 71.02570799906971}
+{"id": "test-00256", "spans": [{"start": 8, "end": 17, "label": "TAXNUM", "score": 0.7682864665985107}], "score": null, "ms": 64.31066699951771}
+{"id": "test-00257", "spans": [{"start": 54, "end": 59, "label": "GIVENNAME", "score": 0.8414003252983093}], "score": null, "ms": 69.96083299964084}
+{"id": "test-00258", "spans": [{"start": 5, "end": 19, "label": "GIVENNAME", "score": 0.8527044653892517}, {"start": 25, "end": 28, "label": "BUILDINGNUM", "score": 0.9991121888160706}, {"start": 30, "end": 41, "label": "STREET", "score": 0.9993624687194824}, {"start": 43, "end": 51, "label": "CITY", "score": 0.9646297097206116}, {"start": 73, "end": 83, "label": "IDCARDNUM", "score": 0.9935986995697021}], "score": null, "ms": 74.00675000099}
+{"id": "test-00259", "spans": [{"start": 58, "end": 69, "label": "DATEOFBIRTH", "score": 0.9957178235054016}], "score": null, "ms": 65.85195799925714}
+{"id": "test-00260", "spans": [{"start": 9, "end": 13, "label": "GIVENNAME", "score": 0.8916728496551514}], "score": null, "ms": 68.04066699987743}
+{"id": "test-00261", "spans": [{"start": 15, "end": 25, "label": "IDCARDNUM", "score": 0.9997283220291138}], "score": null, "ms": 65.39808299930883}
+{"id": "test-00262", "spans": [{"start": 18, "end": 21, "label": "BUILDINGNUM", "score": 0.9973852038383484}, {"start": 23, "end": 29, "label": "STREET", "score": 0.8486936688423157}, {"start": 33, "end": 39, "label": "CITY", "score": 0.9966504573822021}], "score": null, "ms": 71.54824999815901}
+{"id": "test-00263", "spans": [{"start": 65, "end": 75, "label": "IDCARDNUM", "score": 0.9979796409606934}], "score": null, "ms": 71.03650000135531}
+{"id": "test-00264", "spans": [{"start": 5, "end": 15, "label": "DATEOFBIRTH", "score": 0.9708417057991028}], "score": null, "ms": 67.41399999737041}
+{"id": "test-00265", "spans": [{"start": 9, "end": 15, "label": "GIVENNAME", "score": 0.9819976687431335}, {"start": 46, "end": 56, "label": "ACCOUNTNUM", "score": 0.9971801042556763}], "score": null, "ms": 66.91454099927796}
+{"id": "test-00266", "spans": [{"start": 8, "end": 18, "label": "TAXNUM", "score": 0.5910509824752808}], "score": null, "ms": 63.1255410007725}
+{"id": "test-00267", "spans": [{"start": 51, "end": 56, "label": "GIVENNAME", "score": 0.9990838766098022}, {"start": 57, "end": 72, "label": "SURNAME", "score": 0.9986745119094849}, {"start": 81, "end": 93, "label": "TELEPHONENUM", "score": 0.9538202881813049}], "score": null, "ms": 72.42479200067464}
+{"id": "test-00268", "spans": [{"start": 5, "end": 9, "label": "GIVENNAME", "score": 0.8158031702041626}, {"start": 10, "end": 17, "label": "SURNAME", "score": 0.5557793378829956}, {"start": 23, "end": 26, "label": "BUILDINGNUM", "score": 0.9991532564163208}, {"start": 28, "end": 39, "label": "STREET", "score": 0.996811032295227}, {"start": 41, "end": 46, "label": "CITY", "score": 0.9900779724121094}, {"start": 68, "end": 80, "label": "ACCOUNTNUM", "score": 0.42333897948265076}], "score": null, "ms": 70.4289580025943}
+{"id": "test-00269", "spans": [{"start": 58, "end": 68, "label": "DATEOFBIRTH", "score": 0.9941960573196411}], "score": null, "ms": 68.85504200181458}
+{"id": "test-00270", "spans": [], "score": null, "ms": 63.606040999729885}
+{"id": "test-00271", "spans": [], "score": null, "ms": 67.61529200230143}
+{"id": "test-00272", "spans": [], "score": null, "ms": 65.10258400157909}
+{"id": "test-00273", "spans": [], "score": null, "ms": 69.62041699807742}
+{"id": "test-00274", "spans": [], "score": null, "ms": 63.289833000453655}
+{"id": "test-00275", "spans": [], "score": null, "ms": 60.140792000311194}
+{"id": "test-00276", "spans": [], "score": null, "ms": 68.21824999860837}
+{"id": "test-00277", "spans": [], "score": null, "ms": 63.71708300139289}
+{"id": "test-00278", "spans": [], "score": null, "ms": 65.46058299863944}
+{"id": "test-00279", "spans": [], "score": null, "ms": 67.601791000925}
+{"id": "test-00280", "spans": [], "score": null, "ms": 65.34754200038151}
+{"id": "test-00281", "spans": [], "score": null, "ms": 66.29320900174207}
+{"id": "test-00282", "spans": [], "score": null, "ms": 66.75208299930091}
+{"id": "test-00283", "spans": [], "score": null, "ms": 72.67158399918117}
+{"id": "test-00284", "spans": [], "score": null, "ms": 67.85191700328141}
+{"id": "test-00285", "spans": [], "score": null, "ms": 71.76229200194939}
+{"id": "test-00286", "spans": [], "score": null, "ms": 71.10862500121584}
+{"id": "test-00287", "spans": [], "score": null, "ms": 65.34845900023356}
+{"id": "test-00288", "spans": [], "score": null, "ms": 66.14358299702872}
+{"id": "test-00289", "spans": [], "score": null, "ms": 66.24716599981184}
+{"id": "test-00290", "spans": [], "score": null, "ms": 67.82899999961955}
+{"id": "test-00291", "spans": [], "score": null, "ms": 67.8160410025157}
+{"id": "test-00292", "spans": [], "score": null, "ms": 65.28995899861911}
+{"id": "test-00293", "spans": [], "score": null, "ms": 66.89408400052343}
+{"id": "test-00294", "spans": [], "score": null, "ms": 64.37854199975845}
+{"id": "test-00295", "spans": [{"start": 0, "end": 11, "label": "CITY", "score": 0.9799643158912659}], "score": null, "ms": 62.5907499997993}
+{"id": "test-00296", "spans": [], "score": null, "ms": 67.90145799823222}
+{"id": "test-00297", "spans": [], "score": null, "ms": 65.07887499901699}
+{"id": "test-00298", "spans": [], "score": null, "ms": 64.78937499923632}
+{"id": "test-00299", "spans": [], "score": null, "ms": 68.24541699825204}
