@@ -104,7 +104,7 @@ func (f formSource) Tool(name string) (contract.Tool, bool) {
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store, manager *jobs.Manager) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
-	client.SetMasker(store.Masker())
+	client.SetMasker(withLayer2(store.Masker()))
 	layouts := newLayoutStore()
 	worker.Layouts = layouts
 	mcpSvc.Registry.SetMasker(store.Masker())
