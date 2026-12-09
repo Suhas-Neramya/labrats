@@ -28,7 +28,7 @@ Examination form index numbers go directly to `/api/jobs`; the form data is not 
 
 ## Data and ownership
 
-`DATA_DIR` defaults to `.govai-data` and holds `vault.key` and the local document blob store; metadata is in Postgres (`DATABASE_URL`). Keep this directory private and back up the key with the database. Losing the key makes saved credentials unreadable. Do not commit it. Chats are persisted on the server with a localStorage backup; newer local edits win during synchronization. Browser results/history can contain personal candidate information.
+`DATA_DIR` defaults to `.govai-data` and holds `vault.key` and the local document blob store; metadata is in Postgres (`DATABASE_URL`). Keep this directory private and back up the key with the database. Losing the key makes saved credentials unreadable. Do not commit it. Chats are persisted on the server only; the browser keeps just the id of the open chat, language and theme, and deletes any chat text an earlier version cached. If the server is unreachable the UI shows a sync notice and does not fall back to local copies.
 
 An anonymous HttpOnly SameSite cookie establishes an owner. Chats, documents, credentials, and jobs are scoped to that owner; a job the agent starts is claimed by the user whose chat started it. This is local browser isolation, not account authentication or cross-device identity. Clearing cookies loses access to that owner's server records. Jobs (Contract 2, `backend/internal/jobs`) are stored in the database with their private state encrypted, so they survive a restart and can be served by any replica that shares the database. A job waits on at most one human step (captcha, texted code, confirm, payment handoff); an unanswered step expires after ten minutes.
 
