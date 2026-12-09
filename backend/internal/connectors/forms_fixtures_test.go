@@ -15,11 +15,8 @@ import (
 
 var generatedDir = filepath.Join("..", "..", "..", "frontend", "src", "lib", "a2ui", "fixtures", "generated")
 
-// TestGeneratedFormFixtures builds the form of every registered tool the
-// registry allows as a form, and of every other tool with a schema that the
-// builder accepts, and keeps each step as a fixture the frontend parser test
-// (forms.generated.test.ts) must accept. A builder or policy change that makes
-// the browser drop a form fails there.
+// TestGeneratedFormFixtures keeps every buildable tool form step as a fixture that
+// forms.generated.test.ts feeds to the frontend parser.
 func TestGeneratedFormFixtures(t *testing.T) {
 	r := Default(Deps{Lookups: lookups.NewNativeClient(), Jobs: jobs.NewManager(jobs.NewMemoryStore())})
 	suffix := regexp.MustCompile(`_[0-9a-f]{24}`)
@@ -44,11 +41,10 @@ func TestGeneratedFormFixtures(t *testing.T) {
 			}
 		}
 		for i, step := range steps {
-			var messages any
-			if err := json.Unmarshal(mustJoin(step.Surface), &messages); err != nil {
+			encoded, err := json.MarshalIndent(step.Surface, "", "  ")
+			if err != nil {
 				t.Fatal(err)
 			}
-			encoded, _ := json.MarshalIndent(messages, "", "  ")
 			want[tool.Name+"_step"+strconv.Itoa(i)+".json"] = suffix.ReplaceAllString(string(encoded), "_0123456789abcdef01234567") + "\n"
 		}
 	}
@@ -56,7 +52,9 @@ func TestGeneratedFormFixtures(t *testing.T) {
 		t.Fatal("no form fixtures were generated")
 	}
 	if os.Getenv("UPDATE_FIXTURES") != "" {
-		_ = os.RemoveAll(generatedDir)
+		if err := os.RemoveAll(generatedDir); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.MkdirAll(generatedDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -76,9 +74,4 @@ func TestGeneratedFormFixtures(t *testing.T) {
 			t.Errorf("%s differs; run UPDATE_FIXTURES=1 go test ./internal/connectors", name)
 		}
 	}
-}
-
-func mustJoin(messages []json.RawMessage) []byte {
-	out, _ := json.Marshal(messages)
-	return out
 }

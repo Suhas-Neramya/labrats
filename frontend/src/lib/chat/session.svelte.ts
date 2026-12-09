@@ -124,10 +124,12 @@ export class ChatSession {
         return;
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
-      if (Array.isArray(result.a2ui) && await this.services.accept(result.a2ui) === 'rejected' && !(isUpdateBatch(result.a2ui) as boolean) && !parseA2UI(result.a2ui)) {
-        // The reply announces a form the policy layer dropped: say so instead of pointing at fields that are not there.
-        console.warn('a2ui: surface dropped by the policy layer', { surfaceId: surfaceIdOf(result.a2ui), messages: result.a2ui.length });
-        this.messages = [...this.messages.slice(0, -1), { role: 'assistant', content: 'I could not display that form safely. Please try again, or use the official website.' }];
+      const surface = Array.isArray(result.a2ui) ? result.a2ui : undefined;
+      const update = surface ? isUpdateBatch(surface) : false;
+      const reply = this.messages.length - 1;
+      if (surface && await this.services.accept(surface) === 'rejected' && !update && !parseA2UI(surface)) {
+        console.warn('a2ui: surface dropped by the policy layer', { surfaceId: surfaceIdOf(surface), messages: surface.length });
+        this.messages = this.messages.map((message, i) => i === reply ? { ...message, content: 'I could not display that form safely. Please try again, or use the official website.' } : message);
       }
       if (epoch !== this.#epoch) return;
       this.save();
