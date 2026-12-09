@@ -1,0 +1,15 @@
+Saved once from the live SLBFE site on 2026-12-09 (about 12:00 UTC) with curl and a
+desktop browser User-Agent. Gzipped as fetched (ISO-8859-1, CRLF). Only public registry
+criteria were sent: a licence number, an agency name or a district. No personal data.
+https://applications.slbfe.lk/robots.txt returned HTTP 500 (no rules).
+
+The search page takes the criteria by POST; a plain GET honours only the agency
+name (as "names beginning with") and ignores the rest by listing every agency
+(about 7 MB), so the connector POSTs, as the official form does.
+
+main.html.gz              GET  https://applications.slbfe.lk/feb/la/la_main.asp?&LID=1
+licence_1259.html.gz      POST https://applications.slbfe.lk/feb/la/la_details.asp  an=1259&Search=Search
+licence_9999_none.html.gz POST ...la_details.asp  an=9999&Search=Search   (no such licence)
+name_lanka.html.gz        POST ...la_details.asp  agency=lanka&Search=Search   (name contains, 100 found)
+name_none.html.gz         GET  ...la_details.asp?agency=zzqxjv&Search=Search   (no match)
+district_kandy.html.gz    POST ...la_details.asp  District=D&Search223=Search   (50 found, one pending renewal)
