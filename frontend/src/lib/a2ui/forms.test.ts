@@ -95,3 +95,18 @@ test('submitForm posts values to the fixed form route and returns the note and s
     assert.throws(() => submitForm('../admin', {}), /Unknown service form/);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('a generated form changes in place with updateDataModel and updateComponents on its stable id', async () => {
+  const { foldUpdates } = await import('./updates.ts');
+  const data = fixture();
+  const id = data[0].createSurface.surfaceId;
+  const model = foldUpdates(data, [{ version: '1.0', updateDataModel: { surfaceId: id, path: '/exam', value: ['al'] } }]);
+  assert.equal(model?.kind, 'updated');
+  assert.deepEqual((parseA2UI((model as any).snapshot) as any).model.exam, ['al']);
+  const text = { id: 'title', component: 'Text', text: '### Changed', variant: 'body' };
+  const components = foldUpdates(data, [{ version: '1.0', updateComponents: { surfaceId: id, components: [text] } }]);
+  assert.equal(components?.kind, 'updated');
+  // a value outside the picker's options is refused and the surface stays as it was
+  assert.equal(foldUpdates(data, [{ version: '1.0', updateDataModel: { surfaceId: id, path: '/exam', value: ['zzz'] } }]), null);
+  assert.equal(foldUpdates(data, [{ version: '1.0', updateDataModel: { surfaceId: id, path: '/other', value: ['al'] } }]), null);
+});

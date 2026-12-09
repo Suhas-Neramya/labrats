@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 )
 
 const (
@@ -242,6 +243,9 @@ func createsSurface(raw json.RawMessage) bool {
 
 // updatablePaths are the only data model paths the server may write. The
 // index number is the user's own and is never written by the server.
+// formFieldPath is a flat field of a generated form (see forms.go).
+var formFieldPath = regexp.MustCompile(`^/[A-Za-z][A-Za-z0-9_]{0,40}$`)
+
 var updatablePaths = map[string]bool{"/exam": true, "/year": true}
 
 // validateUpdates checks a batch of update messages for one existing surface.
@@ -289,7 +293,7 @@ func validateUpdates(messages []json.RawMessage) error {
 		case "updateDataModel":
 			err = checkKeys(kind, fields, "surfaceId", "path", "value")
 			if err == nil {
-				err = validateUpdateDataModel(fields)
+				err = validateUpdateDataModel(id, fields)
 			}
 		case "deleteSurface":
 			err = checkKeys(kind, fields, "surfaceId")
@@ -334,7 +338,7 @@ func validateUpdateComponents(raw json.RawMessage) error {
 	return nil
 }
 
-func validateUpdateDataModel(fields map[string]json.RawMessage) error {
+func validateUpdateDataModel(surfaceID string, fields map[string]json.RawMessage) error {
 	var path string
 	if raw, ok := fields["path"]; ok && json.Unmarshal(raw, &path) != nil {
 		return errors.New("a2ui: updateDataModel path must be a string")
@@ -343,6 +347,10 @@ func validateUpdateDataModel(fields map[string]json.RawMessage) error {
 	if json.Unmarshal(fields["value"], &value) != nil {
 		return errors.New("a2ui: updateDataModel value is malformed")
 	}
+	generated := strings.HasPrefix(surfaceID, "form_")
+	if path == "" && generated {
+		return errors.New("a2ui: a generated form is updated one field at a time")
+	}
 	if path == "" {
 		model, ok := value.(map[string]any)
 		if !ok || len(model) != 3 || model["index"] != "" || model["exam"] == nil || model["year"] == nil {
@@ -350,7 +358,7 @@ func validateUpdateDataModel(fields map[string]json.RawMessage) error {
 		}
 		return nil
 	}
-	if !updatablePaths[path] {
+	if !updatablePaths[path] && !(generated && formFieldPath.MatchString(path)) {
 		return errors.New("a2ui: updateDataModel path is not allowed")
 	}
 	short := func(v any) bool { s, ok := v.(string); return ok && len(s) <= 500 }

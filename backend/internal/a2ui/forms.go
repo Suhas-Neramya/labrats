@@ -1,6 +1,8 @@
 package a2ui
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -70,7 +72,9 @@ func FormFromTool(tool Tool, prefill map[string]any, lang string) ([]FormStep, e
 	steps := make([]FormStep, 0, len(groups))
 	for i, group := range groups {
 		last := i == len(groups)-1
-		surface, err := buildStep(tool, group, titles[i], last, prefill)
+		s := &Surface{ID: FormSurfaceID(tool.Name, i), Model: map[string]any{}}
+		buildStep(s, tool, group, titles[i], last, prefill)
+		surface, err := s.Messages()
 		if err != nil {
 			return nil, err
 		}
@@ -205,11 +209,49 @@ func stepGroups(schema *jsonschema.Schema, fields []field) ([][]field, []string,
 	return groups, titles, nil
 }
 
-func buildStep(tool Tool, group []field, title string, last bool, prefill map[string]any) ([]json.RawMessage, error) {
-	s, err := NewSurface("form")
+// FormSurfaceID is the stable id of a tool's form step, so a later change to
+// the same form is an update of the open surface instead of a second form.
+func FormSurfaceID(tool string, step int) string {
+	sum := sha256.Sum256([]byte("form\x00" + tool + "\x00" + strconv.Itoa(step)))
+	return "form_" + hex.EncodeToString(sum[:12])
+}
+
+// FormUpdate returns update messages that move the open form step to the state
+// FormFromTool would build with prefill (for example after the agent learns a
+// value). Orphaned components are left for the client to prune.
+func FormUpdate(tool Tool, step int, prefill map[string]any) ([]json.RawMessage, error) {
+	if !toolNamePattern.MatchString(tool.Name) {
+		return nil, errors.New("a2ui: tool name is not valid for a form")
+	}
+	fields, err := formFields(tool.InputSchema)
 	if err != nil {
 		return nil, err
 	}
+	groups, titles, err := stepGroups(tool.InputSchema, fields)
+	if err != nil {
+		return nil, err
+	}
+	if step < 0 || step >= len(groups) {
+		return nil, errors.New("a2ui: no such form step")
+	}
+	s := &Surface{ID: FormSurfaceID(tool.Name, step), Model: map[string]any{}}
+	buildStep(s, tool, groups[step], titles[step], step == len(groups)-1, prefill)
+	components, err := UpdateComponents(s.ID, s.Components...)
+	if err != nil {
+		return nil, err
+	}
+	out := []json.RawMessage{components}
+	for _, f := range groups[step] {
+		message, err := UpdateDataModel(s.ID, "/"+f.name, s.Model[f.name])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, message)
+	}
+	return out, nil
+}
+
+func buildStep(s *Surface, tool Tool, group []field, title string, last bool, prefill map[string]any) {
 	if title == "" {
 		title = humanize(tool.Name)
 	}
@@ -261,7 +303,6 @@ func buildStep(tool Tool, group []field, title string, last bool, prefill map[st
 	children = append(children, "submit")
 	s.Add(Button("submit", "submit_label", event, context), Text("submit_label", label, "body"))
 	s.Components = append([]Component{Column("root", children)}, s.Components...)
-	return s.Messages()
 }
 
 // optionalRegex applies pattern to required fields as given and to optional

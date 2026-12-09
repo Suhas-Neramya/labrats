@@ -319,3 +319,30 @@ func TestGetServiceFormReturnsSurfacesForTheUIAndAStatusLineForTheAgent(t *testi
 		t.Fatal("unknown tool must fail")
 	}
 }
+
+func TestFormSurfaceIDIsStableAndUpdatesInPlace(t *testing.T) {
+	tool := lookupTool(t, nil)
+	a, err := FormFromTool(tool, nil, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := FormFromTool(tool, nil, "en")
+	idOf := func(m json.RawMessage) string { return view(t, []json.RawMessage{m}).CreateSurface.SurfaceID }
+	id := idOf(a[0].Surface[0])
+	if id != idOf(b[0].Surface[0]) || id != FormSurfaceID(tool.Name, 0) || id == FormSurfaceID(tool.Name, 1) {
+		t.Fatalf("form surface ids must be stable per tool and step: %s", id)
+	}
+	messages, err := FormUpdate(tool, 0, map[string]any{"exam": "al"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(messages); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(messages[0]), `"updateComponents"`) || !strings.Contains(string(messages[0]), id) || !strings.Contains(string(messages[1]), `"updateDataModel"`) {
+		t.Fatalf("update shape: %s", messages)
+	}
+	if _, err := FormUpdate(tool, 5, nil); err == nil {
+		t.Fatal("an unknown step must fail")
+	}
+}
