@@ -1,0 +1,42 @@
+package masking
+
+import (
+	"bufio"
+	"encoding/json"
+	"os"
+	"testing"
+)
+
+// Copied into backend/internal/masking by run_l1.sh; reads PII_BENCH_IN, writes PII_BENCH_OUT.
+func TestL1Dump(t *testing.T) {
+	in, out := os.Getenv("PII_BENCH_IN"), os.Getenv("PII_BENCH_OUT")
+	if in == "" {
+		t.Skip()
+	}
+	fi, _ := os.Open(in)
+	fo, _ := os.Create(out)
+	defer fo.Close()
+	sc := bufio.NewScanner(fi)
+	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	for sc.Scan() {
+		var r struct {
+			ID   string `json:"id"`
+			Text string `json:"text"`
+		}
+		json.Unmarshal(sc.Bytes(), &r)
+		type sp struct {
+			Start int    `json:"start"`
+			End   int    `json:"end"`
+			Label string `json:"label"`
+		}
+		spans := []sp{}
+		for _, m := range Detect(r.Text) {
+			// Detect returns byte offsets; convert to rune offsets for Python
+			rs := len([]rune(r.Text[:m.Start]))
+			re := rs + len([]rune(r.Text[m.Start:m.End]))
+			spans = append(spans, sp{rs, re, string(m.Kind)})
+		}
+		b, _ := json.Marshal(map[string]any{"id": r.ID, "spans": spans, "score": nil, "ms": 0})
+		fo.Write(append(b, '\n'))
+	}
+}

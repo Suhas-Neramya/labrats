@@ -1,0 +1,301 @@
+{"meta": {"model": "fastino/gliner2-privacy-filter-PII-multi", "kind": "gliner2", "mode": "fp32", "p50_ms": 103.55424949921144, "p95_ms": 124.66445899917744, "rss_mb": 1744.1015625, "rss_delta_mb": 1539.58203125, "rss_after_load_mb": 1736.5625, "load_s": 8.074831247329712, "n": 300}}
+{"id": "test-00000", "spans": [{"start": 8, "end": 27, "label": "person name", "score": 0.9968859553337097}, {"start": 58, "end": 66, "label": "passport number", "score": 0.9878508448600769}], "score": null, "ms": 107.29016700133798}
+{"id": "test-00001", "spans": [{"start": 10, "end": 20, "label": "national identity card number", "score": 0.9891058802604675}], "score": null, "ms": 97.99629199915216}
+{"id": "test-00002", "spans": [{"start": 31, "end": 59, "label": "address", "score": 0.8423585891723633}, {"start": 80, "end": 90, "label": "phone number", "score": 0.9999579191207886}], "score": null, "ms": 103.52429100021254}
+{"id": "test-00003", "spans": [{"start": 55, "end": 67, "label": "national identity card number", "score": 0.8299804925918579}, {"start": 55, "end": 67, "label": "tax identification number", "score": 0.6438004374504089}, {"start": 42, "end": 49, "label": "exam index number", "score": 0.9549995064735413}], "score": null, "ms": 100.05058300157543}
+{"id": "test-00004", "spans": [{"start": 27, "end": 35, "label": "person name", "score": 0.9882977604866028}, {"start": 8, "end": 19, "label": "date of birth", "score": 0.9999963045120239}], "score": null, "ms": 130.45566700020572}
+{"id": "test-00005", "spans": [{"start": 61, "end": 79, "label": "person name", "score": 0.9953086972236633}, {"start": 34, "end": 45, "label": "bank account number", "score": 0.9796355962753296}], "score": null, "ms": 121.18895800085738}
+{"id": "test-00006", "spans": [{"start": 10, "end": 19, "label": "tax identification number", "score": 0.9731811285018921}], "score": null, "ms": 104.40058400126873}
+{"id": "test-00007", "spans": [{"start": 51, "end": 68, "label": "person name", "score": 0.9984564781188965}, {"start": 77, "end": 89, "label": "phone number", "score": 0.9999984502792358}, {"start": 8, "end": 16, "label": "vehicle registration number", "score": 0.9254047274589539}], "score": null, "ms": 105.46691700074007}
+{"id": "test-00008", "spans": [{"start": 8, "end": 22, "label": "person name", "score": 0.9967359900474548}, {"start": 66, "end": 76, "label": "national identity card number", "score": 0.9509665369987488}, {"start": 87, "end": 99, "label": "phone number", "score": 0.9999951124191284}], "score": null, "ms": 112.77420899932622}
+{"id": "test-00009", "spans": [{"start": 72, "end": 85, "label": "date of birth", "score": 0.9999970197677612}, {"start": 29, "end": 36, "label": "exam index number", "score": 0.9706092476844788}], "score": null, "ms": 114.08258300070884}
+{"id": "test-00010", "spans": [{"start": 8, "end": 27, "label": "person name", "score": 0.9969719648361206}, {"start": 58, "end": 66, "label": "passport number", "score": 0.9874770641326904}], "score": null, "ms": 124.42866599667468}
+{"id": "test-00011", "spans": [{"start": 10, "end": 20, "label": "national identity card number", "score": 0.9876431226730347}], "score": null, "ms": 114.32383300052607}
+{"id": "test-00012", "spans": [{"start": 31, "end": 62, "label": "address", "score": 0.8428806662559509}, {"start": 83, "end": 95, "label": "phone number", "score": 0.9999980926513672}], "score": null, "ms": 108.98570800054586}
+{"id": "test-00013", "spans": [{"start": 55, "end": 67, "label": "national identity card number", "score": 0.8340077996253967}, {"start": 55, "end": 67, "label": "tax identification number", "score": 0.5877769589424133}, {"start": 42, "end": 49, "label": "exam index number", "score": 0.9689489006996155}], "score": null, "ms": 111.32941599862534}
+{"id": "test-00014", "spans": [{"start": 31, "end": 48, "label": "person name", "score": 0.9929539561271667}, {"start": 8, "end": 23, "label": "date of birth", "score": 0.9999958276748657}], "score": null, "ms": 110.80204199970467}
+{"id": "test-00015", "spans": [{"start": 60, "end": 76, "label": "person name", "score": 0.9827608466148376}, {"start": 34, "end": 44, "label": "bank account number", "score": 0.9740720391273499}], "score": null, "ms": 101.56579099930241}
+{"id": "test-00016", "spans": [{"start": 10, "end": 19, "label": "tax identification number", "score": 0.9804270267486572}], "score": null, "ms": 102.77720800149837}
+{"id": "test-00017", "spans": [{"start": 51, "end": 67, "label": "person name", "score": 0.9983988404273987}, {"start": 76, "end": 88, "label": "phone number", "score": 0.9999985694885254}, {"start": 8, "end": 16, "label": "vehicle registration number", "score": 0.9597422480583191}], "score": null, "ms": 106.51837499972316}
+{"id": "test-00018", "spans": [{"start": 8, "end": 25, "label": "person name", "score": 0.9972767233848572}, {"start": 66, "end": 76, "label": "national identity card number", "score": 0.9846226572990417}, {"start": 87, "end": 99, "label": "phone number", "score": 0.9999909400939941}], "score": null, "ms": 111.94641700058128}
+{"id": "test-00019", "spans": [{"start": 72, "end": 84, "label": "date of birth", "score": 0.9999955892562866}, {"start": 29, "end": 36, "label": "exam index number", "score": 0.9725464582443237}], "score": null, "ms": 103.04999999789288}
+{"id": "test-00020", "spans": [{"start": 8, "end": 27, "label": "person name", "score": 0.9398467540740967}, {"start": 58, "end": 66, "label": "passport number", "score": 0.9924748539924622}], "score": null, "ms": 103.96912500073086}
+{"id": "test-00021", "spans": [{"start": 10, "end": 20, "label": "national identity card number", "score": 0.990749180316925}], "score": null, "ms": 123.32891699770698}
+{"id": "test-00022", "spans": [{"start": 31, "end": 60, "label": "address", "score": 0.8321271538734436}, {"start": 81, "end": 91, "label": "phone number", "score": 0.9999727010726929}], "score": null, "ms": 104.97945899987826}
+{"id": "test-00023", "spans": [{"start": 55, "end": 67, "label": "national identity card number", "score": 0.8682708740234375}, {"start": 42, "end": 49, "label": "exam index number", "score": 0.9503902196884155}], "score": null, "ms": 106.47104199961177}
+{"id": "test-00024", "spans": [{"start": 26, "end": 34, "label": "person name", "score": 0.9915905594825745}, {"start": 8, "end": 18, "label": "date of birth", "score": 0.9999804496765137}], "score": null, "ms": 102.8809170020395}
+{"id": "test-00025", "spans": [{"start": 62, "end": 80, "label": "person name", "score": 0.9965421557426453}, {"start": 34, "end": 46, "label": "bank account number", "score": 0.9867570400238037}], "score": null, "ms": 101.1333749993355}
+{"id": "test-00026", "spans": [{"start": 10, "end": 19, "label": "tax identification number", "score": 0.9758037328720093}], "score": null, "ms": 112.82724999909988}
+{"id": "test-00027", "spans": [{"start": 53, "end": 68, "label": "person name", "score": 0.8971769213676453}, {"start": 77, "end": 89, "label": "phone number", "score": 0.9999984502792358}, {"start": 8, "end": 18, "label": "vehicle registration number", "score": 0.9674962162971497}], "score": null, "ms": 106.32295799950953}
+{"id": "test-00028", "spans": [{"start": 8, "end": 14, "label": "person name", "score": 0.9499902725219727}, {"start": 20, "end": 48, "label": "address", "score": 0.5047181248664856}, {"start": 57, "end": 67, "label": "national identity card number", "score": 0.9946381449699402}, {"start": 78, "end": 88, "label": "phone number", "score": 0.9999821186065674}], "score": null, "ms": 107.90620799889439}
+{"id": "test-00029", "spans": [{"start": 72, "end": 84, "label": "date of birth", "score": 0.999992847442627}, {"start": 29, "end": 36, "label": "exam index number", "score": 0.9739140272140503}], "score": null, "ms": 108.44850099965697}
+{"id": "test-00030", "spans": [{"start": 14, "end": 24, "label": "exam index number", "score": 0.5911329984664917}], "score": null, "ms": 103.89687499991851}
+{"id": "test-00031", "spans": [], "score": null, "ms": 111.84754100031569}
+{"id": "test-00032", "spans": [], "score": null, "ms": 97.76274999967427}
+{"id": "test-00033", "spans": [], "score": null, "ms": 101.51658299946575}
+{"id": "test-00034", "spans": [], "score": null, "ms": 102.37833300197963}
+{"id": "test-00035", "spans": [{"start": 12, "end": 26, "label": "phone number", "score": 0.8887344598770142}], "score": null, "ms": 93.99725000184844}
+{"id": "test-00036", "spans": [], "score": null, "ms": 103.60716699869954}
+{"id": "test-00037", "spans": [], "score": null, "ms": 97.58887499992852}
+{"id": "test-00038", "spans": [], "score": null, "ms": 93.64291699966998}
+{"id": "test-00039", "spans": [], "score": null, "ms": 106.94925099960528}
+{"id": "test-00040", "spans": [], "score": null, "ms": 100.30858300160617}
+{"id": "test-00041", "spans": [], "score": null, "ms": 106.00195900042308}
+{"id": "test-00042", "spans": [], "score": null, "ms": 102.94812500069384}
+{"id": "test-00043", "spans": [], "score": null, "ms": 96.14841700022225}
+{"id": "test-00044", "spans": [], "score": null, "ms": 103.61275000104797}
+{"id": "test-00045", "spans": [], "score": null, "ms": 93.99158299856936}
+{"id": "test-00046", "spans": [], "score": null, "ms": 106.80074999982025}
+{"id": "test-00047", "spans": [], "score": null, "ms": 96.5900410010363}
+{"id": "test-00048", "spans": [], "score": null, "ms": 103.09229100312223}
+{"id": "test-00049", "spans": [], "score": null, "ms": 107.25245800131233}
+{"id": "test-00050", "spans": [], "score": null, "ms": 102.28020800059312}
+{"id": "test-00051", "spans": [], "score": null, "ms": 100.55000000284053}
+{"id": "test-00052", "spans": [], "score": null, "ms": 100.91079199992237}
+{"id": "test-00053", "spans": [], "score": null, "ms": 101.68470799908391}
+{"id": "test-00054", "spans": [], "score": null, "ms": 104.11445900172112}
+{"id": "test-00055", "spans": [], "score": null, "ms": 105.49662499761325}
+{"id": "test-00056", "spans": [], "score": null, "ms": 104.1624999998021}
+{"id": "test-00057", "spans": [], "score": null, "ms": 99.50295900125639}
+{"id": "test-00058", "spans": [], "score": null, "ms": 100.65104100067401}
+{"id": "test-00059", "spans": [], "score": null, "ms": 101.69499999756226}
+{"id": "test-00060", "spans": [{"start": 3, "end": 16, "label": "person name", "score": 0.9780827760696411}, {"start": 36, "end": 44, "label": "vehicle registration number", "score": 0.8191501498222351}], "score": null, "ms": 106.15458299798775}
+{"id": "test-00061", "spans": [{"start": 27, "end": 39, "label": "national identity card number", "score": 0.9980930685997009}], "score": null, "ms": 120.47866699867882}
+{"id": "test-00062", "spans": [{"start": 16, "end": 30, "label": "address", "score": 0.6642040610313416}, {"start": 52, "end": 62, "label": "phone number", "score": 0.9991217255592346}], "score": null, "ms": 112.25875000309316}
+{"id": "test-00063", "spans": [{"start": 54, "end": 61, "label": "tax identification number", "score": 0.5634024143218994}], "score": null, "ms": 104.25733300144202}
+{"id": "test-00064", "spans": [{"start": 25, "end": 29, "label": "person name", "score": 0.9118942022323608}, {"start": 10, "end": 20, "label": "date of birth", "score": 0.9999980926513672}], "score": null, "ms": 105.65637499894365}
+{"id": "test-00065", "spans": [{"start": 26, "end": 36, "label": "person name", "score": 0.629957377910614}, {"start": 52, "end": 65, "label": "bank account number", "score": 0.9869110584259033}], "score": null, "ms": 104.2459170021175}
+{"id": "test-00066", "spans": [{"start": 13, "end": 22, "label": "tax identification number", "score": 0.965506374835968}], "score": null, "ms": 100.61558300003526}
+{"id": "test-00067", "spans": [{"start": 60, "end": 75, "label": "person name", "score": 0.9965864419937134}, {"start": 82, "end": 94, "label": "phone number", "score": 0.999948263168335}], "score": null, "ms": 145.41137500054901}
+{"id": "test-00068", "spans": [{"start": 3, "end": 19, "label": "person name", "score": 0.9848740696907043}, {"start": 27, "end": 55, "label": "address", "score": 0.5696747899055481}, {"start": 68, "end": 80, "label": "national identity card number", "score": 0.8742262125015259}], "score": null, "ms": 114.9411250007688}
+{"id": "test-00069", "spans": [{"start": 61, "end": 78, "label": "date of birth", "score": 0.9994581341743469}], "score": null, "ms": 108.29708399978699}
+{"id": "test-00070", "spans": [{"start": 3, "end": 16, "label": "person name", "score": 0.9934940934181213}, {"start": 36, "end": 44, "label": "vehicle registration number", "score": 0.8405594229698181}], "score": null, "ms": 112.9571660021611}
+{"id": "test-00071", "spans": [{"start": 27, "end": 39, "label": "national identity card number", "score": 0.9980194568634033}], "score": null, "ms": 102.68004200042924}
+{"id": "test-00072", "spans": [{"start": 16, "end": 35, "label": "address", "score": 0.7408795952796936}, {"start": 57, "end": 69, "label": "phone number", "score": 0.9999479055404663}], "score": null, "ms": 108.5872500007099}
+{"id": "test-00073", "spans": [], "score": null, "ms": 103.77812499791617}
+{"id": "test-00074", "spans": [{"start": 31, "end": 42, "label": "person name", "score": 0.9787006974220276}, {"start": 10, "end": 26, "label": "date of birth", "score": 0.9999393224716187}], "score": null, "ms": 105.64075000002049}
+{"id": "test-00075", "spans": [{"start": 41, "end": 55, "label": "bank account number", "score": 0.9623756408691406}], "score": null, "ms": 99.0060829972208}
+{"id": "test-00076", "spans": [{"start": 13, "end": 22, "label": "tax identification number", "score": 0.9692559838294983}], "score": null, "ms": 126.89300000056392}
+{"id": "test-00077", "spans": [{"start": 57, "end": 71, "label": "person name", "score": 0.9976627826690674}, {"start": 78, "end": 90, "label": "phone number", "score": 0.9999806880950928}, {"start": 0, "end": 8, "label": "vehicle registration number", "score": 0.966722846031189}], "score": null, "ms": 110.56187499707448}
+{"id": "test-00078", "spans": [{"start": 8, "end": 17, "label": "person name", "score": 0.9239941239356995}, {"start": 25, "end": 54, "label": "address", "score": 0.5652258396148682}, {"start": 67, "end": 77, "label": "national identity card number", "score": 0.9072231650352478}], "score": null, "ms": 122.77591699967161}
+{"id": "test-00079", "spans": [{"start": 61, "end": 71, "label": "date of birth", "score": 0.9999973773956299}], "score": null, "ms": 124.66445899917744}
+{"id": "test-00080", "spans": [{"start": 3, "end": 8, "label": "person name", "score": 0.9821203351020813}, {"start": 28, "end": 36, "label": "vehicle registration number", "score": 0.8022830486297607}], "score": null, "ms": 102.65020800216007}
+{"id": "test-00081", "spans": [{"start": 27, "end": 37, "label": "national identity card number", "score": 0.9957428574562073}], "score": null, "ms": 102.77050000149757}
+{"id": "test-00082", "spans": [{"start": 15, "end": 33, "label": "address", "score": 0.6768168210983276}, {"start": 55, "end": 67, "label": "phone number", "score": 0.999940037727356}], "score": null, "ms": 107.35804199794075}
+{"id": "test-00083", "spans": [{"start": 54, "end": 61, "label": "tax identification number", "score": 0.5398215651512146}], "score": null, "ms": 103.82708299948717}
+{"id": "test-00084", "spans": [{"start": 26, "end": 40, "label": "person name", "score": 0.9793841242790222}, {"start": 10, "end": 21, "label": "date of birth", "score": 0.9999637603759766}], "score": null, "ms": 104.16541599988705}
+{"id": "test-00085", "spans": [{"start": 41, "end": 52, "label": "bank account number", "score": 0.9150581359863281}], "score": null, "ms": 100.63854200052447}
+{"id": "test-00086", "spans": [{"start": 13, "end": 22, "label": "tax identification number", "score": 0.9656619429588318}], "score": null, "ms": 112.42662499716971}
+{"id": "test-00087", "spans": [{"start": 56, "end": 72, "label": "person name", "score": 0.9469220042228699}, {"start": 79, "end": 91, "label": "phone number", "score": 0.9998472929000854}, {"start": 0, "end": 7, "label": "vehicle registration number", "score": 0.911693811416626}], "score": null, "ms": 108.75670799941872}
+{"id": "test-00088", "spans": [{"start": 3, "end": 7, "label": "person name", "score": 0.9597197771072388}, {"start": 15, "end": 42, "label": "address", "score": 0.551395833492279}, {"start": 55, "end": 65, "label": "national identity card number", "score": 0.9309292435646057}], "score": null, "ms": 106.89245799949276}
+{"id": "test-00089", "spans": [{"start": 61, "end": 71, "label": "date of birth", "score": 0.9999974966049194}], "score": null, "ms": 103.27912499997183}
+{"id": "test-00090", "spans": [], "score": null, "ms": 100.01283399833483}
+{"id": "test-00091", "spans": [], "score": null, "ms": 109.20429199904902}
+{"id": "test-00092", "spans": [], "score": null, "ms": 100.98687500067172}
+{"id": "test-00093", "spans": [], "score": null, "ms": 121.70720900030574}
+{"id": "test-00094", "spans": [], "score": null, "ms": 97.42487500261632}
+{"id": "test-00095", "spans": [], "score": null, "ms": 98.41770800267113}
+{"id": "test-00096", "spans": [], "score": null, "ms": 110.5831249988114}
+{"id": "test-00097", "spans": [], "score": null, "ms": 98.96979200129863}
+{"id": "test-00098", "spans": [], "score": null, "ms": 98.36241700031678}
+{"id": "test-00099", "spans": [], "score": null, "ms": 105.67070899924147}
+{"id": "test-00100", "spans": [], "score": null, "ms": 112.77237499962212}
+{"id": "test-00101", "spans": [], "score": null, "ms": 100.03570800108719}
+{"id": "test-00102", "spans": [], "score": null, "ms": 106.33908300223993}
+{"id": "test-00103", "spans": [], "score": null, "ms": 125.81670899817254}
+{"id": "test-00104", "spans": [], "score": null, "ms": 118.93954200058943}
+{"id": "test-00105", "spans": [], "score": null, "ms": 118.82191699987743}
+{"id": "test-00106", "spans": [], "score": null, "ms": 100.70849999829079}
+{"id": "test-00107", "spans": [], "score": null, "ms": 103.5984579975775}
+{"id": "test-00108", "spans": [], "score": null, "ms": 103.42350000064471}
+{"id": "test-00109", "spans": [], "score": null, "ms": 102.88366600070731}
+{"id": "test-00110", "spans": [], "score": null, "ms": 103.65687500234344}
+{"id": "test-00111", "spans": [], "score": null, "ms": 99.02083399720141}
+{"id": "test-00112", "spans": [], "score": null, "ms": 98.86312500020722}
+{"id": "test-00113", "spans": [], "score": null, "ms": 98.1969160020526}
+{"id": "test-00114", "spans": [], "score": null, "ms": 100.7194170015282}
+{"id": "test-00115", "spans": [], "score": null, "ms": 104.31475000223145}
+{"id": "test-00116", "spans": [], "score": null, "ms": 106.65095799777191}
+{"id": "test-00117", "spans": [], "score": null, "ms": 136.19633400230668}
+{"id": "test-00118", "spans": [], "score": null, "ms": 103.45212500033085}
+{"id": "test-00119", "spans": [], "score": null, "ms": 97.2473749970959}
+{"id": "test-00120", "spans": [{"start": 5, "end": 17, "label": "person name", "score": 0.9959635734558105}], "score": null, "ms": 103.78795799988438}
+{"id": "test-00121", "spans": [{"start": 27, "end": 37, "label": "national identity card number", "score": 0.9953267574310303}], "score": null, "ms": 105.93449999942095}
+{"id": "test-00122", "spans": [{"start": 19, "end": 30, "label": "address", "score": 0.6836298704147339}, {"start": 61, "end": 73, "label": "phone number", "score": 0.9999847412109375}], "score": null, "ms": 101.82629100017948}
+{"id": "test-00123", "spans": [{"start": 58, "end": 65, "label": "exam index number", "score": 0.8485624194145203}], "score": null, "ms": 101.33412499999395}
+{"id": "test-00124", "spans": [{"start": 32, "end": 38, "label": "person name", "score": 0.996044933795929}, {"start": 14, "end": 24, "label": "date of birth", "score": 0.9999969005584717}], "score": null, "ms": 102.77370900075766}
+{"id": "test-00125", "spans": [{"start": 18, "end": 21, "label": "person name", "score": 0.9913232326507568}, {"start": 46, "end": 60, "label": "bank account number", "score": 0.9891523122787476}], "score": null, "ms": 98.34833300192258}
+{"id": "test-00126", "spans": [{"start": 12, "end": 21, "label": "tax identification number", "score": 0.9733856320381165}], "score": null, "ms": 97.97433299900149}
+{"id": "test-00127", "spans": [{"start": 58, "end": 73, "label": "person name", "score": 0.9985346794128418}, {"start": 84, "end": 96, "label": "phone number", "score": 0.9999905824661255}, {"start": 7, "end": 17, "label": "vehicle registration number", "score": 0.969076931476593}], "score": null, "ms": 108.62950000228011}
+{"id": "test-00128", "spans": [{"start": 5, "end": 22, "label": "person name", "score": 0.9907389879226685}, {"start": 89, "end": 101, "label": "national identity card number", "score": 0.9627625942230225}], "score": null, "ms": 126.78037600198877}
+{"id": "test-00129", "spans": [{"start": 75, "end": 85, "label": "date of birth", "score": 0.9999945163726807}, {"start": 9, "end": 16, "label": "exam index number", "score": 0.972942054271698}], "score": null, "ms": 109.09995800102479}
+{"id": "test-00130", "spans": [{"start": 5, "end": 16, "label": "person name", "score": 0.9943311214447021}], "score": null, "ms": 102.79445799824316}
+{"id": "test-00131", "spans": [{"start": 27, "end": 37, "label": "national identity card number", "score": 0.9931783676147461}], "score": null, "ms": 99.83816600288264}
+{"id": "test-00132", "spans": [{"start": 19, "end": 44, "label": "address", "score": 0.657315194606781}, {"start": 75, "end": 87, "label": "phone number", "score": 0.9999978542327881}], "score": null, "ms": 106.77270899759606}
+{"id": "test-00133", "spans": [{"start": 80, "end": 90, "label": "national identity card number", "score": 0.521054744720459}, {"start": 49, "end": 65, "label": "exam index number", "score": 0.8741899728775024}], "score": null, "ms": 101.12587600087863}
+{"id": "test-00134", "spans": [{"start": 32, "end": 44, "label": "person name", "score": 0.987823486328125}, {"start": 14, "end": 24, "label": "date of birth", "score": 0.9999856948852539}], "score": null, "ms": 126.89762499940116}
+{"id": "test-00135", "spans": [{"start": 18, "end": 33, "label": "person name", "score": 0.9957146048545837}, {"start": 58, "end": 71, "label": "bank account number", "score": 0.9818851351737976}], "score": null, "ms": 98.72029200050747}
+{"id": "test-00136", "spans": [{"start": 12, "end": 21, "label": "tax identification number", "score": 0.9739270210266113}], "score": null, "ms": 99.2267500005255}
+{"id": "test-00137", "spans": [{"start": 55, "end": 68, "label": "person name", "score": 0.9989247918128967}, {"start": 79, "end": 91, "label": "phone number", "score": 0.9999994039535522}, {"start": 7, "end": 14, "label": "vehicle registration number", "score": 0.9880260825157166}], "score": null, "ms": 102.86083400205825}
+{"id": "test-00138", "spans": [{"start": 5, "end": 19, "label": "person name", "score": 0.9928998947143555}, {"start": 76, "end": 88, "label": "national identity card number", "score": 0.9486347436904907}], "score": null, "ms": 107.44845799854374}
+{"id": "test-00139", "spans": [{"start": 75, "end": 85, "label": "date of birth", "score": 0.9999948740005493}, {"start": 9, "end": 16, "label": "exam index number", "score": 0.9452059268951416}], "score": null, "ms": 98.4258749995206}
+{"id": "test-00140", "spans": [{"start": 5, "end": 25, "label": "person name", "score": 0.9955845475196838}], "score": null, "ms": 103.1945419999829}
+{"id": "test-00141", "spans": [{"start": 27, "end": 39, "label": "national identity card number", "score": 0.9966187477111816}], "score": null, "ms": 120.3552499973739}
+{"id": "test-00142", "spans": [{"start": 19, "end": 27, "label": "address", "score": 0.7462062835693359}, {"start": 58, "end": 70, "label": "phone number", "score": 0.99998939037323}], "score": null, "ms": 102.56295799990767}
+{"id": "test-00143", "spans": [{"start": 58, "end": 65, "label": "exam index number", "score": 0.8802170157432556}], "score": null, "ms": 134.98170800085063}
+{"id": "test-00144", "spans": [{"start": 32, "end": 49, "label": "person name", "score": 0.9899166226387024}, {"start": 14, "end": 24, "label": "date of birth", "score": 0.9999994039535522}], "score": null, "ms": 103.8315829973726}
+{"id": "test-00145", "spans": [{"start": 18, "end": 32, "label": "person name", "score": 0.9955220222473145}, {"start": 57, "end": 67, "label": "bank account number", "score": 0.9798550605773926}], "score": null, "ms": 102.217916999507}
+{"id": "test-00146", "spans": [{"start": 12, "end": 21, "label": "tax identification number", "score": 0.9661453366279602}], "score": null, "ms": 98.84570800204528}
+{"id": "test-00147", "spans": [{"start": 56, "end": 69, "label": "person name", "score": 0.9989129304885864}, {"start": 80, "end": 92, "label": "phone number", "score": 0.9999983310699463}, {"start": 7, "end": 15, "label": "vehicle registration number", "score": 0.9811584949493408}], "score": null, "ms": 105.16325000207871}
+{"id": "test-00148", "spans": [{"start": 5, "end": 17, "label": "person name", "score": 0.993388295173645}, {"start": 85, "end": 95, "label": "national identity card number", "score": 0.9371647834777832}], "score": null, "ms": 109.17116700147744}
+{"id": "test-00149", "spans": [{"start": 75, "end": 85, "label": "date of birth", "score": 0.9999929666519165}, {"start": 9, "end": 16, "label": "exam index number", "score": 0.963953971862793}], "score": null, "ms": 97.73008299816865}
+{"id": "test-00150", "spans": [], "score": null, "ms": 94.6140829983051}
+{"id": "test-00151", "spans": [], "score": null, "ms": 98.23937499822932}
+{"id": "test-00152", "spans": [{"start": 17, "end": 26, "label": "national identity card number", "score": 0.5695701837539673}], "score": null, "ms": 100.6771660031518}
+{"id": "test-00153", "spans": [], "score": null, "ms": 101.65587500159745}
+{"id": "test-00154", "spans": [], "score": null, "ms": 94.76970800096751}
+{"id": "test-00155", "spans": [], "score": null, "ms": 98.4070829981647}
+{"id": "test-00156", "spans": [], "score": null, "ms": 106.91195799881825}
+{"id": "test-00157", "spans": [], "score": null, "ms": 104.35354199944413}
+{"id": "test-00158", "spans": [], "score": null, "ms": 94.99333400162868}
+{"id": "test-00159", "spans": [], "score": null, "ms": 103.6608750000596}
+{"id": "test-00160", "spans": [], "score": null, "ms": 97.22150000015972}
+{"id": "test-00161", "spans": [], "score": null, "ms": 105.6777499979944}
+{"id": "test-00162", "spans": [], "score": null, "ms": 98.44741699998849}
+{"id": "test-00163", "spans": [], "score": null, "ms": 94.16795899960562}
+{"id": "test-00164", "spans": [], "score": null, "ms": 95.4024999991816}
+{"id": "test-00165", "spans": [], "score": null, "ms": 100.53991700260667}
+{"id": "test-00166", "spans": [], "score": null, "ms": 103.60962500271853}
+{"id": "test-00167", "spans": [], "score": null, "ms": 98.68500000084168}
+{"id": "test-00168", "spans": [], "score": null, "ms": 107.59937500188244}
+{"id": "test-00169", "spans": [], "score": null, "ms": 113.43275000035646}
+{"id": "test-00170", "spans": [], "score": null, "ms": 101.76670899818419}
+{"id": "test-00171", "spans": [], "score": null, "ms": 98.09462499833899}
+{"id": "test-00172", "spans": [], "score": null, "ms": 94.14683399882051}
+{"id": "test-00173", "spans": [{"start": 17, "end": 26, "label": "national identity card number", "score": 0.5497686862945557}], "score": null, "ms": 93.96995800125296}
+{"id": "test-00174", "spans": [], "score": null, "ms": 93.81529199890792}
+{"id": "test-00175", "spans": [], "score": null, "ms": 98.56054200281505}
+{"id": "test-00176", "spans": [], "score": null, "ms": 103.3013749984093}
+{"id": "test-00177", "spans": [], "score": null, "ms": 95.85954199792468}
+{"id": "test-00178", "spans": [], "score": null, "ms": 99.61037500033854}
+{"id": "test-00179", "spans": [], "score": null, "ms": 100.61945900088176}
+{"id": "test-00180", "spans": [{"start": 9, "end": 25, "label": "person name", "score": 0.993366539478302}, {"start": 45, "end": 53, "label": "passport number", "score": 0.988444447517395}], "score": null, "ms": 106.03883300063899}
+{"id": "test-00181", "spans": [{"start": 20, "end": 30, "label": "national identity card number", "score": 0.765988826751709}], "score": null, "ms": 115.93083399930038}
+{"id": "test-00182", "spans": [{"start": 25, "end": 46, "label": "address", "score": 0.6035254597663879}, {"start": 69, "end": 81, "label": "phone number", "score": 0.9999798536300659}], "score": null, "ms": 107.81354199934867}
+{"id": "test-00183", "spans": [{"start": 51, "end": 62, "label": "exam index number", "score": 0.9565637707710266}], "score": null, "ms": 99.58454199659172}
+{"id": "test-00184", "spans": [{"start": 32, "end": 49, "label": "person name", "score": 0.9914363026618958}, {"start": 15, "end": 25, "label": "date of birth", "score": 0.9999992847442627}], "score": null, "ms": 103.33870799877332}
+{"id": "test-00185", "spans": [{"start": 18, "end": 36, "label": "person name", "score": 0.9823494553565979}, {"start": 0, "end": 17, "label": "person name", "score": 0.8603051900863647}, {"start": 56, "end": 68, "label": "bank account number", "score": 0.8172234296798706}], "score": null, "ms": 100.45595900010085}
+{"id": "test-00186", "spans": [{"start": 13, "end": 22, "label": "tax identification number", "score": 0.784882664680481}], "score": null, "ms": 101.8842500016035}
+{"id": "test-00187", "spans": [{"start": 60, "end": 76, "label": "person name", "score": 0.9990274906158447}, {"start": 85, "end": 97, "label": "phone number", "score": 0.9999867677688599}, {"start": 3, "end": 11, "label": "vehicle registration number", "score": 0.888576090335846}], "score": null, "ms": 114.38024999733898}
+{"id": "test-00188", "spans": [{"start": 0, "end": 18, "label": "person name", "score": 0.8698455691337585}, {"start": 61, "end": 75, "label": "national identity card number", "score": 0.8873019218444824}], "score": null, "ms": 127.45962500048336}
+{"id": "test-00189", "spans": [{"start": 59, "end": 69, "label": "date of birth", "score": 0.9999939203262329}, {"start": 13, "end": 20, "label": "exam index number", "score": 0.9673532843589783}], "score": null, "ms": 106.25162499854923}
+{"id": "test-00190", "spans": [{"start": 9, "end": 14, "label": "person name", "score": 0.883340060710907}, {"start": 34, "end": 42, "label": "passport number", "score": 0.9908971190452576}], "score": null, "ms": 106.60570900290622}
+{"id": "test-00191", "spans": [{"start": 16, "end": 32, "label": "national identity card number", "score": 0.7387444376945496}], "score": null, "ms": 120.48516600043513}
+{"id": "test-00192", "spans": [{"start": 25, "end": 52, "label": "address", "score": 0.6651230454444885}, {"start": 75, "end": 87, "label": "phone number", "score": 0.9999902248382568}], "score": null, "ms": 107.48945800150977}
+{"id": "test-00193", "spans": [{"start": 51, "end": 62, "label": "exam index number", "score": 0.9496824741363525}], "score": null, "ms": 107.8687910012377}
+{"id": "test-00194", "spans": [{"start": 15, "end": 25, "label": "date of birth", "score": 0.999997615814209}], "score": null, "ms": 103.37587499816436}
+{"id": "test-00195", "spans": [{"start": 18, "end": 40, "label": "person name", "score": 0.9620009660720825}, {"start": 60, "end": 70, "label": "bank account number", "score": 0.9065014123916626}], "score": null, "ms": 98.56491699974868}
+{"id": "test-00196", "spans": [{"start": 9, "end": 22, "label": "tax identification number", "score": 0.8447155952453613}], "score": null, "ms": 100.95991699927254}
+{"id": "test-00197", "spans": [{"start": 60, "end": 75, "label": "person name", "score": 0.9995790123939514}, {"start": 84, "end": 96, "label": "phone number", "score": 0.9999876022338867}, {"start": 0, "end": 11, "label": "vehicle registration number", "score": 0.879509449005127}], "score": null, "ms": 106.6261250016396}
+{"id": "test-00198", "spans": [{"start": 5, "end": 18, "label": "person name", "score": 0.9678473472595215}, {"start": 61, "end": 75, "label": "national identity card number", "score": 0.8925814628601074}], "score": null, "ms": 103.48941600022954}
+{"id": "test-00199", "spans": [{"start": 59, "end": 69, "label": "date of birth", "score": 0.9999994039535522}, {"start": 13, "end": 20, "label": "exam index number", "score": 0.9644026756286621}], "score": null, "ms": 110.65112500000396}
+{"id": "test-00200", "spans": [{"start": 9, "end": 27, "label": "person name", "score": 0.7830461263656616}, {"start": 47, "end": 55, "label": "passport number", "score": 0.9889953136444092}], "score": null, "ms": 105.64475000137463}
+{"id": "test-00201", "spans": [{"start": 16, "end": 32, "label": "national identity card number", "score": 0.7782487869262695}], "score": null, "ms": 103.63670900187572}
+{"id": "test-00202", "spans": [{"start": 25, "end": 44, "label": "address", "score": 0.6056803464889526}, {"start": 67, "end": 77, "label": "phone number", "score": 0.9994420409202576}], "score": null, "ms": 125.00541699773748}
+{"id": "test-00203", "spans": [{"start": 51, "end": 62, "label": "exam index number", "score": 0.9493072032928467}], "score": null, "ms": 99.96166600103606}
+{"id": "test-00204", "spans": [{"start": 32, "end": 48, "label": "person name", "score": 0.9803276658058167}, {"start": 15, "end": 25, "label": "date of birth", "score": 0.9999992847442627}], "score": null, "ms": 110.94516699813539}
+{"id": "test-00205", "spans": [{"start": 56, "end": 66, "label": "bank account number", "score": 0.827334463596344}], "score": null, "ms": 100.04225000011502}
+{"id": "test-00206", "spans": [{"start": 13, "end": 22, "label": "tax identification number", "score": 0.8087558150291443}], "score": null, "ms": 99.9630000005709}
+{"id": "test-00207", "spans": [{"start": 56, "end": 63, "label": "person name", "score": 0.9986590147018433}, {"start": 72, "end": 82, "label": "phone number", "score": 0.9999717473983765}, {"start": 0, "end": 7, "label": "vehicle registration number", "score": 0.9728538990020752}], "score": null, "ms": 103.85358299754444}
+{"id": "test-00208", "spans": [{"start": 5, "end": 23, "label": "person name", "score": 0.96173095703125}, {"start": 69, "end": 83, "label": "national identity card number", "score": 0.7333423495292664}], "score": null, "ms": 104.96879199854448}
+{"id": "test-00209", "spans": [{"start": 59, "end": 69, "label": "date of birth", "score": 0.8921918272972107}, {"start": 13, "end": 20, "label": "exam index number", "score": 0.9719048738479614}], "score": null, "ms": 102.87616699861246}
+{"id": "test-00210", "spans": [], "score": null, "ms": 98.288290999335}
+{"id": "test-00211", "spans": [], "score": null, "ms": 102.68295800051419}
+{"id": "test-00212", "spans": [], "score": null, "ms": 98.85637499974109}
+{"id": "test-00213", "spans": [], "score": null, "ms": 100.07320900331251}
+{"id": "test-00214", "spans": [], "score": null, "ms": 103.35516700070002}
+{"id": "test-00215", "spans": [{"start": 28, "end": 42, "label": "phone number", "score": 0.759207546710968}], "score": null, "ms": 94.455750000634}
+{"id": "test-00216", "spans": [], "score": null, "ms": 98.15833299944643}
+{"id": "test-00217", "spans": [], "score": null, "ms": 94.79370799817843}
+{"id": "test-00218", "spans": [], "score": null, "ms": 93.94245799921919}
+{"id": "test-00219", "spans": [], "score": null, "ms": 102.79383300076006}
+{"id": "test-00220", "spans": [], "score": null, "ms": 101.09016700153006}
+{"id": "test-00221", "spans": [], "score": null, "ms": 97.30433299773722}
+{"id": "test-00222", "spans": [], "score": null, "ms": 101.75270800027647}
+{"id": "test-00223", "spans": [], "score": null, "ms": 99.16295800212538}
+{"id": "test-00224", "spans": [], "score": null, "ms": 98.95254200091586}
+{"id": "test-00225", "spans": [], "score": null, "ms": 98.99862499878509}
+{"id": "test-00226", "spans": [], "score": null, "ms": 99.94479200031492}
+{"id": "test-00227", "spans": [], "score": null, "ms": 114.92954200002714}
+{"id": "test-00228", "spans": [], "score": null, "ms": 113.9673750003567}
+{"id": "test-00229", "spans": [], "score": null, "ms": 99.7472499984724}
+{"id": "test-00230", "spans": [], "score": null, "ms": 100.32000000137486}
+{"id": "test-00231", "spans": [], "score": null, "ms": 114.39183399852482}
+{"id": "test-00232", "spans": [], "score": null, "ms": 101.63037500024075}
+{"id": "test-00233", "spans": [], "score": null, "ms": 98.74987500006682}
+{"id": "test-00234", "spans": [], "score": null, "ms": 102.61883299972396}
+{"id": "test-00235", "spans": [], "score": null, "ms": 139.55833300133236}
+{"id": "test-00236", "spans": [], "score": null, "ms": 107.74758399929851}
+{"id": "test-00237", "spans": [{"start": 8, "end": 18, "label": "date of birth", "score": 0.8427129983901978}], "score": null, "ms": 101.85424999872339}
+{"id": "test-00238", "spans": [], "score": null, "ms": 118.09691599773942}
+{"id": "test-00239", "spans": [], "score": null, "ms": 100.52899999936926}
+{"id": "test-00240", "spans": [{"start": 9, "end": 23, "label": "person name", "score": 0.9946292042732239}, {"start": 38, "end": 46, "label": "passport number", "score": 0.9913832545280457}], "score": null, "ms": 104.80720800114796}
+{"id": "test-00241", "spans": [{"start": 15, "end": 25, "label": "national identity card number", "score": 0.9752224683761597}], "score": null, "ms": 98.09933299766271}
+{"id": "test-00242", "spans": [{"start": 22, "end": 44, "label": "address", "score": 0.5171365141868591}, {"start": 65, "end": 77, "label": "phone number", "score": 0.9997629523277283}], "score": null, "ms": 106.34737500004121}
+{"id": "test-00243", "spans": [{"start": 65, "end": 75, "label": "national identity card number", "score": 0.8338122963905334}, {"start": 65, "end": 75, "label": "tax identification number", "score": 0.6323816180229187}, {"start": 52, "end": 59, "label": "exam index number", "score": 0.9482784867286682}], "score": null, "ms": 102.78633300185902}
+{"id": "test-00244", "spans": [{"start": 38, "end": 50, "label": "person name", "score": 0.9906479716300964}, {"start": 5, "end": 15, "label": "date of birth", "score": 0.9999967813491821}], "score": null, "ms": 103.3083340007579}
+{"id": "test-00245", "spans": [{"start": 9, "end": 24, "label": "person name", "score": 0.9928116202354431}, {"start": 55, "end": 68, "label": "bank account number", "score": 0.9916063547134399}], "score": null, "ms": 134.0899580027326}
+{"id": "test-00246", "spans": [{"start": 8, "end": 17, "label": "tax identification number", "score": 0.982980489730835}], "score": null, "ms": 106.59299999679206}
+{"id": "test-00247", "spans": [{"start": 51, "end": 69, "label": "person name", "score": 0.9983978867530823}, {"start": 78, "end": 90, "label": "phone number", "score": 0.9999821186065674}, {"start": 0, "end": 7, "label": "vehicle registration number", "score": 0.9706552028656006}], "score": null, "ms": 101.66758299965295}
+{"id": "test-00248", "spans": [{"start": 5, "end": 9, "label": "person name", "score": 0.8982434868812561}, {"start": 64, "end": 76, "label": "national identity card number", "score": 0.9312952160835266}], "score": null, "ms": 103.58420799821033}
+{"id": "test-00249", "spans": [{"start": 58, "end": 68, "label": "date of birth", "score": 0.999998927116394}, {"start": 6, "end": 13, "label": "exam index number", "score": 0.9818666577339172}], "score": null, "ms": 103.29112500039628}
+{"id": "test-00250", "spans": [{"start": 9, "end": 13, "label": "person name", "score": 0.9849329590797424}, {"start": 28, "end": 36, "label": "passport number", "score": 0.9699513912200928}], "score": null, "ms": 100.30170800018823}
+{"id": "test-00251", "spans": [{"start": 15, "end": 27, "label": "national identity card number", "score": 0.9744826555252075}], "score": null, "ms": 97.3395420005545}
+{"id": "test-00252", "spans": [{"start": 69, "end": 79, "label": "phone number", "score": 0.9979481101036072}], "score": null, "ms": 113.21412499819417}
+{"id": "test-00253", "spans": [{"start": 65, "end": 77, "label": "national identity card number", "score": 0.8353337645530701}, {"start": 65, "end": 77, "label": "tax identification number", "score": 0.5145235061645508}, {"start": 52, "end": 59, "label": "exam index number", "score": 0.9565030336380005}], "score": null, "ms": 112.38754199803225}
+{"id": "test-00254", "spans": [{"start": 38, "end": 53, "label": "person name", "score": 0.989730715751648}, {"start": 5, "end": 15, "label": "date of birth", "score": 0.9998602867126465}], "score": null, "ms": 109.9605839990545}
+{"id": "test-00255", "spans": [{"start": 9, "end": 30, "label": "person name", "score": 0.9857314229011536}, {"start": 61, "end": 75, "label": "bank account number", "score": 0.9922260046005249}], "score": null, "ms": 101.7439170027501}
+{"id": "test-00256", "spans": [{"start": 8, "end": 17, "label": "tax identification number", "score": 0.9797149300575256}], "score": null, "ms": 94.63045899974531}
+{"id": "test-00257", "spans": [{"start": 54, "end": 59, "label": "person name", "score": 0.9997283816337585}, {"start": 68, "end": 78, "label": "phone number", "score": 0.9999760389328003}, {"start": 0, "end": 10, "label": "vehicle registration number", "score": 0.9396169781684875}], "score": null, "ms": 101.22554099871195}
+{"id": "test-00258", "spans": [{"start": 5, "end": 19, "label": "person name", "score": 0.99580979347229}, {"start": 73, "end": 83, "label": "national identity card number", "score": 0.9720379710197449}], "score": null, "ms": 105.92704100054107}
+{"id": "test-00259", "spans": [{"start": 58, "end": 68, "label": "date of birth", "score": 0.9999984502792358}, {"start": 6, "end": 13, "label": "exam index number", "score": 0.9836517572402954}], "score": null, "ms": 107.83620900110691}
+{"id": "test-00260", "spans": [{"start": 9, "end": 13, "label": "person name", "score": 0.9841079711914062}, {"start": 28, "end": 36, "label": "passport number", "score": 0.9743658304214478}], "score": null, "ms": 115.74900000050548}
+{"id": "test-00261", "spans": [{"start": 15, "end": 25, "label": "national identity card number", "score": 0.9772018194198608}], "score": null, "ms": 106.39337500106194}
+{"id": "test-00262", "spans": [{"start": 60, "end": 72, "label": "phone number", "score": 0.9996761083602905}], "score": null, "ms": 111.06612499861512}
+{"id": "test-00263", "spans": [{"start": 65, "end": 75, "label": "national identity card number", "score": 0.880781888961792}, {"start": 52, "end": 59, "label": "exam index number", "score": 0.9712156653404236}], "score": null, "ms": 118.26579099943046}
+{"id": "test-00264", "spans": [{"start": 38, "end": 46, "label": "person name", "score": 0.9929600358009338}, {"start": 5, "end": 15, "label": "date of birth", "score": 0.9999911785125732}], "score": null, "ms": 123.2283749995986}
+{"id": "test-00265", "spans": [{"start": 9, "end": 15, "label": "person name", "score": 0.9205672144889832}, {"start": 46, "end": 56, "label": "bank account number", "score": 0.9524037837982178}], "score": null, "ms": 100.42354200049886}
+{"id": "test-00266", "spans": [{"start": 8, "end": 17, "label": "tax identification number", "score": 0.9833306670188904}], "score": null, "ms": 101.7905000007886}
+{"id": "test-00267", "spans": [{"start": 51, "end": 72, "label": "person name", "score": 0.9993732571601868}, {"start": 81, "end": 93, "label": "phone number", "score": 0.9999854564666748}, {"start": 0, "end": 7, "label": "vehicle registration number", "score": 0.981084406375885}], "score": null, "ms": 105.31429200273124}
+{"id": "test-00268", "spans": [{"start": 5, "end": 17, "label": "person name", "score": 0.9911605715751648}, {"start": 68, "end": 80, "label": "national identity card number", "score": 0.9596949219703674}], "score": null, "ms": 109.34120900128619}
+{"id": "test-00269", "spans": [{"start": 58, "end": 68, "label": "date of birth", "score": 0.9999827146530151}, {"start": 6, "end": 13, "label": "exam index number", "score": 0.9760493040084839}], "score": null, "ms": 102.86504099713056}
+{"id": "test-00270", "spans": [], "score": null, "ms": 115.99441599901184}
+{"id": "test-00271", "spans": [], "score": null, "ms": 118.72154199954821}
+{"id": "test-00272", "spans": [], "score": null, "ms": 97.79808299936121}
+{"id": "test-00273", "spans": [], "score": null, "ms": 101.91899999699672}
+{"id": "test-00274", "spans": [{"start": 5, "end": 13, "label": "passport number", "score": 0.525166392326355}], "score": null, "ms": 99.48104100112687}
+{"id": "test-00275", "spans": [{"start": 24, "end": 38, "label": "phone number", "score": 0.5802996158599854}], "score": null, "ms": 94.5382910031185}
+{"id": "test-00276", "spans": [], "score": null, "ms": 101.95683300116798}
+{"id": "test-00277", "spans": [], "score": null, "ms": 105.36354199939524}
+{"id": "test-00278", "spans": [], "score": null, "ms": 94.66916699966532}
+{"id": "test-00279", "spans": [], "score": null, "ms": 135.193457997957}
+{"id": "test-00280", "spans": [], "score": null, "ms": 105.88854200250353}
+{"id": "test-00281", "spans": [], "score": null, "ms": 106.10795799948392}
+{"id": "test-00282", "spans": [], "score": null, "ms": 103.01495899693691}
+{"id": "test-00283", "spans": [], "score": null, "ms": 103.85441600010381}
+{"id": "test-00284", "spans": [], "score": null, "ms": 105.38375000032829}
+{"id": "test-00285", "spans": [], "score": null, "ms": 107.14458399888827}
+{"id": "test-00286", "spans": [], "score": null, "ms": 107.67774999840185}
+{"id": "test-00287", "spans": [], "score": null, "ms": 107.54699999961304}
+{"id": "test-00288", "spans": [], "score": null, "ms": 126.94195799849695}
+{"id": "test-00289", "spans": [], "score": null, "ms": 113.26879199987161}
+{"id": "test-00290", "spans": [], "score": null, "ms": 108.66958300175611}
+{"id": "test-00291", "spans": [], "score": null, "ms": 112.39750000095228}
+{"id": "test-00292", "spans": [], "score": null, "ms": 97.22929199779173}
+{"id": "test-00293", "spans": [], "score": null, "ms": 105.208875000244}
+{"id": "test-00294", "spans": [], "score": null, "ms": 102.68504099803977}
+{"id": "test-00295", "spans": [], "score": null, "ms": 96.33379099977901}
+{"id": "test-00296", "spans": [], "score": null, "ms": 109.75416700239293}
+{"id": "test-00297", "spans": [], "score": null, "ms": 128.13054200159968}
+{"id": "test-00298", "spans": [], "score": null, "ms": 103.78220799975679}
+{"id": "test-00299", "spans": [], "score": null, "ms": 101.34225000001607}
