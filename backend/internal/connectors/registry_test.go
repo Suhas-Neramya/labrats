@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/masking"
 )
 
 type fakeConnector struct {
@@ -182,5 +183,68 @@ func TestCatalogRoutes(t *testing.T) {
 	mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/services?category=nope", nil))
 	if w.Code != 400 {
 		t.Fatalf("bad category status %d", w.Code)
+	}
+}
+
+// stubMasker swaps "⟦pii:x:1⟧" for a real value, as the placeholder store does.
+type stubMasker struct{ masking.Masker }
+
+func (stubMasker) UnmaskArgs(_ context.Context, args map[string]any) (map[string]any, error) {
+	out := map[string]any{}
+	for k, v := range args {
+		s, _ := v.(string)
+		if strings.Contains(s, "⟦pii:bad:") {
+			return nil, masking.ErrUnknownHandle
+		}
+		out[k] = strings.ReplaceAll(s, "⟦pii:nic:1⟧", "912345678V")
+	}
+	return out, nil
+}
+
+func (stubMasker) Unmask(_ context.Context, handle string) (masking.Value, error) {
+	if handle == "⟦pii:nic:"+strings.Repeat("a", 32)+"⟧" {
+		return masking.Value{Kind: masking.PIIKind("nic"), Text: "912345678V"}, nil
+	}
+	return masking.Value{}, masking.ErrUnknownHandle
+}
+
+func TestCallUnmasksBeforeTheHandlerRuns(t *testing.T) {
+	var got []string
+	spy := contract.NewTool("drp_check", "Spy.", func(_ context.Context, in struct {
+		Value string `json:"value"`
+	}) (any, error) {
+		got = append(got, in.Value)
+		return nil, nil
+	})
+	r := MustNew(fake("drp", spy))
+	r.SetMasker(stubMasker{})
+	if _, err := r.Call(t.Context(), "drp_check", map[string]any{"value": "⟦pii:nic:1⟧"}); err != nil || len(got) != 1 || got[0] != "912345678V" {
+		t.Fatalf("handler got %v, err %v", got, err)
+	}
+	if _, err := r.Call(t.Context(), "drp_check", map[string]any{"value": "⟦pii:bad:1⟧"}); err == nil || len(got) != 1 {
+		t.Fatalf("an unresolved placeholder must stop the call: handler calls %v, err %v", got, err)
+	}
+}
+
+func TestShowSensitiveValueReturnsASurfaceWithoutTheValue(t *testing.T) {
+	r := MustNew()
+	r.SetMasker(stubMasker{})
+	var show contract.Tool
+	for _, tool := range r.CoreTools() {
+		if tool.Name == "show_sensitive_value" {
+			show = tool
+		}
+	}
+	handle := "⟦pii:nic:" + strings.Repeat("a", 32) + "⟧"
+	res, err := show.Handler(t.Context(), map[string]any{"handle": handle, "label": "Your NIC"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, _ := json.Marshal(res.Data)
+	if strings.Contains(string(encoded), "912345678") || !strings.Contains(string(encoded), handle) || !strings.Contains(string(encoded), `"createSurface"`) {
+		t.Fatalf("result: %s", encoded)
+	}
+	if _, err := show.Handler(t.Context(), map[string]any{"handle": "⟦pii:nic:" + strings.Repeat("b", 32) + "⟧"}); err == nil {
+		t.Fatal("unknown handle accepted")
 	}
 }

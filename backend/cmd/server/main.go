@@ -45,6 +45,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	mux := http.NewServeMux()
 	store.Register(mux)
 	client.SetMasker(store.Masker())
+	mcpSvc.Registry.SetMasker(store.Masker())
+	registerSensitiveValues(mux, store.Masker())
 	if worker.Options == nil {
 		worker.Options = &examoptions.Client{}
 	}

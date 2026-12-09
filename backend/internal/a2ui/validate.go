@@ -112,6 +112,12 @@ func checkComponent(component map[string]any, byID map[string]map[string]any) er
 func validateComponent(id, kind string, c map[string]any) error {
 	switch kind {
 	case "Text":
+		if isBinding(c["text"]) {
+			if c["variant"] != "body" {
+				return fmt.Errorf("a2ui: bound text %q must be body text", id)
+			}
+			break
+		}
 		text, ok := c["text"].(string)
 		variant, _ := c["variant"].(string)
 		if !ok || len(text) > maxTextBytes || (variant != "" && variant != "body" && variant != "caption") {

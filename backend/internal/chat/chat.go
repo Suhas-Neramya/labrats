@@ -249,10 +249,13 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 						return Response{Message: message, LookupID: lookupID}, nil
 					}
 				}
-				if p.FunctionResponse != nil && p.FunctionResponse.Name == "get_service_form" {
+				if p.FunctionResponse != nil && (p.FunctionResponse.Name == "get_service_form" || p.FunctionResponse.Name == "show_sensitive_value") {
 					a2ui = trustedA2UI(p.FunctionResponse.Response)
 					if len(a2ui) > 0 {
 						message := map[string]string{"en": "Complete the required fields below.", "si": "පහත අවශ්‍ය තොරතුරු සම්පූර්ණ කරන්න.", "ta": "கீழே உள்ள தேவையான புலங்களை நிரப்பவும்."}[language]
+						if p.FunctionResponse.Name == "show_sensitive_value" {
+							message = map[string]string{"en": "Your value is shown below, only to you. I can't see it.", "si": "ඔබගේ අගය පහත ඔබට පමණක් පෙන්වයි. මට එය නොපෙනේ.", "ta": "உங்கள் மதிப்பு கீழே உங்களுக்கு மட்டும் காட்டப்படுகிறது. என்னால் அதைப் பார்க்க முடியாது."}[language]
+						}
 						return Response{Message: message, A2UI: a2ui}, nil
 					}
 				}

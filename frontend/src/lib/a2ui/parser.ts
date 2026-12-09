@@ -8,14 +8,14 @@ export type A2UIOption = { label: string; value: string };
 export type A2UIBinding = { '@path': string };
 export type A2UICheck = { condition: { '@call': 'required' | 'regex'; args: { value: A2UIBinding; pattern?: string } }; message: string };
 export type A2UIComponent = {
-  id: string; component: string; children?: string[]; text?: string; variant?: string;
+  id: string; component: string; children?: string[]; text?: string | A2UIBinding; variant?: string;
   options?: A2UIOption[]; value?: A2UIBinding; label?: string; child?: string;
   action?: { event: { name: string; context: Record<string, A2UIBinding> } };
   '@checks'?: A2UICheck[];
 };
 export type A2UISurface = {
   surfaceId: string;
-  profile: 'exam' | 'doenets' | 'result';
+  profile: 'exam' | 'doenets' | 'result' | 'sensitive';
   components: Map<string, A2UIComponent>;
   /** Initial data model. Picker paths hold string lists, text paths hold strings. */
   model: Record<string, string[] | string>;
@@ -34,7 +34,9 @@ const profiles = [
   ['exam', /^exam_lookup_[a-f0-9]{24}$/],
   ['doenets', /^doenets_services_[a-f0-9]{24}$/],
   ['result', /^exam_result_[a-f0-9]{24}$/],
+  ['sensitive', /^sensitive_value_[a-f0-9]{24}$/],
 ] as const;
+const placeholderPattern = /^⟦pii:[a-z_]+:[0-9a-f]{32}⟧$/;
 const componentKeys: Record<string, string[]> = {
   Column: ['id', 'component', 'children'],
   Row: ['id', 'component', 'children'],
@@ -83,7 +85,8 @@ export function parseA2UI(input: unknown): A2UISurface | null {
     const surfaceId = create.surfaceId;
     const profile = typeof surfaceId === 'string' ? profiles.find(([, pattern]) => pattern.test(surfaceId))?.[0] : undefined;
     if (!profile) return null;
-    const result = profile === 'result';
+    const sensitive = profile === 'sensitive';
+    const result = profile === 'result' || sensitive;
     if (new TextEncoder().encode(JSON.stringify(message)).length > (result ? 131072 : 65536)) return null;
     if (!Array.isArray(create.components) || create.components.length > (result ? 200 : 30) || !record(create.dataModel)) return null;
     const model = create.dataModel;
@@ -100,6 +103,9 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       const section = picked(model.section, item => serviceSections.has(item));
       const language = picked(model.language, item => languages.has(item));
       if (!hasKeys(model, ['section', 'query', 'language']) || section?.length !== 1 || language?.length !== 1 || !boundedText(model.query, 200)) return null;
+    } else if (sensitive) {
+      // The value is never in the surface: only the handle the frontend uses to fetch it for its owner.
+      if (!hasKeys(model, ['handle', 'value']) || typeof model.handle !== 'string' || !placeholderPattern.test(model.handle) || model.value !== '') return null;
     } else if (Object.keys(model).length) return null;
 
     const components = new Map<string, A2UIComponent>();
@@ -116,6 +122,7 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       }
       if (component === 'Text') {
         const text = raw.text;
+        if (sensitive && binding(text, '/value') && raw.variant === 'body') { components.set(raw.id, raw as A2UIComponent); continue; }
         if (typeof text !== 'string' || !boundedText(text, result ? 4000 : 500) || new TextEncoder().encode(text).length > (result ? 4000 : 2000) || !['body', 'caption'].includes(String(raw.variant))) return null;
       }
       if (component === 'ChoicePicker' || component === 'TextField') {
@@ -165,7 +172,8 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       visiting.delete(id); return true;
     };
     if (!visit('root') || visited.size !== components.size) return null;
-    if (result) return buttons === 0 ? { surfaceId, profile, components, model: {} } : null;
+    if (sensitive && !binding(components.get('value')?.text, '/value')) return null;
+    if (result) return buttons === 0 ? { surfaceId, profile, components, model: sensitive ? { handle: String(model.handle) } : {} } : null;
     if (buttons !== 1 || [...components.values()].some(item => item.component === 'Button' && components.get(String(item.child))?.component !== 'Text')) return null;
     for (const path of paths.keys()) if (!(path.slice(1) in model)) return null;
 

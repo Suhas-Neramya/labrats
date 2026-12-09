@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/masking"
 )
 
 // Registry holds the registered connectors. It is read-only after New.
@@ -20,6 +21,7 @@ type Registry struct {
 	owner      map[string]contract.Connector // service ID -> connector, connected services only
 	tools      []contract.Tool
 	byName     map[string]contract.Tool
+	masker     masking.Masker
 }
 
 // New checks and registers connectors. Tool names must be "<agency>_<action>"
@@ -93,12 +95,24 @@ func MustNew(connectors ...contract.Connector) *Registry {
 // Tools returns every connector tool, in registration order.
 func (r *Registry) Tools() []contract.Tool { return slices.Clone(r.tools) }
 
-// Call runs a connector tool. Every connector call goes through here, so this is
-// where arguments will be unmasked before the handler sees them (Contract 3).
+// SetMasker turns on unmasking. Call it once at startup, before serving.
+func (r *Registry) SetMasker(m masking.Masker) { r.masker = m }
+
+// Call runs a connector tool. Every connector call goes through here: with a
+// masker set, placeholders in the arguments are replaced by their values first,
+// so a handler never sees a placeholder (Contract 3). A placeholder that cannot
+// be resolved stops the call; the handler never runs with a placeholder left in.
 func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (contract.Result, error) {
 	t, ok := r.byName[name]
 	if !ok || t.Handler == nil {
 		return contract.Result{}, fmt.Errorf("unknown tool %q", name)
+	}
+	if r.masker != nil {
+		real, err := r.masker.UnmaskArgs(ctx, args)
+		if err != nil {
+			return contract.Result{}, errors.New("a protected value in the request could not be used; ask the user to try again")
+		}
+		args = real
 	}
 	return t.Handler(ctx, args)
 }
