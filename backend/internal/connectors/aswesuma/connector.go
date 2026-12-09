@@ -20,7 +20,7 @@ const (
 	refPattern  = `^(?:HH-)?[0-9]{1,2}-[0-9]{1,2}-[0-9]{2}-[0-9]{2}-[0-9]{3}-[0-9]{5}$`
 	toolStatus  = "aswesuma_check_status"
 	toolInfo    = "aswesuma_get_guidance"
-	statusFound = "Aswesuma record found. The details are shown to the user in the app; they are not available to you."
+	statusFound = "An Aswesuma record was found. Its details are private and are not available to you."
 	statusNone  = "No Aswesuma record was found for that number."
 )
 
@@ -35,9 +35,8 @@ var (
 // public lists show third parties' data. This tool only runs when the user
 // starts it from their own request and checks one number per call. It never
 // returns names, addresses or bank details, and never lists households.
-// It is not in connectors.All yet: Registry.Call does not unmask arguments
-// (ticket 10), so the NIC would reach it as a placeholder, and nothing supplies
-// the owner (see WithOwner) or a UI channel for the private fields yet.
+// It is not in connectors.All: Registry.Call does not unmask arguments yet, so
+// the NIC would arrive as a placeholder, and nothing supplies the owner.
 type Adapter struct {
 	client  *Client
 	limiter *limiter
@@ -64,7 +63,7 @@ func (*Adapter) Agency() contract.Agency {
 
 func (*Adapter) Services() []contract.Service {
 	return []contract.Service{{
-		ID: "aswesuma-status", AgencyID: agencyID, Category: "welfare", Kind: contract.KindStatus, Connected: true,
+		ID: "aswesuma-status", AgencyID: agencyID, Category: "welfare", Kind: contract.KindStatus, Connected: false, // fixtures are synthetic; set true once the portal markup is recorded and registered
 		Title:   contract.I18n{En: "Check Aswesuma status"},
 		Summary: contract.I18n{En: "Check whether your household is in the Aswesuma registry, and get the steps to update your details or appeal."},
 		Inputs: []contract.InputSpec{
@@ -109,7 +108,7 @@ func statusSchema() *jsonschema.Schema {
 	}
 }
 
-// checkStatus receives unmasked arguments (Contract 3). Errors never include
+// checkStatus receives unmasked arguments. Errors never include
 // the NIC or household reference.
 func (c *Adapter) checkStatus(ctx context.Context, in map[string]any) (contract.Result, error) {
 	by, _ := in["lookup_by"].(string)

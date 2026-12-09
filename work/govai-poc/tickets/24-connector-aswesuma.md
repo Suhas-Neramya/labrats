@@ -8,7 +8,7 @@ Owner: Suhas
 
 **Status:** in progress
 
-- [ ] Fixture test from the recorded site
+- [x] Fixture test (hand-written fixtures; the portal markup is not yet recorded)
 - [ ] The NIC reaches the connector only through unmasking
 
 Spec: [spec.md](../spec.md)

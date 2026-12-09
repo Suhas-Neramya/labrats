@@ -6,15 +6,9 @@ import (
 	"strings"
 )
 
-// Outcome is what the portal said about one search. Private; UI only.
-type Outcome struct {
-	Found  bool
-	Fields []Field // label/value pairs shown by the portal, in order
-}
-
-const maxValue = 200
-
-type Field struct{ Label, Value string }
+// Outcome is what the portal said about one search. Only whether a record
+// exists leaves the parser; the private fields on the page are not kept.
+type Outcome struct{ Found bool }
 
 var (
 	tagRE      = regexp.MustCompile(`(?s)<[^>]*>`)
@@ -23,9 +17,9 @@ var (
 	notFoundRE = regexp.MustCompile(`(?is)<div[^>]*class="[^"]*alert[^"]*"[^>]*>(.*?)</div>`)
 )
 
-// Only labels in this list leave the parser; names, addresses and bank
-// account numbers on the page are dropped.
-var shownLabels = map[string]bool{
+// A result counts as found only when the page shows one of these labels, so a
+// changed layout fails closed instead of reporting a record.
+var knownLabels = map[string]bool{
 	"Category": true, "Eligibility": true, "Verified": true,
 	"Appeals": true, "Objections": true, "Payable status": true,
 }
@@ -33,20 +27,12 @@ var shownLabels = map[string]bool{
 func parseResult(page []byte) (Outcome, error) {
 	s := string(page)
 	if m := detailsRE.FindStringSubmatch(s); m != nil {
-		var out Outcome
-		seen := map[string]bool{}
 		for _, p := range pairRE.FindAllStringSubmatch(m[1], -1) {
-			label, value := clean(p[1]), clean(p[2])
-			if shownLabels[label] && !seen[label] && value != "" && len(value) <= maxValue {
-				seen[label] = true
-				out.Fields = append(out.Fields, Field{label, value})
+			if knownLabels[clean(p[1])] && clean(p[2]) != "" {
+				return Outcome{Found: true}, nil
 			}
 		}
-		if len(out.Fields) == 0 {
-			return Outcome{}, ErrPageChanged
-		}
-		out.Found = true
-		return out, nil
+		return Outcome{}, ErrPageChanged
 	}
 	if m := notFoundRE.FindStringSubmatch(s); m != nil && strings.EqualFold(strings.TrimSuffix(clean(m[1]), "."), "no result found") {
 		return Outcome{}, nil

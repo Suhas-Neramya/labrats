@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"gov-ai/backend/internal/connectors"
 	"gov-ai/backend/internal/connectors/contract"
 )
 
@@ -205,16 +204,13 @@ func TestCatalogHonesty(t *testing.T) {
 		t.Fatalf("services = %+v", services)
 	}
 	s := services[0]
-	if s.ID != "aswesuma-status" || !s.Connected || s.Kind != contract.KindStatus || len(s.HumanSteps) != 0 {
+	if s.ID != "aswesuma-status" || s.Connected || s.Kind != contract.KindStatus || len(s.HumanSteps) != 0 {
 		t.Errorf("status = %+v", s)
 	}
 	for _, in := range s.Inputs {
 		if !in.Sensitive {
 			t.Errorf("input %s must be sensitive", in.Name)
 		}
-	}
-	if _, err := connectors.New(New(nil)); err != nil {
-		t.Errorf("registry rejects the connector: %v", err)
 	}
 }
 

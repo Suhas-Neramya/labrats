@@ -15,7 +15,7 @@ var (
 )
 
 // limiter allows `max` lookups per `window` for each owner (fixed window).
-// In memory and per replica; move to Postgres with T07.
+// In memory and per replica.
 type limiter struct {
 	mu      sync.Mutex
 	max     int
@@ -56,9 +56,8 @@ func (l *limiter) allow(owner string) bool {
 
 type ownerCtxKey struct{}
 
-// WithOwner tags ctx with the owner ID that lookups are limited by. Contract 1
-// carries no owner yet, so whatever calls the tool must set it; without one the
-// tool refuses.
+// WithOwner tags ctx with the owner ID that lookups are limited by. The caller
+// must set it; without one the tool refuses.
 func WithOwner(ctx context.Context, ownerID string) context.Context {
 	return context.WithValue(ctx, ownerCtxKey{}, ownerID)
 }
