@@ -116,6 +116,19 @@ func TestPrepareExamLookupValidatesPublicContext(t *testing.T) {
 	}
 }
 
+func TestPrepareExamLookupBoundsTheYearItEchoesInItsNotice(t *testing.T) {
+	options, err := testfixtures.ExamOptionsClient().Fetch(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, year := range []string{strings.Repeat("9", 3900), strings.Repeat("\x00", 1000), strings.Repeat("é", 2000)} {
+		form, err := PrepareExamLookup("al", year, options)
+		if err != nil || form.A2UI == nil || form.Notice == "" || len(form.Notice) > 600 {
+			t.Fatalf("oversized year was not handled: notice=%d err=%v", len(form.Notice), err)
+		}
+	}
+}
+
 func equalStrings(a, b []string) bool {
 	if len(a) != len(b) {
 		return false

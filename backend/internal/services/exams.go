@@ -37,6 +37,9 @@ func PrepareExamLookup(exam, year string, options examoptions.Options) (ExamLook
 	exam = strings.ToLower(strings.TrimSpace(exam))
 	year = strings.TrimSpace(year)
 	requestedYear := year
+	if len(requestedYear) > 32 {
+		requestedYear = strings.ToValidUTF8(requestedYear[:32], "") + "…"
+	}
 	if exam != "" && exam != "al" && exam != "ol" && exam != "scholarship" {
 		return ExamLookupForm{}, errors.New("exam must be al, ol, or scholarship")
 	}
