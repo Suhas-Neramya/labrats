@@ -45,6 +45,8 @@ func NewSidecar(baseURL string, timeout time.Duration) (*Sidecar, error) {
 		base:    u.Scheme + "://" + u.Host,
 		timeout: timeout,
 		client: &http.Client{
+			// No proxy: the text must go to the sidecar and nowhere else, whatever HTTP_PROXY says.
+			Transport:     &http.Transport{Proxy: nil},
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}, nil

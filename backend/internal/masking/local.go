@@ -21,8 +21,8 @@ const (
 	KindOther   PIIKind = "other"
 )
 
-// DefaultGateThreshold is the gate score at or above which a message goes to the extractor. The benchmark
-// (research note 25) found 100% recall on held-out messages at 0.05; keep it low, because a gate miss is a leak.
+// DefaultGateThreshold is the gate score at or above which a message goes to the extractor.
+// Keep it low: a gate miss is a leak. At 0.05 the gate caught every sensitive held-out benchmark message.
 const DefaultGateThreshold = 0.05
 
 // Gate says how likely a text is to hold personal data. It runs locally, on the raw text.
@@ -74,6 +74,9 @@ var _ Masker = (*Local)(nil)
 
 const localCacheLimit = 256
 
+// MaxLocalText is the longest text sent to the local models, in bytes. It matches the sidecar's limit (200000 characters).
+const MaxLocalText = 200000
+
 // WithLocalModels adds the local gate and extractor to base, which must be the *Service from New
 // (as returned by the store). With no gate and no extractor it returns base unchanged.
 func WithLocalModels(base Masker, gate Gate, extractor Extractor, threshold float64) (Masker, error) {
@@ -104,6 +107,9 @@ func (l *Local) Mask(ctx context.Context, scope Scope, text string) (string, err
 	ck := l.cacheKey(scope, text)
 	if out, ok := l.cached(ck); ok {
 		return out, nil
+	}
+	if len(text) > MaxLocalText {
+		return "", errors.New("masking: text too long for the local models")
 	}
 	matches := Detect(text)
 	score, err := l.gate.Score(ctx, text)
@@ -139,11 +145,17 @@ func extractorMatches(text string, spans []Span) ([]Match, error) {
 			return nil, errors.New("masking extractor: span outside the text")
 		}
 		kind, ok := extractorKinds[strings.ToUpper(sp.Label)]
-		raw := text[sp.Start:sp.End]
-		if !ok || utf8.RuneCountInString(strings.TrimSpace(raw)) < 2 || overlapsAny(sp.Start, sp.End, protected) {
+		if !ok {
 			continue
 		}
-		out = append(out, Match{Start: sp.Start, End: sp.End, Kind: kind, Key: normalizeKey(raw)})
+		// Mask what lies outside protected text; a span that merely touches a placeholder or year label still counts.
+		for _, piece := range subtractRanges(sp.Start, sp.End, protected) {
+			raw := text[piece[0]:piece[1]]
+			if utf8.RuneCountInString(strings.TrimSpace(raw)) < 2 {
+				continue
+			}
+			out = append(out, Match{Start: piece[0], End: piece[1], Kind: kind, Key: normalizeKey(raw)})
+		}
 	}
 	return out, nil
 }
@@ -160,13 +172,26 @@ func protectedRanges(text string) [][2]int {
 	return out
 }
 
-func overlapsAny(start, end int, ranges [][2]int) bool {
+// subtractRanges returns the parts of [start, end) that lie outside every range.
+func subtractRanges(start, end int, ranges [][2]int) [][2]int {
+	pieces := [][2]int{{start, end}}
 	for _, r := range ranges {
-		if start < r[1] && r[0] < end {
-			return true
+		var next [][2]int
+		for _, p := range pieces {
+			if r[1] <= p[0] || p[1] <= r[0] {
+				next = append(next, p)
+				continue
+			}
+			if p[0] < r[0] {
+				next = append(next, [2]int{p[0], r[0]})
+			}
+			if r[1] < p[1] {
+				next = append(next, [2]int{r[1], p[1]})
+			}
 		}
+		pieces = next
 	}
-	return false
+	return pieces
 }
 
 func normalizeKey(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }

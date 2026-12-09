@@ -29,7 +29,7 @@ services:
       interval: 5s
       timeout: 3s
       start_period: 90s
-      retries: 5
+      retries: 24
 
   postgres:
     image: postgres:17.6-alpine

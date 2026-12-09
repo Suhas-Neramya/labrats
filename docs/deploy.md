@@ -48,7 +48,7 @@ make pii-models          # builds ./models: needs Docker, 20 to 40 minutes
 make pii-models-upload   # rsyncs ./models to gs://<project>-govai-pii-models (DRY_RUN=1 to preview)
 ```
 
-`make deploy-setup` creates the bucket (uniform access, public access blocked) and gives the service account Storage Object Viewer on it. Override the name with `MODELS_BUCKET` in `deploy/config.env`. To ship a new model, build, upload, then deploy again (instances read the bucket at start). `./models/MANIFEST.json` holds the sha256 of every file and the pinned Hugging Face revisions; compare it with the bucket's copy. Cloud Run mounts the bucket with Cloud Storage FUSE, so a cold start reads about 1.4 GB: the `pii` container's startup probe keeps the instance out of rotation until both models are loaded, and the first request after idle is slow. To avoid that, set `--min-instances 1` on the backend (it bills 24 hours a day).
+`make deploy-setup` creates the bucket (uniform access, public access blocked) and gives the service account Storage Object Viewer on it. Override the name with `MODELS_BUCKET` in `deploy/config.env`. Do not upload while instances are serving: the upload deletes files the mounted bucket is reading. To ship a new model, build, upload, then deploy again (instances read the bucket at start). `./models/MANIFEST.json` holds the sha256 of every file and the pinned Hugging Face revisions; compare it with the bucket's copy. Cloud Run mounts the bucket with Cloud Storage FUSE, so a cold start reads about 1.4 GB: the `pii` container's startup probe keeps the instance out of rotation until both models are loaded, and the first request after idle is slow. To avoid that, set `--min-instances 1` on the backend (it bills 24 hours a day).
 
 ## Deploy
 

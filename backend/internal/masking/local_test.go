@@ -272,3 +272,36 @@ func TestWithLocalModelsWiring(t *testing.T) {
 }
 
 type failingBase struct{ Masker }
+
+func TestLocalTouchingProtectedTextStillMasksTheRest(t *testing.T) {
+	text := "Nimal Perera 2025(2026) results"
+	e := &fakeExtractor{spans: []Span{{0, 23, "PERSON"}}}
+	m, _ := localMasker(t, &fakeGate{score: 1}, e)
+	out, err := m.Mask(t.Context(), scope, text)
+	if err != nil || strings.Contains(out, "Nimal") || !strings.Contains(out, "2025(2026) results") {
+		t.Fatalf("out=%q err=%v", out, err)
+	}
+}
+
+func TestLocalRefusesTextBeyondTheModelLimit(t *testing.T) {
+	m, _ := localMasker(t, &fakeGate{}, &fakeExtractor{})
+	if out, err := m.Mask(t.Context(), scope, strings.Repeat("a ", MaxLocalText)); err == nil || out != "" {
+		t.Fatalf("out len=%d err=%v", len(out), err)
+	}
+}
+
+// Every label of the pinned extractor (tools/pii-models/pins.json) is either masked or left alone on purpose.
+func TestExtractorLabelsAreAllAccountedFor(t *testing.T) {
+	ignored := map[string]bool{"ACCOUNT_TYPE": true, "AGE": true, "DESIGNATION": true, "DISEASE": true, "GENDER": true,
+		"LINK": true, "ORG": true, "QUALIFICATION": true, "RACE": true, "RELIGION": true, "TIME": true}
+	labels := []string{"ACCOUNT_TYPE", "ADDRESS", "AGE", "BANK_ACCOUNT", "CARD_NUMBER", "DATE", "DESIGNATION", "DISEASE", "EMAIL",
+		"GENDER", "LINK", "LOCATION", "NIC", "ORG", "PASSWORD", "PERSON", "PHONE", "QUALIFICATION", "RACE", "RELIGION", "TIME", "USERNAME"}
+	for _, l := range labels {
+		if _, masked := extractorKinds[l]; !masked && !ignored[l] {
+			t.Errorf("label %s is neither masked nor deliberately ignored", l)
+		}
+		if _, masked := extractorKinds[l]; masked && ignored[l] {
+			t.Errorf("label %s is both", l)
+		}
+	}
+}

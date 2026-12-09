@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Local PII models behind a small internal HTTP API. Nothing here calls out; text never leaves the process.
+"""Local PII models behind a small internal HTTP API (docs/pii-models.md). No authentication: keep it internal.
 
   GET  /healthz   200 once both models are loaded and warm, 503 before
-  POST /gate      {"text": "..."} -> {"score": 0.0-1.0}   how likely the text holds personal data
+  POST /gate      {"text": "..."} -> {"score": 0.0-1.0}
   POST /extract   {"text": "..."} -> {"spans": [{"start", "end", "label", "score"}]}  offsets in code points
-
-The gate and the extractor are ONNX models built by `make pii-models` and read from PII_MODELS_DIR.
-Long text is split into overlapping token windows, so a document gets the same treatment as a chat message.
-The service has no authentication. It must only be reachable from the backend (compose network or localhost).
 """
 import json
 import logging
@@ -185,6 +181,7 @@ def load(models: Path):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 15  # a client that stalls mid-request must not hold a thread
     wbufsize = 1 << 16  # send headers and body in one packet; separate writes cost 40 ms of delayed ACK
 
     def log_message(self, fmt, *args):  # never log request bodies or text

@@ -2,7 +2,7 @@
 """Build the two local PII models into /out (the repo's ./models). Runs inside tools/pii-models/Dockerfile.
 
   extractor/  Ramosh99/mixcode_pii_detector_v3 at a pinned revision, exported to ONNX (fp32 by default;
-              EXTRACTOR_PRECISION=int8 quantises it, which costs PERSON recall, see research note 25)
+              EXTRACTOR_PRECISION=int8 quantises it, which costs PERSON recall: 98.7% to 90.7%)
   gate/       xlm-roberta-base fine-tuned on tools/pii-bench/data/train.jsonl (fixed seed), exported to int8 ONNX
 
 Both directories hold model.onnx, tokenizer.json and meta.json. MANIFEST.json lists every file's sha256.

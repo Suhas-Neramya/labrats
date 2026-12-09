@@ -31,7 +31,7 @@ run gcloud run deploy "$BACKEND" --project "$GCP_PROJECT" --region "$REGION" \
   --service-account "$RUN_SA" --allow-unauthenticated \
   --add-cloudsql-instances "$GCP_PROJECT:$REGION:$SQL_INSTANCE" \
   --add-volume "name=models,type=cloud-storage,bucket=$MODELS_BUCKET,readonly=true" \
-  --min-instances 0 --max-instances 4 --timeout 60 --cpu-boost \
+  --execution-environment gen2 --min-instances 0 --max-instances 4 --timeout 60 --cpu-boost \
   --container backend --image "$REGISTRY/backend:$TAG" --port 8080 --memory 512Mi --cpu 1 --depends-on pii \
   --update-env-vars "ADDR=0.0.0.0:8080,GCS_BUCKET=$BUCKET,GEMINI_MODEL=$GEMINI_MODEL,LOOKUP_MODE=native,DISABLE_MCP_HTTP=1,PII_SIDECAR_URL=http://127.0.0.1:8090" \
   --set-secrets "$SECRETS" \

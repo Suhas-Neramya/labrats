@@ -10,9 +10,7 @@ import (
 	"gov-ai/backend/internal/masking"
 )
 
-// withLocalModels adds masking layer 2: the local gate and extractor behind PII_SIDECAR_URL.
-// Without a URL the server refuses to start, unless PII_MODELS=off says layer 1 alone is intended (local development).
-// When the sidecar is down at run time, Mask fails and the chat refuses the message.
+// withLocalModels adds masking layer 2 behind PII_SIDECAR_URL. Without it the server refuses to start unless PII_MODELS=off.
 func withLocalModels(base masking.Masker) masking.Masker {
 	url := strings.TrimSpace(os.Getenv("PII_SIDECAR_URL"))
 	if url == "" {

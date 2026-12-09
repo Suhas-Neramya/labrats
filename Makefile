@@ -14,6 +14,7 @@ watch:
 	$(MAKE) -j2 frontend backend
 # Local production-style stack (needs .env).
 up:
+	@test -f models/MANIFEST.json || { echo "The local PII models are missing. Run make pii-models first."; exit 1; }
 	docker compose build --no-cache
 	docker compose up -d
 # Cloud Run. Read docs/deploy.md first. DRY_RUN=1 prints the commands and runs none.

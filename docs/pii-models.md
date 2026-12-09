@@ -30,7 +30,7 @@ FORCE=1 make pii-models    # rebuild
 make test-pii-models       # real-model tests (loads ./models)
 ```
 
-`tools/pii-models/build.py` downloads the extractor at the pinned revision, checks its hash, exports it to ONNX, trains the gate with `tools/pii-bench/train_binary.py` (fixed seed, pinned base revision, training data hash checked) and exports it to int8 ONNX. Pins are in `tools/pii-models/pins.json`. `./models/MANIFEST.json` lists the sha256 of every output. The Hugging Face weights are pinned by hash; the trained gate is reproducible by seed on the same platform and library versions, but floating-point differences between CPUs can change the weights slightly, so compare behaviour (`make test-pii-models`), not the gate's hash, across machines.
+`tools/pii-models/build.py` downloads the extractor at the pinned revision, checks its hash, exports it to ONNX, trains the gate with `tools/pii-bench/train_binary.py` (fixed seed, pinned base revision, training data hash checked) and exports it to int8 ONNX. Pins are in `tools/pii-models/pins.json`. `./models/MANIFEST.json` lists the sha256 of every output. The Hugging Face weights are pinned by hash; the trained gate uses a fixed seed and pinned data and base revision (the build image pins torch, transformers, optimum and onnxruntime; its other Python dependencies float), so it should reproduce on the same platform, but floating-point differences between CPUs can change the weights slightly, so compare behaviour (`make test-pii-models`), not the gate's hash, across machines.
 
 ```
 models/
@@ -63,7 +63,7 @@ Sidecar only: `PII_MODELS_DIR` (`/models`), `PII_THREADS`, `PII_CONCURRENCY` (2)
 
 ## Resources and latency
 
-About 3 GB of memory for both models and 2 vCPUs. See the PR for measured p50 and p95 on the build machine. A clean message costs one gate call; a flagged one adds the extractor. Cached per message and chat, so history re-masked on every turn is free after the first.
+About 2.3 GiB resident for both models (give the container 4 GiB) and 2 vCPUs. Measured on a 4 vCPU Apple-silicon Docker VM with a busy host: in process, gate p50 10 ms and p95 21 ms, extractor p50 25 ms and p95 44 ms; end to end `Mask` over the 300 benchmark messages (layer 1, gate, extractor if flagged, HTTP) p50 33 ms and p95 63 ms. Expect 1.5x to 3x on typical x86 vCPUs. A clean message costs one gate call; a flagged one adds the extractor. Cached per message and chat, so history re-masked on every turn is free after the first.
 
 ## Tests
 

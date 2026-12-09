@@ -18,7 +18,7 @@ for want in \
   "PUBLIC_ORIGIN=https://govai-frontend-example.asia-south1.run.app" "DISABLE_MCP_HTTP=1" \
   "--no-allow-unauthenticated" \
   "asia-south1-docker.pkg.dev/demo-project/govai/pii-sidecar:t1" "PII_SIDECAR_URL=http://127.0.0.1:8090" \
-  "--container pii" "bucket=demo-project-govai-pii-models,readonly=true" "mount-path=/models"; do
+  "--execution-environment gen2" "--container pii" "bucket=demo-project-govai-pii-models,readonly=true" "mount-path=/models"; do
   printf '%s' "$deploy" | grep -qF -- "$want" || fail "deploy plan lacks: $want"
 done
 for want in "--location asia-south1" "--database-version=POSTGRES_17" "gcloud secrets create govai-vault-key" "roles/secretmanager.secretAccessor" "--public-access-prevention" "gs://demo-project-govai-pii-models"; do
