@@ -58,7 +58,8 @@ func TestMCPStartReturnsCapabilityFromActualToolResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	answer, id, err := c.ReplyWithLookup(t.Context(), []Message{{Role: "user", Content: "Continue the requested lookup."}})
-	if err != nil || !strings.Contains(answer, "lookup has started") || id != "0123456789abcdef0123456789abcdef" {
+	// The id is the job's own capability, not the worker's lookup id.
+	if err != nil || !strings.Contains(answer, "lookup has started") || len(id) < 16 || id == "0123456789abcdef0123456789abcdef" {
 		t.Fatalf("answer=%q id=%q err=%v", answer, id, err)
 	}
 	if len(m.requests) != 1 {
@@ -441,8 +442,6 @@ func unmaskingClient(t *testing.T, m model.LLM, got *[]string) *Client {
 
 var nicPlaceholder = regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`)
 
-// placeholderCopier plays a model that copies the placeholder it was shown into a
-// tool call, as the prompt tells it to, then answers once the tool has replied.
 type placeholderCopier struct {
 	scriptedModel
 	tool string
@@ -516,5 +515,47 @@ func TestShowSensitiveValueReachesTheUserNotTheModel(t *testing.T) {
 	}
 	if len(m.requests) != 1 {
 		t.Fatalf("the surface is returned without another model call; got %d calls", len(m.requests))
+	}
+}
+
+func TestDocumentWithNICReachesModelMasked(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	docs := []DocumentContext{{ID: "d1", Name: "0771234567.txt", Text: "Holder NIC 912345678V"}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Summarize"}}, docs, "en"); err != nil {
+		t.Fatal(err)
+	}
+	seen := modelSaw(m)
+	if strings.Contains(seen, "912345678") || strings.Contains(seen, "0771234567") || !regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`).MatchString(seen) {
+		t.Fatalf("document not masked:\n%s", seen)
+	}
+}
+
+func TestDocumentMaskingFailureRefusesAndNothingReachesModel(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("never", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	c.SetMasker(failingMasker{})
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o", ChatID: "c"})
+	docs := []DocumentContext{{ID: "d1", Name: "id.txt", Text: "NIC 912345678V"}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "hi"}}, docs, "en"); err == nil || len(m.requests) != 0 {
+		t.Fatalf("err=%v model calls=%d", err, len(m.requests))
+	}
+}
+
+func TestAlreadyMaskedDocumentIsNotMaskedTwice(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	masked, err := c.masker.Mask(ctx, masking.Scope{OwnerID: "o1", ChatID: "documents"}, "NIC 912345678V")
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := []DocumentContext{{ID: "d1", Name: "id.txt", Text: masked}}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Summarize"}}, docs, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(modelSaw(m), masked) {
+		t.Fatalf("masked document text changed:\n%s", modelSaw(m))
 	}
 }

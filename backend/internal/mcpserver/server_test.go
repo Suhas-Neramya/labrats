@@ -53,10 +53,10 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	for _, tool := range svc.Registry.Tools() {
 		connectorTools[tool.Name] = true
 	}
-	if len(listed.Tools) != 4+len(connectorTools) {
-		t.Fatalf("listed %d tools, want 4 core tools plus %d connector tools", len(listed.Tools), len(connectorTools))
+	if len(listed.Tools) != 5+len(connectorTools) {
+		t.Fatalf("listed %d tools, want 5 core tools plus %d connector tools", len(listed.Tools), len(connectorTools))
 	}
-	core := map[string]bool{"discover_government_services": true, "plan_service_task": true, "get_service_form": true, "show_sensitive_value": true}
+	core := map[string]bool{"discover_government_services": true, "plan_service_task": true, "get_service_form": true, "show_sensitive_value": true, "get_job_status": true}
 	toolNames := map[string]bool{}
 	for _, item := range listed.Tools {
 		toolNames[item.Name] = true
@@ -158,8 +158,16 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil || started.IsError {
 		t.Fatalf("start call: %#v %v", started, err)
 	}
-	status, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "doenets_get_exam_lookup", Arguments: map[string]any{"id": "012345676789abcdef012345676789abcdef"}})
-	if err != nil || status.IsError {
+	var job struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	}
+	raw, _ = json.Marshal(started.StructuredContent)
+	if err := json.Unmarshal(raw, &job); err != nil || job.Status != "needs_input" || len(job.ID) < 16 {
+		t.Fatalf("lookup should start as a job waiting on the user: %s", raw)
+	}
+	status, err := s.CallTool(t.Context(), &mcp.CallToolParams{Name: "get_job_status", Arguments: map[string]any{"id": job.ID}})
+	if err != nil || status.IsError || !strings.Contains(fmt.Sprint(status.StructuredContent), "done") {
 		t.Fatalf("status: %v %v", status, err)
 	}
 	encoded, _ := json.Marshal(status)

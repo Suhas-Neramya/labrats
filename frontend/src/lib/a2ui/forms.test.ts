@@ -54,6 +54,7 @@ test('form surfaces that step outside the allowed shape are dropped', () => {
     ['protected field with a pattern check', data => { comp(data, 'f3')['@checks'].push({ condition: { '@call': 'regex', args: { value: { '@path': '/indexNumber' }, pattern: '^a$' } }, message: 'x' }); }],
     ['plain field turned obscured with a value', data => { comp(data, 'f2').variant = 'obscured'; data[0].createSurface.dataModel.year = '2025'; }],
     ['wrong surface id', data => { data[0].createSurface.surfaceId = 'formx_0123456789abcdef01234567'; }],
+    ['column children as a list template', data => { comp(data, 'root').children = { componentId: 'f1', path: '/rows' }; }],
     ['second button', data => { data[0].createSurface.components.push({ ...comp(data, 'submit'), id: 'again' }); }],
     ['orphan', data => { data[0].createSurface.components.push({ id: 'orphan', component: 'Text', text: 'x', variant: 'body' }); }],
   ];

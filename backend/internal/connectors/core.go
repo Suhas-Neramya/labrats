@@ -9,9 +9,9 @@ import (
 	"gov-ai/backend/internal/connectors/contract"
 )
 
-var coreToolNames = []string{"discover_government_services", "plan_service_task", "get_service_form", "show_sensitive_value"}
+var coreToolNames = []string{"discover_government_services", "plan_service_task", "get_service_form", "show_sensitive_value", "get_job_status"}
 
-// CoreTools returns the four GOVAIMCP core tools, which read the registry.
+// CoreTools returns the GOVAIMCP core tools, which read the registry and jobs.
 func (r *Registry) CoreTools() []contract.Tool {
 	return []contract.Tool{
 		contract.NewTool("discover_government_services", "Find Sri Lankan government services by the user's need in their own words, or by category. Returns connected services, which GOVAI tools can do, and guidance-only services (connected false), which GOVAI can only explain with their official link.", func(_ context.Context, q Query) (any, error) {
@@ -43,13 +43,17 @@ func (r *Registry) CoreTools() []contract.Tool {
 		}) (any, error) {
 			return r.showSensitiveValue(ctx, in.Handle, in.Label)
 		}),
+		contract.NewTool("get_job_status", "Read the status of a job a connector started: running, needs_input (the user must do a human step in the app), done, failed or expired, plus a safe summary. Never returns private results, captcha answers or codes.", func(ctx context.Context, in struct {
+			ID string `json:"id"`
+		}) (any, error) {
+			if r.jobs == nil {
+				return nil, errors.New("jobs are not configured")
+			}
+			return r.jobs.Status(ctx, in.ID)
+		}),
 	}
 }
 
-// showSensitiveValue checks the handle and returns a surface that holds only the
-// handle. The frontend fetches the value for its owner from the backend, so the
-// value is neither in this result nor in the model's context. Callers that
-// return a2ui to the user use the trusted path; the note is all the model needs.
 func (r *Registry) showSensitiveValue(ctx context.Context, handle, label string) (any, error) {
 	if r.masker == nil {
 		return nil, errors.New("showing saved sensitive values is not available")

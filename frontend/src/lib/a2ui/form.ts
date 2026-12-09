@@ -81,7 +81,7 @@ export function parseFormSurface(surfaceId: string, create: Record<string, any>)
     const node = components.get(id);
     if (!node || visiting.has(id) || visited.has(id)) return false;
     visiting.add(id); visited.add(id);
-    const refs = node.component === 'Column' ? node.children! : node.component === 'Button' ? [node.child!] : [];
+    const refs = node.component === 'Column' && Array.isArray(node.children) ? node.children : node.component === 'Button' ? [node.child!] : [];
     if (!refs.every(visit)) return false;
     visiting.delete(id); return true;
   };

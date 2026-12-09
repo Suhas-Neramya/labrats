@@ -17,7 +17,6 @@ import (
 	"gov-ai/backend/internal/connectors"
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/lookups"
-	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/testfixtures"
 )
 
@@ -30,7 +29,7 @@ func TestFormSubmitRunsTheLookupToolWithoutTheChatModel(t *testing.T) {
 	}
 	worker := lookups.NewNativeClient()
 	worker.Options = testfixtures.ExamOptionsClient()
-	handler := testRoutes(t, client, worker, mcpserver.New(worker))
+	handler, _ := testRoutes(t, client, worker, t.TempDir())
 	call := func(origin, path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", path, strings.NewReader(body))
 		r.Host = "gov-ai.local"
@@ -57,8 +56,11 @@ func TestFormSubmitRunsTheLookupToolWithoutTheChatModel(t *testing.T) {
 		LookupID string `json:"lookupId"`
 	}
 	_ = json.Unmarshal(ok.Body.Bytes(), &started)
-	get := httptest.NewRequest("GET", "/api/lookups/"+started.LookupID, nil)
+	get := httptest.NewRequest("GET", "/api/jobs/"+started.LookupID, nil)
 	get.Host = "gov-ai.local"
+	for _, c := range ok.Result().Cookies() {
+		get.AddCookie(c)
+	}
 	if w := httptest.NewRecorder(); func() int { handler.ServeHTTP(w, get); return w.Code }() != 200 {
 		t.Fatal("the session that submitted the form owns the lookup it started")
 	}
@@ -85,7 +87,7 @@ func TestFormRoutesRefuseToolsOutsideTheAllowlist(t *testing.T) {
 	}
 	worker := lookups.NewNativeClient()
 	worker.Options = testfixtures.ExamOptionsClient()
-	handler := testRoutes(t, client, worker, mcpserver.New(worker))
+	handler, _ := testRoutes(t, client, worker, t.TempDir())
 	for _, tool := range []string{"doenets_get_exam_lookup", "doenets_read_content", "get_service_form", "nope"} {
 		for _, path := range []string{"/api/forms/" + tool + "/submit", "/api/forms/" + tool + "/steps/0"} {
 			r := httptest.NewRequest("POST", path, strings.NewReader(`{"values":{}}`))
@@ -121,8 +123,9 @@ func TestProtectedPostAndSubmitThroughRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	worker := lookups.NewNativeClient()
-	mine := testRoutes(t, client, worker, mcpserver.NewFromRegistry(registry))
-	theirs := testRoutes(t, client, worker, mcpserver.NewFromRegistry(registry))
+	dir := t.TempDir()
+	mine, _ := testRoutesWith(t, client, worker, dir, registry)
+	theirs, _ := testRoutesWith(t, client, worker, dir, registry)
 	call := func(h http.Handler, path, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", path, strings.NewReader(body))
 		r.Host = "gov-ai.local"

@@ -2,19 +2,19 @@ import { tick } from 'svelte';
 import { surfaceIdOf } from '../a2ui/parser.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
-import { deleteLookup, getLookup } from '../api/lookups.ts';
+import { deleteLookup, getLookup } from '../api/jobs.ts';
 import type { Message } from '../api/types.ts';
 import { renderer } from '../content/renderer.svelte.ts';
 import { preferences } from '../preferences/preferences.svelte.ts';
 import { Conversations } from './conversations.svelte.ts';
 import { Documents } from './documents.svelte.ts';
-import { restoreHistory } from './history.ts';
+import { restoreHistory, savableSurface } from './history.ts';
 import type { SavedChat } from './history.ts';
 import { LookupController } from './lookup.svelte.ts';
 import { saveLookups } from './placement.ts';
 import { Services } from './services.svelte.ts';
 
-type ChatReply = { message: string; mode: string; lookupId?: string; a2ui?: A2UIMessage[] };
+type ChatReply = { message: string; mode: string; jobId?: string; a2ui?: A2UIMessage[] };
 
 const formContext: Record<'exam' | 'doenets', Message[]> = {
   doenets: [{ role: 'user', content: 'Show official government services.' }, { role: 'assistant', content: 'Choose a service and language. Search terms stay in this form and are not added to chat.' }],
@@ -101,8 +101,8 @@ export class ChatSession {
     if (!this.#initialized) return;
     const { conversations, documents, lookup, services } = this;
     const messages = this.messages.at(-1)?.role === 'user' ? this.messages.slice(0, -1) : this.messages;
-    if (messages.length || lookup.current || lookup.earlier.length || services.form.length || documents.selected.length) {
-      conversations.save({ id: conversations.activeId, messages, lookup: saveLookups(lookup.earlier, lookup.current && { ...lookup.current, anchor: lookup.anchor }), a2ui: services.form.length ? services.form : undefined, documentIds: documents.selected, updatedAt: Date.now() });
+    if (messages.length || lookup.current || lookup.earlier.length || savableSurface(services.form) || documents.selected.length) {
+      conversations.save({ id: conversations.activeId, messages, lookup: saveLookups(lookup.earlier, lookup.current && { ...lookup.current, anchor: lookup.anchor }), a2ui: savableSurface(services.form), documentIds: documents.selected, updatedAt: Date.now() });
     }
     conversations.persist();
   }
@@ -123,14 +123,14 @@ export class ChatSession {
         signal: this.#request.signal,
       });
       if (epoch !== this.#epoch) {
-        if (result.lookupId) void deleteLookup(result.lookupId).catch(() => {});
+        if (result.jobId) void deleteLookup(result.jobId).catch(() => {});
         return;
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
       if (Array.isArray(result.a2ui)) await this.services.accept(result.a2ui);
       if (epoch !== this.#epoch) return;
       this.save();
-      if (result.lookupId) await this.#openLookup(result.lookupId, epoch, this.messages.length);
+      if (result.jobId) await this.#openLookup(result.jobId, epoch, this.messages.length);
     } catch (err) {
       if (epoch !== this.#epoch) return;
       this.messages = previous; this.input = content;

@@ -8,9 +8,7 @@ import (
 
 var handlePattern = regexp.MustCompile(`^⟦pii:[a-z_]+:[0-9a-f]{32}⟧$`)
 
-// SensitiveValue builds a surface that shows one masked value to its owner. The
-// surface holds only the handle; the frontend fetches the value from the backend
-// for the owner and binds it at /value, so the value never passes through the model.
+// SensitiveValue builds a surface that holds a placeholder handle and no value.
 func SensitiveValue(handle, label string) ([]json.RawMessage, error) {
 	if !handlePattern.MatchString(handle) {
 		return nil, errors.New("a2ui: not a placeholder handle")
