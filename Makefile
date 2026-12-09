@@ -15,7 +15,7 @@ adapter:
 GO_IMAGE ?= golang:1.26.10-alpine
 NODE_IMAGE ?= node:22.18.0-alpine
 PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.65.1-noble
-# Containers copy the source (minus node_modules and dist) so nothing is written to the host tree.
+# Containers copy the source (minus node_modules, dist and .govai-data) so nothing is written to the host tree.
 COPY_SRC = mkdir /w && tar -C /src --exclude=node_modules --exclude=dist --exclude=.govai-data -cf - . | tar -C /w -xf - && cd /w
 
 check:
