@@ -10,6 +10,7 @@ import (
 
 	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
 )
 
@@ -201,7 +202,7 @@ func coreTool(t *testing.T, r *Registry, name string) contract.Tool {
 // The DoENETS lookup form is generated from the tool's schema, keeps the index
 // number out of the agent's reach, and only allowlisted tools get a form.
 func TestGetServiceFormBuildsTheLookupFormFromTheToolSchema(t *testing.T) {
-	r := MustNew(All(Deps{Lookups: lookups.NewNativeClient()})...)
+	r := MustNew(All(Deps{Lookups: lookups.NewNativeClient(), Jobs: jobs.NewManager(nil)})...)
 	form := coreTool(t, r, "get_service_form")
 	result, err := form.Handler(context.Background(), map[string]any{"tool": "doenets_start_exam_lookup", "exam": "al", "year": "2025"})
 	if err != nil {

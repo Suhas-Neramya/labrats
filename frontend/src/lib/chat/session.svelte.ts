@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 import { surfaceIdOf } from '../a2ui/parser.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
-import { deleteLookup, getLookup } from '../api/lookups.ts';
+import { deleteLookup, getLookup } from '../api/jobs.ts';
 import type { Message } from '../api/types.ts';
 import { renderer } from '../content/renderer.svelte.ts';
 import { preferences } from '../preferences/preferences.svelte.ts';
@@ -14,7 +14,7 @@ import { LookupController } from './lookup.svelte.ts';
 import { saveLookups } from './placement.ts';
 import { Services } from './services.svelte.ts';
 
-type ChatReply = { message: string; mode: string; lookupId?: string; a2ui?: A2UIMessage[] };
+type ChatReply = { message: string; mode: string; jobId?: string; a2ui?: A2UIMessage[] };
 
 const formContext: Record<'exam' | 'doenets', Message[]> = {
   doenets: [{ role: 'user', content: 'Show official government services.' }, { role: 'assistant', content: 'Choose a service and language. Search terms stay in this form and are not added to chat.' }],
@@ -119,18 +119,18 @@ export class ChatSession {
     try {
       const result = await api<ChatReply>('/api/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: this.messages.slice(-21), documentIds: this.documents.selected.slice(0, 3), language: preferences.language }),
+        body: JSON.stringify({ messages: this.messages.slice(-21), documentIds: this.documents.selected.slice(0, 3), language: preferences.language, chatId: this.conversations.activeId }),
         signal: this.#request.signal,
       });
       if (epoch !== this.#epoch) {
-        if (result.lookupId) void deleteLookup(result.lookupId).catch(() => {});
+        if (result.jobId) void deleteLookup(result.jobId).catch(() => {});
         return;
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
       if (Array.isArray(result.a2ui)) await this.services.accept(result.a2ui);
       if (epoch !== this.#epoch) return;
       this.save();
-      if (result.lookupId) await this.#openLookup(result.lookupId, epoch, this.messages.length);
+      if (result.jobId) await this.#openLookup(result.jobId, epoch, this.messages.length);
     } catch (err) {
       if (epoch !== this.#epoch) return;
       this.messages = previous; this.input = content;
