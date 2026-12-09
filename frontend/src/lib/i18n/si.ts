@@ -90,7 +90,7 @@ export default {
   "Enter a valid index number.": "වලංගු විභාග අංකයක් ඇතුළත් කරන්න.",
   "Choose a listed examination.": "ලැයිස්තුවෙන් විභාගයක් තෝරන්න.",
   "Choose a listed service and language, and keep your search under 200 characters.": "ලැයිස්තුවෙන් සේවාවක් සහ භාෂාවක් තෝරා සෙවුම අකුරු 200ට සීමා කරන්න.",
-  "Upload a document; PDFs and images are sent to AI for extraction": "ලේඛනයක් එක් කරන්න; PDF සහ රූපවලින් තොරතුරු ලබාගැනීමට ඒවා AI වෙත යවනු ඇත",
+  "Upload a PDF or image; sensitive details are masked before the AI reads it": "PDF හෝ රූපයක් උඩුගත කරන්න; AI එය කියවීමට පෙර සංවේදී තොරතුරු සඟවනු ලැබේ",
   "Remove from selection": "තේරීමෙන් ඉවත් කරන්න",
   "Your chat, uploaded PDFs and images, and selected document text are shared with the AI provider. Lookup details go to the official results site; index numbers stay out of chat. Protected credentials stay hidden from AI. Never share secrets in chat.": "PDF සහ රූපවලින් තොරතුරු ලබාගැනීම සඳහා ඒවා AI සේවාව වෙත යවනු ලැබේ. ඔබගේ කතාබහ සහ තෝරාගත් ලේඛන පෙළද එම සේවාව වෙත යවනු ලැබේ. විභාග අංක නිල ප්‍රතිඵල වෙබ් අඩවියට පමණක් යවයි. රහස්‍ය තොරතුරු කතාබහට ඇතුළත් නොකරන්න.",
   "Your message": "ඔබගේ පණිවිඩය",
