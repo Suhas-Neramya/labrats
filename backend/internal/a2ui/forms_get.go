@@ -22,5 +22,8 @@ func GetServiceForm(tools ToolLookup, name string, prefill map[string]any, lang 
 	if err != nil {
 		return contract.Result{}, err
 	}
+	if len(steps) == 0 {
+		return contract.Result{}, errors.New("a2ui: the tool has no form steps")
+	}
 	return contract.Result{Data: Outcome{Summary: "Form shown to the user for " + tool.Name + ".", A2UI: steps[0].Surface}}, nil
 }
