@@ -68,8 +68,4 @@ export const isProtectedGone = (error: unknown) => error instanceof APIError && 
 export const protectedPaths = (surface: A2UISurface): string[] =>
   [...surface.components.values()].filter(item => item.component === 'TextField' && item.variant === 'obscured').map(item => item.value!['@path']);
 
-/** Sensitive protected fields (NIC, phone) carry the id prefix `sf` (backend SensitiveIDPrefix); secrets keep `f` and stay masked. */
 export const isSensitiveField = (component: { id: string; variant?: string }): boolean => component.variant === 'obscured' && component.id.startsWith('sf');
-
-/** How a protected field renders: sensitive values (NIC, phone) in a visible text box, secrets (passwords) masked. Both show the secure-field lock. */
-export const protectedInputType = (visible: boolean): 'text' | 'password' => visible ? 'text' : 'password';

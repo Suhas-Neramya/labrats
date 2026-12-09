@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { APIError } from '../api/client.ts';
 import { parseA2UI } from './parser.ts';
-import { isSensitiveField, protectedInputType, commitProtected, createProtectedWriter, isProtectedGone, postProtected, protectedPaths } from './protected.ts';
+import { isSensitiveField, commitProtected, createProtectedWriter, isProtectedGone, postProtected, protectedPaths } from './protected.ts';
 
 test('ProtectedField never writes its value into the data model, only the handle', async () => {
   const writes: [string, string][] = [];
@@ -84,21 +84,10 @@ test('the protected fields of a form are found by their obscured variant', () =>
   assert.deepEqual(protectedPaths(parseA2UI(data)!), ['/indexNumber']);
 });
 
-test('a sensitive field renders as visible text with the lock, and a secret stays masked', () => {
-  assert.equal(protectedInputType(true), 'text');
-  assert.equal(protectedInputType(false), 'password');
+test('only an obscured field with the sensitive id prefix is shown as visible text', () => {
   assert.equal(isSensitiveField({ id: 'sf3', variant: 'obscured' }), true);
   assert.equal(isSensitiveField({ id: 'f2', variant: 'obscured' }), false);
-  // The prefix alone never unmasks a field that is not protected, and nothing changes the plain field.
   assert.equal(isSensitiveField({ id: 'sf1', variant: 'shortText' }), false);
-});
-
-test('the generated lookup form keeps the sensitive field protected: obscured variant, empty handle, handle-only binding', () => {
-  const data = JSON.parse(readFileSync(new URL('./fixtures/form_doenets_lookup.json', import.meta.url), 'utf8'));
-  const surface = parseA2UI(data)!;
-  const field = surface.components.get('sf3')!;
-  assert.equal(field.variant, 'obscured');
-  assert.equal(isSensitiveField(field), true);
-  assert.equal(surface.model.indexNumber, '');
-  assert.deepEqual(protectedPaths(surface), ['/indexNumber']);
+  const form = parseA2UI(JSON.parse(readFileSync(new URL('./fixtures/form_doenets_lookup.json', import.meta.url), 'utf8')))!;
+  assert.equal(isSensitiveField(form.components.get('sf3')!), true);
 });

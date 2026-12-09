@@ -1,11 +1,11 @@
 <script lang="ts">
-  // A protected form field: a visible text box for sensitive values (`visible`) or a masked input for secrets, both with a secure-field lock. The typed value lives only in
-  // this component's local state; when the user leaves the field it is posted
+  // A protected form field: a visible text box for sensitive values (`visible`)
+  // or a masked input for secrets, both with a secure-field lock. The typed
+  // value lives only in this component's local state; when the user leaves the field it is posted
   // straight to the backend through `onprotect`, and only the returned handle
   // reaches the data model. The value is never passed to `values` or `onchange`.
   import { translate, type AppLanguage } from '../../lib/i18n';
-  import { protectedInputType } from '../../lib/a2ui/protected';
-  import Icon from '../atoms/Icon.svelte';
+    import Icon from '../atoms/Icon.svelte';
   let {
     label,
     handle,
@@ -21,7 +21,6 @@
     handle: string;
     disabled?: boolean;
     invalid?: boolean;
-    /** Sensitive (not secret) values show as plain text; the value still goes only to the protected route. */
     visible?: boolean;
     describedby?: string;
     language?: AppLanguage;
@@ -55,7 +54,7 @@
 
 <label class="a2ui-control">{label}
   <input
-    type={protectedInputType(visible)}
+    type={visible ? 'text' : 'password'}
     value={typed}
     placeholder={handle && !visible ? '••••••••' : ''}
     maxlength={200}
