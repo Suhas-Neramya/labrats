@@ -15,6 +15,7 @@ import (
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/examoptions"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
 )
 
@@ -24,13 +25,14 @@ type Server struct {
 	Registry *connectors.Registry
 }
 
-// New builds GOVAIMCP from every connector in connectors.All.
+// New builds GOVAIMCP from every connector in connectors.All, with jobs kept
+// in memory. The server binary uses NewFromRegistry with stored jobs instead.
 func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 	var doeClient *doenets.Client
 	if len(doeClients) > 0 {
 		doeClient = doeClients[0]
 	}
-	return NewFromRegistry(connectors.MustNew(connectors.All(connectors.Deps{Lookups: worker, DoENETS: doeClient})...))
+	return NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, DoENETS: doeClient, Jobs: jobs.NewManager(jobs.NewMemoryStore())}))
 }
 
 // NewFromRegistry registers the core tools and every connector tool. Connector
