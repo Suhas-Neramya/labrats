@@ -3,13 +3,24 @@ package masking
 import (
 	"context"
 	"errors"
+	"log"
+	"strings"
 	"time"
 
 	"google.golang.org/genai"
 )
 
 // DefaultLayer2Model is the small, fast Gemini model used for layer 2.
-const DefaultLayer2Model = "gemini-2.5-flash-lite"
+// MASKING_LAYER2_MODEL overrides it.
+const DefaultLayer2Model = "gemini-3.5-flash-lite"
+
+// Layer2ModelFromEnv returns the configured layer 2 model name, or the default.
+func Layer2ModelFromEnv(getenv func(string) string) string {
+	if v := strings.TrimSpace(getenv("MASKING_LAYER2_MODEL")); v != "" {
+		return v
+	}
+	return DefaultLayer2Model
+}
 
 type geminiModel struct {
 	client *genai.Client
@@ -17,7 +28,10 @@ type geminiModel struct {
 }
 
 // NewGeminiModel makes the layer 2 Model over the Gemini API.
-func NewGeminiModel(ctx context.Context, apiKey string) (Model, error) {
+func NewGeminiModel(ctx context.Context, apiKey, model string) (Model, error) {
+	if strings.TrimSpace(model) == "" {
+		model = DefaultLayer2Model
+	}
 	if apiKey == "" {
 		return nil, errors.New("masking layer 2 needs a Gemini API key")
 	}
@@ -25,7 +39,7 @@ func NewGeminiModel(ctx context.Context, apiKey string) (Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &geminiModel{client: c, name: DefaultLayer2Model}, nil
+	return &geminiModel{client: c, name: model}, nil
 }
 
 func (g *geminiModel) GenerateJSON(ctx context.Context, instruction, text string) (string, error) {
@@ -38,6 +52,13 @@ func (g *geminiModel) GenerateJSON(ctx context.Context, instruction, text string
 		Temperature:       &temp,
 	})
 	if err != nil {
+		// Log the model and status only: never the message text or the key.
+		var apiErr genai.APIError
+		if errors.As(err, &apiErr) {
+			log.Printf("masking layer 2 request failed: model=%s status=%d", g.name, apiErr.Code)
+		} else {
+			log.Printf("masking layer 2 request failed: model=%s error=%T", g.name, err)
+		}
 		return "", err
 	}
 	return resp.Text(), nil

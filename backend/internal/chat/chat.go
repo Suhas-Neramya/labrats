@@ -189,7 +189,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if c.masker != nil {
 		var err error
 		if docs, err = c.maskDocuments(ctx, docs); err != nil {
-			return Response{}, errors.New("could not protect your documents; nothing was sent, please try again")
+			return Response{}, privacyUnavailable(err)
 		}
 	}
 	total := 0
@@ -202,7 +202,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if c.masker != nil {
 		var err error
 		if messages, err = c.maskUserMessages(ctx, messages); err != nil {
-			return Response{}, errors.New("could not protect your message; nothing was sent, please try again")
+			return Response{}, privacyUnavailable(err)
 		}
 	}
 	if c.agent == nil {
@@ -311,6 +311,17 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	}
 	return Response{Message: response.String(), LookupID: lookupID, A2UI: forms, Layout: layout}, nil
 }
+
+// ErrPrivacyUnavailable marks a refusal because the masking layers could not run. Nothing reached the model.
+var ErrPrivacyUnavailable = errors.New("Privacy check is unavailable, your message was not sent. Try again shortly.")
+
+type privacyError struct{ cause error }
+
+func (e privacyError) Error() string   { return ErrPrivacyUnavailable.Error() }
+func (e privacyError) Is(t error) bool { return t == ErrPrivacyUnavailable }
+func (e privacyError) Unwrap() error   { return e.cause }
+
+func privacyUnavailable(cause error) error { return privacyError{cause} }
 
 // maskDocuments masks again so documents stored before upload masking existed never reach the model raw.
 func (c *Client) maskDocuments(ctx context.Context, docs []DocumentContext) ([]DocumentContext, error) {

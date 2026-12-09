@@ -401,6 +401,20 @@ func TestMaskingFailureRefusesAndNothingReachesModel(t *testing.T) {
 	}
 }
 
+func TestMaskingFailureIsAPrivacyErrorNotAProviderError(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("never", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	c.SetMasker(failingMasker{})
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o", ChatID: "c"})
+	_, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "hello"}}, nil, "en")
+	if !errors.Is(err, ErrPrivacyUnavailable) || len(m.requests) != 0 {
+		t.Fatalf("err=%v model calls=%d", err, len(m.requests))
+	}
+	if strings.Contains(err.Error(), "store unavailable") {
+		t.Fatalf("cause leaked to the user: %v", err)
+	}
+}
+
 type failingMasker struct{ masking.Masker }
 
 func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error) {
