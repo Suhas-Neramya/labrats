@@ -4,7 +4,7 @@ import { api } from '../api/client.ts';
 import type { A2UIMessage } from './parser.ts';
 
 export type FormEvent = { action: 'next' | 'submit'; tool: string };
-export type FormSubmitResult = { note: string; a2ui?: A2UIMessage[] };
+export type FormSubmitResult = { note: string; a2ui?: A2UIMessage[]; lookupId?: string };
 
 /** Reads the button event the Go builder emits: `submit:<tool>` or `next:<tool>`. */
 export function parseFormEvent(name: string): FormEvent | null {

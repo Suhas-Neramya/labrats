@@ -7,7 +7,7 @@ import { readDoenetsContent } from '../api/doenets.ts';
 import { requestExamLookupForm } from '../api/exams.ts';
 import type { DoenetsContent } from '../api/types.ts';
 
-type Host = { epoch: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; formChanged: () => void; contentShown: () => void };
+type Host = { epoch: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; formChanged: () => void; contentShown: () => void; formSubmitted: (note: string, lookupId?: string) => void };
 type ExamContext = { exam?: 'al' | 'ol' | 'scholarship'; year?: string; surfaceId?: string };
 
 /** Official service forms and the public information retrieved through them. */
@@ -17,6 +17,8 @@ export class Services {
   /** Updates applied to the open surface since it was created; the mounted renderer applies them in place. */
   formUpdates = $state<A2UIMessage[]>([]);
   content = $state<DoenetsContent[]>([]);
+  /** The private result surface a submitted form returned; it is shown to the user and never saved. */
+  result = $state<A2UIMessage[]>([]);
   /** Values kept between the steps of a generated form; they stay in the browser until the last step submits. */
   #progress: FormProgress = { step: 0, values: {} };
   busy = $state(false);
@@ -32,7 +34,7 @@ export class Services {
     this.abort();
     this.#request = undefined;
     this.busy = false; this.error = ''; this.notice = '';
-    this.form = form; this.formUpdates = []; this.content = [];
+    this.form = form; this.formUpdates = []; this.content = []; this.result = [];
     this.#progress = { step: 0, values: {} };
   }
 
@@ -95,7 +97,8 @@ export class Services {
       if (!isCurrent()) return;
       this.form = []; this.formUpdates = [];
       this.#progress = { step: 0, values: {} };
-      this.notice = response.note;
+      this.result = response.a2ui && parseA2UI(response.a2ui)?.profile === 'result' ? response.a2ui : [];
+      this.#host.formSubmitted(response.note, response.lookupId);
     });
   }
 
