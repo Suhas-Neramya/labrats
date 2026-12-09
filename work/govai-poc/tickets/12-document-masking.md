@@ -6,9 +6,9 @@ Owner: Akindu
 
 **Blocked by:** 05
 
-**Status:** in progress
+**Status:** done
 
-- [ ] An uploaded document containing an NIC reaches the fake model masked
-- [ ] Stored document text holds no raw values
+- [x] An uploaded document containing an NIC reaches the fake model masked
+- [x] Stored document text holds no raw values
 
 Spec: [spec.md](../spec.md)
