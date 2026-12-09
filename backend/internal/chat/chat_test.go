@@ -9,13 +9,16 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
 	"google.golang.org/adk/v2/model"
 	"google.golang.org/genai"
 	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
+	"gov-ai/backend/internal/storage"
 	"gov-ai/backend/internal/testfixtures"
 )
 
@@ -325,4 +328,76 @@ func TestAvailabilityQuestionUsesReadOnlyGuidanceWithoutAForm(t *testing.T) {
 	if err != nil || len(response.A2UI) != 1 {
 		t.Fatalf("explicit follow-up action did not show MCP form: %+v %v", response, err)
 	}
+}
+
+func modelSaw(m *scriptedModel) string {
+	var all strings.Builder
+	for _, req := range m.requests {
+		for _, c := range req.Contents {
+			for _, p := range c.Parts {
+				all.WriteString(p.Text + "\n")
+			}
+		}
+	}
+	return all.String()
+}
+
+func maskedClient(t *testing.T, m *scriptedModel) *Client {
+	t.Helper()
+	store, err := storage.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	c, err := testClientWithModel(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Close)
+	c.SetMasker(store.Masker())
+	return c
+}
+
+func TestModelNeverSeesRawSensitiveValues(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	msgs := []Message{
+		{Role: "user", Content: "My NIC is 912345678V and my phone is 0771234567"},
+		{Role: "assistant", Content: "Thanks"},
+		{Role: "user", Content: "Same person, new NIC 199123405678, index number is 1234567"},
+	}
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, msgs, nil, "en"); err != nil {
+		t.Fatal(err)
+	}
+	seen := modelSaw(m)
+	for _, raw := range []string{"912345678", "199123405678", "0771234567", "1234567"} {
+		if strings.Contains(seen, raw) {
+			t.Fatalf("model saw %q:\n%s", raw, seen)
+		}
+	}
+	nic := regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`).FindAllString(seen, -1)
+	if len(nic) != 2 || nic[0] != nic[1] {
+		t.Fatalf("old and new NIC must share one placeholder: %v\n%s", nic, seen)
+	}
+}
+
+func TestMaskingFailureRefusesAndNothingReachesModel(t *testing.T) {
+	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("never", genai.RoleModel)}}
+	c := maskedClient(t, m)
+	_, err := c.ReplyWithDocumentsLanguage(t.Context(), []Message{{Role: "user", Content: "NIC 912345678V"}}, nil, "en")
+	if err == nil || len(m.requests) != 0 {
+		t.Fatalf("err=%v model calls=%d", err, len(m.requests))
+	}
+	c.SetMasker(failingMasker{})
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o", ChatID: "c"})
+	if _, err = c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "hello"}}, nil, "en"); err == nil || len(m.requests) != 0 {
+		t.Fatalf("err=%v model calls=%d", err, len(m.requests))
+	}
+}
+
+type failingMasker struct{ masking.Masker }
+
+func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error) {
+	return "", errors.New("store unavailable")
 }

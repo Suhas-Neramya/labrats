@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"gov-ai/backend/internal/masking"
 	_ "modernc.org/sqlite"
 )
 
@@ -44,6 +45,7 @@ type Store struct {
 	root    string
 	docsDir string
 	key     []byte
+	masker  *masking.Service
 }
 
 type Document struct {
@@ -113,7 +115,10 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	if err = migrate(db); err != nil {
+	if err = migrate(db); err == nil {
+		err = migratePlaceholders(db)
+	}
+	if err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -125,7 +130,12 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, root: root, docsDir: docsDir, key: key}, nil
+	masker, err := masking.New(placeholderVault{db}, key)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db: db, root: root, docsDir: docsDir, key: key, masker: masker}, nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -365,6 +375,10 @@ func (s *Store) handleChat(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, e.Error())
 			return
 		}
+		if c.Messages, e = s.maskUserMessages(r.Context(), ownerID, c.ID, c.Messages); e != nil {
+			fail(w, 500, "could not protect chat")
+			return
+		}
 		body, marshalErr := json.Marshal(c)
 		if marshalErr != nil {
 			fail(w, 400, "invalid chat payload")
@@ -385,6 +399,10 @@ func (s *Store) handleChat(w http.ResponseWriter, r *http.Request) {
 	}
 	if !safeWrite(r) {
 		fail(w, 403, "same-origin request required")
+		return
+	}
+	if _, e = s.db.Exec(`DELETE FROM pii_placeholders WHERE owner=? AND chat=?`, ownerID, id); e != nil {
+		fail(w, 500, "storage unavailable")
 		return
 	}
 	res, e := s.db.Exec(`DELETE FROM chats WHERE owner=? AND id=?`, ownerID, id)

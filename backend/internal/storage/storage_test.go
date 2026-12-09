@@ -276,3 +276,42 @@ func TestChatSavesEveryBuiltA2UISurface(t *testing.T) {
 		}
 	}
 }
+
+func TestSavedChatHoldsOnlyPlaceholders(t *testing.T) {
+	s := openTestStore(t)
+	mux := http.NewServeMux()
+	s.Register(mux)
+	wrapped := s.SessionMiddleware(mux)
+	request := func(method, path, body string, cookie *http.Cookie) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		wrapped.ServeHTTP(w, r)
+		return w
+	}
+	cookie := request("GET", "/api/chats", "", nil).Result().Cookies()[0]
+	body := `{"id":"chat_1","messages":[{"role":"user","content":"NIC 912345678V"},{"role":"assistant","content":"Call 1911"}],"updatedAt":123}`
+	if put := request("PUT", "/api/chats/chat_1", body, cookie); put.Code != http.StatusNoContent {
+		t.Fatalf("put %d %s", put.Code, put.Body.String())
+	}
+	var chats []SavedChat
+	if err := json.Unmarshal(request("GET", "/api/chats", "", cookie).Body.Bytes(), &chats); err != nil || len(chats) != 1 {
+		t.Fatalf("%v %v", chats, err)
+	}
+	user, assistant := chats[0].Messages[0].Content, chats[0].Messages[1].Content
+	if strings.Contains(user, "912345678") || !strings.Contains(user, "⟦pii:nic:") || assistant != "Call 1911" {
+		t.Fatalf("user=%q assistant=%q", user, assistant)
+	}
+	h := user[strings.Index(user, "⟦"):]
+	if v, err := s.Masker().Unmask(t.Context(), h); err != nil || v.Text != "912345678V" {
+		t.Fatalf("unmask %+v %v", v, err)
+	}
+	if del := request("DELETE", "/api/chats/chat_1", "", cookie); del.Code != http.StatusNoContent {
+		t.Fatalf("delete %d", del.Code)
+	}
+	if _, err := s.Masker().Unmask(t.Context(), h); err == nil {
+		t.Fatal("mapping outlived its chat")
+	}
+}
