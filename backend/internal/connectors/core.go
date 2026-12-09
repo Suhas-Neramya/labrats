@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/connectors/contract"
@@ -24,18 +25,24 @@ func (r *Registry) CoreTools() []contract.Tool {
 		}) (any, error) {
 			return r.Plan(in.ServiceID, in.Task, in.Language)
 		}),
-		contract.NewTool("get_service_form", "Return a trusted A2UI form ONLY after the user requests a candidate lookup, an explicit form, or service browsing. Do not call to answer information questions. For serviceId exams, optional exam id (al, ol, scholarship) and exact official year label are public context only. The first stage asks only for an official exam choice; after the user selects it, the next stage shows the exam's official year labels. A mismatching year is left blank with a notice. The requiredFields, missingFields and availableYears metadata describe the form. Never pass protected values. Use serviceId doenets only to browse public services/news/resources.", func(ctx context.Context, in struct {
-			ServiceID string `json:"serviceId"`
+		contract.NewTool("get_service_form", "Return a trusted A2UI form ONLY after the user requests a candidate lookup, an explicit form, or service browsing. Do not call to answer information questions. For serviceId exams, optional exam id (al, ol, scholarship) and exact official year label are public context only. The first stage asks only for an official exam choice; after the user selects it, the next stage shows the exam's official year labels. A mismatching year is left blank with a notice. The requiredFields, missingFields and availableYears metadata describe the form. Never pass protected values. Use serviceId doenets only to browse public services/news/resources. To show a generated form for one connector tool, pass tool (for example doenets_start_exam_lookup) with exam and year as public prefill; the user's submission goes to the tool directly and does not return to you.", func(ctx context.Context, in struct {
+			ServiceID string `json:"serviceId,omitempty"`
+			Tool      string `json:"tool,omitempty"`
 			Exam      string `json:"exam,omitempty"`
 			Year      string `json:"year,omitempty"`
 		}) (any, error) {
+			if in.Tool != "" {
+				result, err := a2ui.GetServiceForm(r, in.Tool, map[string]any{"exam": in.Exam, "year": in.Year}, "en")
+				return result.Data, err
+			}
 			result, err := r.Form(ctx, in.ServiceID, map[string]any{"exam": in.Exam, "year": in.Year})
 			return result.Data, err
 		}),
-		contract.NewTool("show_sensitive_value", "Show a masked value to its owner in the app, never to the model. Not available yet: it always reports that the value cannot be shown.", func(context.Context, struct {
-			Handle string `json:"handle"`
+		contract.NewTool("show_sensitive_value", "Show a masked value (a ⟦pii:...⟧ placeholder the user already gave) to its owner in the app, never to the model. Pass the placeholder exactly as it appears; the value is shown only to the user and is never returned here.", func(ctx context.Context, in struct {
+			Handle string `json:"handle" jsonschema:"the ⟦pii:...⟧ placeholder, exactly as written"`
+			Label  string `json:"label,omitempty" jsonschema:"short caption for the value, such as Your student ID"`
 		}) (any, error) {
-			return nil, errors.New("showing saved sensitive values is not available yet")
+			return r.showSensitiveValue(ctx, in.Handle, in.Label)
 		}),
 		contract.NewTool("describe_result_schema", "Describe the SHAPE of a verified examination result: data paths, types, meanings and the layout components you may use. It contains no values. Call it before compose_surface.", func(context.Context, struct{}) (any, error) {
 			return a2ui.ResultSchema(), nil
@@ -61,4 +68,21 @@ func (r *Registry) CoreTools() []contract.Tool {
 			return r.jobs.Status(ctx, in.ID)
 		}),
 	}
+}
+
+func (r *Registry) showSensitiveValue(ctx context.Context, handle, label string) (any, error) {
+	if r.masker == nil {
+		return nil, errors.New("showing saved sensitive values is not available")
+	}
+	if _, err := r.masker.Unmask(ctx, handle); err != nil {
+		return nil, errors.New("that value is not available to show")
+	}
+	if label = strings.TrimSpace(label); label == "" || len(label) > 80 {
+		label = "Your saved value"
+	}
+	surface, err := a2ui.SensitiveValue(handle, label)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"status": "The value is shown to the user in the app. You cannot see it.", "a2ui": surface}, nil
 }

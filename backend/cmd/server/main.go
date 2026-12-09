@@ -11,8 +11,10 @@ import (
 	"regexp"
 	"time"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/chat"
 	"gov-ai/backend/internal/connectors"
+	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/documents"
 	"gov-ai/backend/internal/examoptions"
@@ -40,12 +42,48 @@ func sameOrigin(r *http.Request) bool {
 
 var chatIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
 
+// formSource is the tool source of the form routes: the registry's form
+// allowlist, with a started lookup job claimed for the session that submitted
+// the form and reduced to what the form route may return.
+type formSource struct {
+	tools   a2ui.ToolLookup
+	manager *jobs.Manager
+}
+
+func (f formSource) Tool(name string) (contract.Tool, bool) {
+	tool, ok := f.tools.Tool(name)
+	if !ok || name != "doenets_start_exam_lookup" {
+		return tool, ok
+	}
+	handler := tool.Handler
+	tool.Handler = func(ctx context.Context, in map[string]any) (contract.Result, error) {
+		result, err := handler(ctx, in)
+		var lookupErr *lookups.Error
+		if errors.As(err, &lookupErr) {
+			return result, &a2ui.UserError{Status: lookupErr.Status, Message: lookupErr.Message}
+		}
+		if err != nil {
+			return result, err
+		}
+		if started, ok := result.Data.(jobs.AgentView); ok {
+			if err := f.manager.Claim(ctx, started.ID, storage.OwnerID(ctx)); err != nil {
+				return contract.Result{}, errors.New("could not claim the started job")
+			}
+			result.Data = a2ui.Outcome{Summary: "Lookup started. The user completes human verification in the app.", LookupID: started.ID}
+		}
+		return result, err
+	}
+	return tool, true
+}
+
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store, manager *jobs.Manager) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
 	client.SetMasker(store.Masker())
 	layouts := newLayoutStore()
 	worker.Layouts = layouts
+	mcpSvc.Registry.SetMasker(store.Masker())
+	registerSensitiveValues(mux, store.Masker())
 	if worker.Options == nil {
 		worker.Options = &examoptions.Client{}
 	}
@@ -55,6 +93,32 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	documents.Register(mux, store, client.ExtractDocument)
 	jobRoutes := &jobs.Routes{Manager: manager, Owner: storage.OwnerID, SameOrigin: sameOrigin, Inputs: map[string]func(json.RawMessage) (any, error){"exams": lookups.ParseInput}}
 	jobRoutes.Register(mux)
+	forms := formSource{mcpSvc.Registry, manager}
+	protected := &a2ui.Protected{Store: a2ui.NewMaskedProtected(store.Masker()), Owner: func(r *http.Request) string { return storage.OwnerID(r.Context()) }}
+	formAction := a2ui.FormActionWith(forms, protected)
+	formStep := a2ui.FormStepAction(forms)
+	protectedPost := a2ui.ProtectedPost(forms, protected)
+	mux.HandleFunc("POST /api/protected/{tool}/{field}", func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
+			return
+		}
+		protectedPost.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
+			return
+		}
+		formStep.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("POST /api/forms/{tool}/submit", func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
+			return
+		}
+		formAction.ServeHTTP(w, r)
+	})
 	mux.Handle("/mcp", mcpSvc.HTTP)
 	mux.Handle("/mcp/", mcpSvc.HTTP)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {

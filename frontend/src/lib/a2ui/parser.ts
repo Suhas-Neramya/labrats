@@ -3,6 +3,8 @@
 // Anything not explicitly allowed here is dropped: unknown components, unknown
 // keys, literal values where a binding is required, untrusted surface ids and
 // checks the server did not build.
+import { FORM_SURFACE, parseFormSurface } from './form.ts';
+
 export type A2UIMessage = Record<string, unknown>;
 export type A2UIOption = { label: string; value: string };
 export type A2UIBinding = { '@path': string };
@@ -19,7 +21,7 @@ export type A2UIComponent = {
 export type A2UIResultData = { exam: string; year: string; name: string; details: string; subjects: { subject: string; grade: string }[] };
 export type A2UISurface = {
   surfaceId: string;
-  profile: 'exam' | 'doenets' | 'result';
+  profile: 'exam' | 'doenets' | 'result' | 'sensitive' | 'form';
   components: Map<string, A2UIComponent>;
   /** Initial data model. Picker paths hold string lists, text paths hold strings. */
   model: Record<string, string[] | string>;
@@ -40,7 +42,9 @@ const profiles = [
   ['exam', /^exam_lookup_[a-f0-9]{24}$/],
   ['doenets', /^doenets_services_[a-f0-9]{24}$/],
   ['result', /^exam_result_[a-f0-9]{24}$/],
+  ['sensitive', /^sensitive_value_[a-f0-9]{24}$/],
 ] as const;
+const placeholderPattern = /^⟦pii:[a-z_]+:[0-9a-f]{32}⟧$/;
 const componentKeys: Record<string, string[]> = {
   Column: ['id', 'component', 'children', 'align'],
   Row: ['id', 'component', 'children', 'justify'],
@@ -111,9 +115,11 @@ export function parseA2UI(input: unknown): A2UISurface | null {
     const create = message.createSurface;
     if (!hasKeys(create, ['surfaceId', 'catalogId', 'dataModel', 'components']) || create.catalogId !== A2UI_CATALOG) return null;
     const surfaceId = create.surfaceId;
+    if (typeof surfaceId === 'string' && FORM_SURFACE.test(surfaceId)) return parseFormSurface(surfaceId, create);
     const profile = typeof surfaceId === 'string' ? profiles.find(([, pattern]) => pattern.test(surfaceId))?.[0] : undefined;
     if (!profile) return null;
-    const result = profile === 'result';
+    const sensitive = profile === 'sensitive';
+    const result = profile === 'result' || sensitive;
     if (new TextEncoder().encode(JSON.stringify(message)).length > (result ? 131072 : 65536)) return null;
     if (!Array.isArray(create.components) || create.components.length > (result ? 200 : 30) || !record(create.dataModel)) return null;
     const model = create.dataModel;
@@ -130,8 +136,10 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       const section = picked(model.section, item => serviceSections.has(item));
       const language = picked(model.language, item => languages.has(item));
       if (!hasKeys(model, ['section', 'query', 'language']) || section?.length !== 1 || language?.length !== 1 || !boundedText(model.query, 200)) return null;
+    } else if (sensitive) {
+      if (!hasKeys(model, ['handle', 'value']) || typeof model.handle !== 'string' || !placeholderPattern.test(model.handle) || model.value !== '') return null;
     }
-    const data = result ? parseResultData(model) : undefined;
+    const data = result && !sensitive ? parseResultData(model) : undefined;
     if (data === null) return null;
 
     const components = new Map<string, A2UIComponent>();
@@ -153,6 +161,7 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       if (component === 'Card' && typeof raw.child !== 'string') return null;
       if (component === 'Text') {
         const text = raw.text;
+        if (sensitive && binding(text, '/value') && raw.variant === 'body') { components.set(raw.id, raw as A2UIComponent); continue; }
         const bound = result && data !== undefined && record(text) && hasKeys(text, ['@path']) && typeof text['@path'] === 'string';
         if (!bound && (typeof text !== 'string' || !boundedText(text, result ? 4000 : 500) || new TextEncoder().encode(text).length > (result ? 4000 : 2000))) return null;
         if (!(result && raw.variant === undefined) && !['body', 'caption'].includes(String(raw.variant))) return null;
@@ -202,7 +211,7 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       visiting.add(id); visited.add(id);
       if (node.component === 'Text' && typeof node.text === 'object') {
         const path = node.text['@path'];
-        if (!(resultPaths.has(path) || (inItem && itemPaths.has(path)))) return false;
+        if (!(resultPaths.has(path) || (inItem && itemPaths.has(path)) || (sensitive && path === '/value'))) return false;
       }
       const template = node.component === 'List' && record(node.children) ? node.children as A2UITemplate : null;
       if (template && inItem) return false;
@@ -213,7 +222,8 @@ export function parseA2UI(input: unknown): A2UISurface | null {
       visiting.delete(id); return true;
     };
     if (!visit('root', 1, false) || visited.size !== components.size) return null;
-    if (result) return buttons === 0 ? { surfaceId, profile, components, model: {}, ...(data ? { data } : {}) } : null;
+    if (sensitive && !binding(components.get('value')?.text, '/value')) return null;
+    if (result) return buttons === 0 ? { surfaceId, profile, components, model: sensitive ? { handle: String(model.handle) } : {}, ...(data ? { data } : {}) } : null;
     if (buttons !== 1 || [...components.values()].some(item => item.component === 'Button' && components.get(String(item.child))?.component !== 'Text')) return null;
     for (const path of paths.keys()) if (!(path.slice(1) in model)) return null;
 

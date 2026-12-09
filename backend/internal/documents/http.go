@@ -11,15 +11,23 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/storage"
 )
 
 const maxBytes = 10 << 20
 
+// uploadScope is the masking scope for text masked at upload, before any chat is chosen.
+const uploadScope = "documents"
+
 type Extractor func(context.Context, []byte, string) (string, error)
 
 func Register(mux *http.ServeMux, store *storage.Store, extract func(context.Context, []byte, string) (string, error)) {
-	h := &handler{store: store, extract: extract}
+	register(mux, store, extract, store.Masker())
+}
+
+func register(mux *http.ServeMux, store *storage.Store, extract Extractor, masker masking.Masker) {
+	h := &handler{store: store, extract: extract, masker: masker}
 	mux.HandleFunc("GET /api/documents", h.list)
 	mux.HandleFunc("POST /api/documents", h.upload)
 	mux.HandleFunc("GET /api/documents/{id}", h.get)
@@ -30,6 +38,7 @@ func Register(mux *http.ServeMux, store *storage.Store, extract func(context.Con
 type handler struct {
 	store   *storage.Store
 	extract Extractor
+	masker  masking.Masker
 }
 
 func (h *handler) owner(w http.ResponseWriter, r *http.Request) string {
@@ -124,7 +133,18 @@ func (h *handler) upload(w http.ResponseWriter, r *http.Request) {
 		write(w, 422, map[string]string{"error": "extracted text exceeds 50000 bytes"})
 		return
 	}
-	d, err := h.store.CreateDocument(r.Context(), owner, path.Base(f.Filename), mime, text, data)
+	scope := masking.Scope{OwnerID: owner, ChatID: uploadScope}
+	text, err = h.masker.Mask(r.Context(), scope, text)
+	name, nameErr := h.masker.Mask(r.Context(), scope, path.Base(f.Filename))
+	if err != nil || nameErr != nil {
+		write(w, 503, map[string]string{"error": "could not protect the document; nothing was stored, please try again"})
+		return
+	}
+	if len(text) > 50000 {
+		write(w, 422, map[string]string{"error": "extracted text exceeds 50000 bytes"})
+		return
+	}
+	d, err := h.store.CreateDocument(r.Context(), owner, name, mime, text, data)
 	if err != nil {
 		write(w, 500, map[string]string{"error": "document could not be stored"})
 		return

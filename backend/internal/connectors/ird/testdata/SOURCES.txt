@@ -1,0 +1,9 @@
+Saved once from the live IRD site on 2026-12-09 (about 10:30 UTC) with curl and a
+desktop browser User-Agent. Gzipped as fetched; the pages are SharePoint and carry
+large view-state fields. https://www.ird.gov.lk/robots.txt returned 404 (no rules).
+
+home_<lang>.html.gz      https://www.ird.gov.lk/<lang>/sitepages/default.aspx
+news_en.html.gz          https://www.ird.gov.lk/en/SitePages/News%20and%20Notices.aspx?menuid=1402
+duedates_en.html.gz      https://www.ird.gov.lk/en/SitePages/UpcomingDueDatesList.aspx?menuid=1417
+calendar_<lang>.html.gz  https://www.ird.gov.lk/<lang>/publications/SitePages/Tax%20Calendar.aspx?menuid=1405
+quick_<lang>.html.gz     https://www.ird.gov.lk/<lang>/Downloads/SitePages/Quick%20Guides.aspx?menuid=1606

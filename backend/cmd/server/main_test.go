@@ -339,13 +339,22 @@ func serve(client *chat.Client, worker *lookups.Client, store *storage.Store) ht
 // Existing route cases share a browser session; ownership tests use separate cookie jars.
 func testRoutes(t *testing.T, client *chat.Client, worker *lookups.Client, dir string) (http.Handler, *jobs.Manager) {
 	t.Helper()
+	return testRoutesWith(t, client, worker, dir, nil)
+}
+
+// testRoutesWith serves the routes over the given registry; nil means the default connectors.
+func testRoutesWith(t *testing.T, client *chat.Client, worker *lookups.Client, dir string, registry *connectors.Registry) (http.Handler, *jobs.Manager) {
+	t.Helper()
 	store, err := storage.Open(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
 	manager := jobs.NewManager(store)
-	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager}))
+	if registry == nil {
+		registry = connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager})
+	}
+	mcpSvc := mcpserver.NewFromRegistry(registry)
 	handler := routes(client, worker, mcpSvc, store, manager)
 	cookies := make(map[string]*http.Cookie)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

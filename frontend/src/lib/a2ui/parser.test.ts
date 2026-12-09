@@ -10,7 +10,7 @@ import { foldUpdates } from './updates.ts';
 // Copies of backend/internal/a2ui/testdata: the golden output of the Go builder
 // (Go rewrites both copies with UPDATE_FIXTURES=1) and the A2UI v1.0 spec example.
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8')) as any[];
-const profiles: Record<string, string> = { exam_choose_exam: 'exam', exam_choose_year: 'exam', exam_ready: 'exam', doenets_services: 'doenets', exam_result: 'result', exam_result_composed: 'result' };
+const profiles: Record<string, string> = { exam_choose_exam: 'exam', exam_choose_year: 'exam', exam_ready: 'exam', doenets_services: 'doenets', exam_result: 'result', exam_result_composed: 'result', sensitive_value: 'sensitive' };
 const surface = (data: any[]) => data[0].createSurface;
 const comp = (data: any[], id: string) => surface(data).components.find((c: any) => c.id === id);
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -287,4 +287,19 @@ test('a composed result surface stays static: data model and component updates a
   assert.equal(foldUpdates(data, update('updateComponents', { components: [{ id: 'exam', component: 'Text', text: 'x', variant: 'body' }] })), null);
   assert.equal(foldUpdates(data, update('updateComponents', { components: [{ id: 'x', component: 'Image', url: 'https://x.test/a.png' }] })), null);
   assert.equal(foldUpdates(data, update('deleteSurface', {}))?.kind, 'deleted');
+});
+
+test('a sensitive-value surface carries only a placeholder handle, never a value', () => {
+  const data = fixture('sensitive_value');
+  assert.deepEqual(parseA2UI(data)?.model, { handle: '⟦pii:nic:0123456789abcdef0123456789abcdef⟧' });
+  for (const [name, mutate] of Object.entries({
+    'a raw value as the handle': (d: any[]) => { surface(d).dataModel.handle = '912345678V'; },
+    'a value already in the model': (d: any[]) => { surface(d).dataModel.value = '912345678V'; },
+    'literal text where the binding is': (d: any[]) => { comp(d, 'value').text = '912345678V'; },
+    'a text field': (d: any[]) => { surface(d).components.push({ id: 'x', component: 'TextField', label: 'x', variant: 'shortText', value: { '@path': '/value' } }); },
+  })) {
+    const copy = clone(data);
+    mutate(copy);
+    assert.equal(parseA2UI(copy), null, name);
+  }
 });
