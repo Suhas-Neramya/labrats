@@ -15,6 +15,7 @@ import (
 
 	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 )
 
 type oneFormTool struct{ tool contract.Tool }
@@ -35,7 +36,7 @@ func TestProtectedFormValuesNeverReachModelRequests(t *testing.T) {
 		received = in
 		return contract.Result{Data: a2ui.Outcome{Summary: "Signed in."}}, nil
 	}}}
-	stored, err := storage.Open(t.TempDir())
+	stored, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

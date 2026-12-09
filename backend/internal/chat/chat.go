@@ -41,6 +41,7 @@ type Client struct {
 	provider string
 	stop     func()
 	masker   masking.Masker
+	server   *mcpserver.Server
 }
 
 // With a masker set, a request must carry its owner and chat (masking.WithScope).
@@ -111,17 +112,21 @@ func NewWithMCPServer(m model.LLM, server *mcpserver.Server) (*Client, error) {
 		cancel()
 		return nil, err
 	}
-	a, err := llmagent.New(llmagent.Config{
-		Name: "citizen_assistant", Model: m,
-		Instruction: systemInstruction,
-		Toolsets:    []tool.Toolset{ts}, GenerateContentConfig: &genai.GenerateContentConfig{MaxOutputTokens: 1500},
-	})
+	a, err := newAgent(m, ts)
 	if err != nil {
 		cancel()
 		stop()
 		return nil, err
 	}
-	return &Client{agent: a, model: m, provider: "gemini", stop: func() { cancel(); stop() }}, nil
+	return &Client{agent: a, model: m, provider: "gemini", server: server, stop: func() { cancel(); stop() }}, nil
+}
+
+func newAgent(m model.LLM, ts tool.Toolset) (agent.Agent, error) {
+	return llmagent.New(llmagent.Config{
+		Name: "citizen_assistant", Model: m,
+		Instruction: systemInstruction,
+		Toolsets:    []tool.Toolset{ts}, GenerateContentConfig: &genai.GenerateContentConfig{MaxOutputTokens: 1500},
+	})
 }
 
 func (c *Client) Mode() string {
@@ -184,7 +189,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if c.masker != nil {
 		var err error
 		if docs, err = c.maskDocuments(ctx, docs); err != nil {
-			return Response{}, errors.New("could not protect your documents; nothing was sent, please try again")
+			return Response{}, privacyError{err}
 		}
 	}
 	total := 0
@@ -197,7 +202,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if c.masker != nil {
 		var err error
 		if messages, err = c.maskUserMessages(ctx, messages); err != nil {
-			return Response{}, errors.New("could not protect your message; nothing was sent, please try again")
+			return Response{}, privacyError{err}
 		}
 	}
 	if c.agent == nil {
@@ -230,7 +235,21 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 			return Response{}, err
 		}
 	}
-	r, err := runner.New(runner.Config{AppName: "gov_ai", Agent: c.agent, SessionService: svc})
+	// A request that knows its owner gets its own in-process MCP connection, so
+	// the tool calls the agent makes carry the owner and chat in their context.
+	// The model never sees them. Outside /mcp clients stay without an owner.
+	runAgent := c.agent
+	if scope, ok := masking.ScopeFrom(ctx); ok && scope.OwnerID != "" && c.server != nil {
+		ts, stop, err := c.server.NewADKToolset(ctx)
+		if err != nil {
+			return Response{}, err
+		}
+		defer stop()
+		if runAgent, err = newAgent(c.model, ts); err != nil {
+			return Response{}, err
+		}
+	}
+	r, err := runner.New(runner.Config{AppName: "gov_ai", Agent: runAgent, SessionService: svc})
 	if err != nil {
 		return Response{}, err
 	}
@@ -292,6 +311,15 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	}
 	return Response{Message: response.String(), LookupID: lookupID, A2UI: forms, Layout: layout}, nil
 }
+
+// ErrPrivacyUnavailable marks a refusal because the masking layers could not run. Nothing reached the model.
+var ErrPrivacyUnavailable = errors.New("Privacy check is unavailable, your message was not sent. Try again shortly.")
+
+type privacyError struct{ cause error }
+
+func (e privacyError) Error() string   { return ErrPrivacyUnavailable.Error() }
+func (e privacyError) Is(t error) bool { return t == ErrPrivacyUnavailable }
+func (e privacyError) Unwrap() error   { return e.cause }
 
 // maskDocuments masks again so documents stored before upload masking existed never reach the model raw.
 func (c *Client) maskDocuments(ctx context.Context, docs []DocumentContext) ([]DocumentContext, error) {

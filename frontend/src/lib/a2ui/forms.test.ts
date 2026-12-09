@@ -21,11 +21,11 @@ test('the generated DoENETS lookup form parses as a form surface and runs on web
 
 test('schema checks surface as field errors until the values are valid', () => {
   const runtime = createRuntime(fixture())!;
-  const index = comp(fixture(), 'f3');
-  // f3 is a protected field: it only checks that a handle exists; the server checks the real value.
-  assert.deepEqual(runtime.failures(runtime.surface.components.get('f3')!), ['Index number is required.']);
+  const index = comp(fixture(), 'sf3');
+  // sf3 is a protected field: it only checks that a handle exists; the server checks the real value.
+  assert.deepEqual(runtime.failures(runtime.surface.components.get('sf3')!), ['Index number is required.']);
   runtime.set('/indexNumber', '⟦pii:field:0123456789abcdef0123456789abcdef⟧');
-  assert.deepEqual(runtime.failures(runtime.surface.components.get('f3')!), []);
+  assert.deepEqual(runtime.failures(runtime.surface.components.get('sf3')!), []);
   assert.ok(index);
   runtime.set('/exam', ['ol']);
   assert.deepEqual(runtime.failures(runtime.surface.components.get('f1')!), []);
@@ -41,17 +41,17 @@ test('form surfaces that step outside the allowed shape are dropped', () => {
     ['context for another path', data => { comp(data, 'submit').action.event.context.year = { '@path': '/exam' }; }],
     ['bad event name', data => { comp(data, 'submit').action.event.name = 'runJavascript'; }],
     ['event with a url-like tool', data => { comp(data, 'submit').action.event.name = 'submit:../x'; }],
-    ['unknown check call', data => { comp(data, 'f3')['@checks'][0].condition['@call'] = 'openUrl'; }],
+    ['unknown check call', data => { comp(data, 'sf3')['@checks'][0].condition['@call'] = 'openUrl'; }],
     ['uncompilable pattern', data => { comp(data, 'f2')['@checks'].push({ condition: { '@call': 'regex', args: { value: { '@path': '/year' }, pattern: '([' } }, message: 'x' }); }],
     ['oversized pattern', data => { comp(data, 'f2')['@checks'].push({ condition: { '@call': 'regex', args: { value: { '@path': '/year' }, pattern: 'a'.repeat(301) } }, message: 'x' }); }],
-    ['check bound to another field', data => { comp(data, 'f3')['@checks'][0].condition.args.value = { '@path': '/year' }; }],
+    ['check bound to another field', data => { comp(data, 'sf3')['@checks'][0].condition.args.value = { '@path': '/year' }; }],
     ['nested path', data => { comp(data, 'f2').value = { '@path': '/a/b' }; }],
     ['model value outside the options', data => { data[0].createSurface.dataModel.exam = ['mba']; }],
     ['model missing a field', data => { delete data[0].createSurface.dataModel.year; }],
     ['model with an extra key', data => { data[0].createSurface.dataModel.extra = 'x'; }],
     ['duplicate option', data => { comp(data, 'f1').options[1].value = 'al'; }],
     ['protected field that starts with a value', data => { data[0].createSurface.dataModel.indexNumber = '1234567'; }],
-    ['protected field with a pattern check', data => { comp(data, 'f3')['@checks'].push({ condition: { '@call': 'regex', args: { value: { '@path': '/indexNumber' }, pattern: '^a$' } }, message: 'x' }); }],
+    ['protected field with a pattern check', data => { comp(data, 'sf3')['@checks'].push({ condition: { '@call': 'regex', args: { value: { '@path': '/indexNumber' }, pattern: '^a$' } }, message: 'x' }); }],
     ['plain field turned obscured with a value', data => { comp(data, 'f2').variant = 'obscured'; data[0].createSurface.dataModel.year = '2025'; }],
     ['wrong surface id', data => { data[0].createSurface.surfaceId = 'formx_0123456789abcdef01234567'; }],
     ['column children as a list template', data => { comp(data, 'root').children = { componentId: 'f1', path: '/rows' }; }],

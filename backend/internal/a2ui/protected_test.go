@@ -6,6 +6,7 @@ import (
 	"errors"
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/storage"
+	"gov-ai/backend/internal/storage/storagetest"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -42,7 +43,7 @@ func TestSecretAndSensitiveFieldsBuildProtectedFieldsWithEmptyHandles(t *testing
 		t.Fatal("prefill of a protected field reached the surface")
 	}
 	v := view(t, steps[0].Surface)
-	for _, id := range []string{"f1", "f2"} {
+	for _, id := range []string{"sf1", "f2"} {
 		if c := v.component(id); c["component"] != "TextField" || c["variant"] != "obscured" {
 			t.Fatalf("%s: %v", id, c)
 		}
@@ -199,7 +200,7 @@ func TestProtectedHandlesAreConsumedOnlyByASuccessfulSubmit(t *testing.T) {
 // newTestProtected is the real adapter over the real placeholder store.
 func newTestProtected(t *testing.T) ProtectedStore {
 	t.Helper()
-	store, err := storage.Open(t.TempDir())
+	store, err := storage.Open(storage.Config{DataDir: t.TempDir(), DatabaseURL: storagetest.DatabaseURL(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

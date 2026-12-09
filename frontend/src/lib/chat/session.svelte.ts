@@ -8,7 +8,7 @@ import { renderer } from '../content/renderer.svelte.ts';
 import { preferences } from '../preferences/preferences.svelte.ts';
 import { Conversations } from './conversations.svelte.ts';
 import { Documents } from './documents.svelte.ts';
-import { restoreHistory, savableSurface } from './history.ts';
+import { loadActiveChatId, purgeStoredChats, savableSurface } from './history.ts';
 import type { SavedChat } from './history.ts';
 import { LookupController } from './lookup.svelte.ts';
 import { saveLookups } from './placement.ts';
@@ -68,25 +68,22 @@ export class ChatSession {
 
   get started() { return this.messages.length > 0 || !!this.lookup.current || this.lookup.earlier.length > 0 || this.services.content.length > 0; }
 
-  /** Restores saved state; the returned cleanup cancels open requests. */
+  /** Loads saved chats from the server; the returned cleanup cancels open requests. */
   start() {
     const { conversations } = this;
-    try {
-      const saved = restoreHistory(localStorage);
-      if (saved) {
-        conversations.list = saved.chats;
-        conversations.activeId = saved.activeId;
-        this.#restore(conversations.find(saved.activeId));
+    try { purgeStoredChats(localStorage); } catch {}
+    let wanted: string | null = null;
+    try { wanted = loadActiveChatId(localStorage); } catch {}
+    this.#initialized = true;
+    const epoch = this.#epoch;
+    // The open chat is reopened only after the server copy is loaded, so a send before then cannot overwrite it with a partial chat.
+    void conversations.sync(() => {
+      const active = wanted ? conversations.find(wanted) : undefined;
+      if (active && !this.busy && epoch === this.#epoch && !this.messages.length) {
+        conversations.activeId = active.id;
+        this.#restore(active);
         void this.scrollToLatest();
       }
-      conversations.storageReady = true;
-    } catch { conversations.cacheError = 'This device’s chat storage is unavailable. Existing saved history has not been overwritten.'; }
-    this.#initialized = true;
-    conversations.persist();
-    const epoch = this.#epoch;
-    void conversations.sync(() => {
-      const active = conversations.find(conversations.activeId);
-      if (active && !this.busy && epoch === this.#epoch && !this.messages.length) this.#restore(active);
     });
     this.documents.load();
 

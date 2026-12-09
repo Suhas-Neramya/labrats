@@ -6,7 +6,7 @@
 
   let { session, form = $bindable() }: { session: ChatSession; form: HTMLFormElement | undefined } = $props();
   const uploadLabel = 'Upload a document; PDFs and images are sent to AI for extraction';
-  const notice = $derived(session.conversations.cacheError || session.conversations.serverError);
+  const notice = $derived(session.conversations.serverError);
 
   function upload(event: Event & { currentTarget: HTMLInputElement }) {
     const files = Array.from(event.currentTarget.files ?? []);

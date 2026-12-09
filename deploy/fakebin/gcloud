@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for tests: any real call means a dry run leaked a command.
+echo "gcloud was executed: $*" >&2
+exit 99
