@@ -3,7 +3,6 @@ package masking
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 
 	"google.golang.org/genai"
@@ -45,9 +44,5 @@ func (g *geminiModel) GenerateJSON(ctx context.Context, instruction, text string
 	if err != nil {
 		return "", err
 	}
-	out := strings.TrimSpace(resp.Text())
-	if out == "" {
-		return "", errors.New("empty answer")
-	}
-	return out, nil
+	return resp.Text(), nil
 }

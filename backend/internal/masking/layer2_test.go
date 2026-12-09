@@ -120,6 +120,20 @@ func TestLayer2NeverRewritesInsidePlaceholders(t *testing.T) {
 	}
 }
 
+func TestLayer2SensitiveButNothingMaskedRefuses(t *testing.T) {
+	for name, extract := range map[string]string{
+		"empty list":        `{"values":[]}`,
+		"value not in text": `{"values":[{"kind":"name","text":"Somebody Else"}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			m, _ := layered(t, &fakeModel{classify: `{"sensitive":true}`, extract: extract})
+			if out, err := m.Mask(t.Context(), scope, "I am Kamal"); err == nil || out != "" {
+				t.Fatalf("out=%q err=%v", out, err)
+			}
+		})
+	}
+}
+
 func TestLayer2VaultFailureRefuses(t *testing.T) {
 	f := &fakeModel{classify: `{"sensitive":true}`, extract: `{"values":[{"kind":"name","text":"Kamal"}]}`}
 	m, v := layered(t, f)

@@ -54,6 +54,9 @@ func TestLayer2NameAndAddressReachModelOnlyAsPlaceholders(t *testing.T) {
 	if !strings.Contains(seen, "⟦pii:name:") || !strings.Contains(seen, "⟦pii:address:") {
 		t.Fatalf("placeholders missing:\n%s", seen)
 	}
+	if len(cls.calls) == 0 {
+		t.Fatal("classifier never ran")
+	}
 	for _, call := range cls.calls {
 		if call != msgs[0].Content {
 			t.Fatalf("classifier got more than the one message: %q", call)
