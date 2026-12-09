@@ -3,7 +3,8 @@ import { createWorker } from './worker.js';
 import { lookupsApi } from './lookups.js';
 import sites from './sites/index.js';
 
-const HOST = '127.0.0.1';
+// Loopback unless the container sets HOST (the Cloud Run worker listens on all interfaces behind IAM).
+const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 8081);
 const MAX_BODY = 16 * 1024;
 const ID = /^[A-Za-z0-9_-]{40,64}$/;

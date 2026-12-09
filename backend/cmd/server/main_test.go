@@ -441,3 +441,45 @@ func TestChatEndpointRejectsBadChatID(t *testing.T) {
 		t.Fatalf("status %d %s", w.Code, w.Body.String())
 	}
 }
+
+func TestSameOriginAcceptsConfiguredPublicOrigins(t *testing.T) {
+	old := publicOrigins
+	defer func() { publicOrigins = old }()
+	req := httptest.NewRequest("POST", "http://backend.internal/api/x", nil)
+	req.Header.Set("Origin", "https://app.example")
+	publicOrigins = nil
+	if sameOrigin(req) {
+		t.Fatal("foreign origin accepted without PUBLIC_ORIGIN")
+	}
+	publicOrigins = parseOrigins(" https://other.example/ , https://app.example")
+	if !sameOrigin(req) {
+		t.Fatal("configured public origin rejected")
+	}
+	req.Header.Set("Origin", "https://evil.example")
+	if sameOrigin(req) {
+		t.Fatal("other origin accepted")
+	}
+}
+
+func TestMCPEndpointCanBeDisabled(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := &lookups.Client{BaseURL: "http://127.0.0.1:1", Options: testfixtures.ExamOptionsClient()}
+	handler, _ := testRoutes(t, client, worker, t.TempDir())
+	if code := status(handler, "/mcp"); code == 404 {
+		t.Fatal("/mcp missing by default")
+	}
+	t.Setenv("DISABLE_MCP_HTTP", "1")
+	handler, _ = testRoutes(t, client, worker, t.TempDir())
+	if code := status(handler, "/mcp"); code != 404 {
+		t.Fatalf("/mcp served with DISABLE_MCP_HTTP=1: %d", code)
+	}
+}
+
+func status(h http.Handler, path string) int {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+	return rec.Code
+}
