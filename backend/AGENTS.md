@@ -12,10 +12,11 @@ Go 1.26, standard `net/http`, SQLite (pure Go, no CGO), Google ADK, MCP Go SDK.
 | `internal/connectors/doenets` | DoENETS connector (reference): public Department content, the file relay, exam tools |
 | `internal/services` | Exam guide and form preparation |
 | `internal/examoptions` | Official exam and year choices |
-| `internal/lookups` | Candidate lookups: native hCaptcha flow or browser worker |
+| `internal/jobs` | Contract 2: jobs, human steps, the jobs HTTP API |
+| `internal/lookups` | DoENETS candidate lookup job flows: native hCaptcha or browser worker |
 | `internal/a2ui` | A2UI v1.0 builder and validator; the exam form, service browser and result surfaces |
 | `internal/documents` | Document upload and extraction routes |
-| `internal/storage` | Sessions, chats, documents, credential vault |
+| `internal/storage` | Sessions, chats, documents, credential vault, jobs (`jobs.go`) |
 | `internal/cache` | Bounded TTL cache |
 
 ## Changing chat behaviour

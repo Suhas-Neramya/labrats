@@ -24,13 +24,13 @@ flowchart TD
 
 The vault is an application boundary, not a required cloud product. Username/password inputs remain in the protected component, go directly to `/api/credentials`, and are cleared after a successful save. Responses and lists contain only credential ID, service ID, label, and creation time. AES-GCM ciphertext is stored in SQLite; the local key file is private to the application. The trusted connector API can decrypt inside a callback. No HTTP endpoint or model tool reads plaintext credentials, and no government login connector currently consumes them.
 
-Examination form index numbers go directly to `/api/lookups`; the form data is not echoed into synthetic chat or saved A2UI data. Human CAPTCHA tokens go directly to the lookup endpoint and never pass through MCP or the AI. Arbitrary sensitive material pasted into ordinary chat or uploaded documents is not automatically detected or protected from the selected AI provider. PDFs/images are sent for AI extraction at upload; selected extracted document text is sent with chat.
+Examination form index numbers go directly to `/api/jobs`; the form data is not echoed into synthetic chat or saved A2UI data. Human CAPTCHA tokens go directly to the job step endpoint and never pass through MCP or the AI, and are never stored. Arbitrary sensitive material pasted into ordinary chat or uploaded documents is not automatically detected or protected from the selected AI provider. PDFs/images are sent for AI extraction at upload; selected extracted document text is sent with chat.
 
 ## Data and ownership
 
 `DATA_DIR` defaults to `.govai-data` and contains SQLite, document files, and `vault.key`. Keep this directory private and back up the key with the database. Losing the key makes saved credentials unreadable. Do not commit it. Chats are persisted on the server with a localStorage backup; newer local edits win during synchronization. Browser results/history can contain personal candidate information.
 
-An anonymous HttpOnly SameSite cookie establishes an owner. Chats, documents, credentials, and HTTP lookup access are scoped to that owner. This is local browser isolation, not account authentication or cross-device identity. Clearing cookies loses access to that owner's server records. Pending lookup state and its ownership map remain process-local and expire after ten minutes; a restart invalidates pending lookups. Multiple replicas need shared state or session routing.
+An anonymous HttpOnly SameSite cookie establishes an owner. Chats, documents, credentials, and jobs are scoped to that owner; a job the agent starts is claimed by the user whose chat started it. This is local browser isolation, not account authentication or cross-device identity. Clearing cookies loses access to that owner's server records. Jobs (Contract 2, `backend/internal/jobs`) are stored in the database with their private state encrypted, so they survive a restart and can be served by any replica that shares the database. A job waits on at most one human step (captcha, texted code, confirm, payment handoff); an unanswered step expires after ten minutes.
 
 ## Integration limits
 
