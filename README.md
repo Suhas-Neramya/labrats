@@ -39,6 +39,8 @@ make frontend
 
 Open **http://127.0.0.1:5173**. The frontend proxies `/api` to Go on `127.0.0.1:8080`. To use the older browser flow, set `LOOKUP_MODE=browser` in `.env`, install dependencies and Chromium in `browser-adapter/`, and run `make adapter` in a third terminal. The optional worker listens on `127.0.0.1:8081`. See [browser-adapter/README.md](browser-adapter/README.md). `LOOKUP_MODE=native` is the default; changing modes requires a backend restart and a new lookup.
 
+During frontend development, open **http://127.0.0.1:5173/a2ui** for the A2UI component gallery. It renders the recorded A2UI v1.0 surfaces from `frontend/src/lib/a2ui/fixtures` with the real renderer, light/dark themes, three UI languages, validation, and disabled/submitting states. Actions stay on the page and no backend is needed. The gallery is excluded from production builds; `/a2ui` mounts the ordinary application there.
+
 ## Chat and retrieval
 
 The screen contains the conversation, message composer, and new-chat action. Lookup status, human verification, and real result cards appear within the conversation. There is no government-site tab in the UI.

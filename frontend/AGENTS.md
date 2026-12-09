@@ -5,6 +5,7 @@ Svelte 5 (runes), TypeScript, Vite, plain CSS. Tests run on Node's own test runn
 ```
 src/
   App.svelte            composition root only
+  dev/                  dev-only A2UI gallery at /a2ui (main.ts loads it when import.meta.env.DEV); never imported by the app
   components/
     atoms/              single elements: Icon, Dropdown, Wordmark, Avatar, ThinkingDots
     molecules/          small groups: ChatMessage, HistoryList, FileCard, Welcome...
