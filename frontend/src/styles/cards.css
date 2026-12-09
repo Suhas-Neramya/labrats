@@ -87,3 +87,5 @@
 .a2ui-column[data-align='end'] { justify-items: end; }
 .a2ui-row[data-justify='spaceBetween'] { grid-template-columns: minmax(0, 1fr) auto; }
 .a2ui-panel .a2ui-row { width: 100%; box-sizing: border-box; background: transparent; border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; padding: 8px 0; }
+.step-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.step-form label, .step-summary { flex-basis: 100%; font-size: 13px; line-height: 1.7; white-space: pre-line; color: var(--text-secondary); }

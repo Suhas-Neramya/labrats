@@ -52,10 +52,18 @@ type formSource struct {
 
 func (f formSource) Tool(name string) (contract.Tool, bool) {
 	tool, ok := f.tools.Tool(name)
-	if !ok || name != "doenets_start_exam_lookup" {
+	if !ok {
 		return tool, ok
 	}
-	handler := tool.Handler
+	inner := tool.Handler
+	// A form submit carries the session's owner the way a chat request does, so connectors read it from one place.
+	handler := func(ctx context.Context, in map[string]any) (contract.Result, error) {
+		return inner(masking.WithScope(ctx, masking.Scope{OwnerID: storage.OwnerID(ctx)}), in)
+	}
+	tool.Handler = handler
+	if name != "doenets_start_exam_lookup" {
+		return tool, true
+	}
 	tool.Handler = func(ctx context.Context, in map[string]any) (contract.Result, error) {
 		result, err := handler(ctx, in)
 		var lookupErr *lookups.Error

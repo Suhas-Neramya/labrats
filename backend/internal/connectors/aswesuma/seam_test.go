@@ -48,7 +48,7 @@ func (v *memVault) Get(_ context.Context, id string) (masking.Record, error) {
 
 // seam runs the Aswesuma connector behind the real registry, masker and MCP
 // server, over the same in-memory transport the chat agent uses.
-func seam(t *testing.T) (masker *masking.Service, session *mcp.ClientSession, posted *[]string, gets *atomic.Int32) {
+func seam(t *testing.T, as masking.Scope) (masker *masking.Service, session *mcp.ClientSession, posted *[]string, gets *atomic.Int32) {
 	t.Helper()
 	form, err := os.ReadFile("testdata/household_search_form.html")
 	if err != nil {
@@ -84,7 +84,12 @@ func seam(t *testing.T) (masker *masking.Service, session *mcp.ClientSession, po
 	srv := mcpserver.NewFromRegistry(reg)
 
 	ct, st := mcp.NewInMemoryTransports()
-	go func() { _ = srv.MCP.Run(t.Context(), st) }()
+	// The chat runner opens a connection per request whose context carries the owner; this does the same.
+	serve := t.Context()
+	if as.OwnerID != "" {
+		serve = masking.WithScope(serve, as)
+	}
+	go func() { _ = srv.MCP.Run(serve, st) }()
 	session, err = mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(t.Context(), ct, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -94,7 +99,7 @@ func seam(t *testing.T) (masker *masking.Service, session *mcp.ClientSession, po
 }
 
 func TestPlaceholderIsUnmaskedBeforeTheHandlerAndNeverComesBack(t *testing.T) {
-	masker, session, searches, _ := seam(t)
+	masker, session, searches, _ := seam(t, masking.Scope{OwnerID: "owner-1", ChatID: "chat-1"})
 	scope := masking.Scope{OwnerID: "owner-1", ChatID: "chat-1"}
 	masked, err := masker.Mask(t.Context(), scope, "my NIC is "+realNIC)
 	if err != nil || strings.Contains(masked, realNIC) {
@@ -119,8 +124,8 @@ func TestPlaceholderIsUnmaskedBeforeTheHandlerAndNeverComesBack(t *testing.T) {
 	}
 }
 
-func TestOwnerComesFromThePlaceholderSoLookupsAreLimitedPerUser(t *testing.T) {
-	masker, session, searches, _ := seam(t)
+func TestOwnerComesFromTheChatScopeSoLookupsAreLimitedPerUser(t *testing.T) {
+	masker, session, searches, _ := seam(t, masking.Scope{OwnerID: "owner-1", ChatID: "chat-1"})
 	scope := masking.Scope{OwnerID: "owner-1", ChatID: "chat-1"}
 	masked, _ := masker.Mask(t.Context(), scope, "NIC "+realNIC)
 	placeholder := masked[strings.Index(masked, "⟦"):]
@@ -139,7 +144,7 @@ func TestOwnerComesFromThePlaceholderSoLookupsAreLimitedPerUser(t *testing.T) {
 }
 
 func TestARawNICWithNoOwnerNeverReachesThePortal(t *testing.T) {
-	_, session, _, gets := seam(t)
+	_, session, _, gets := seam(t, masking.Scope{})
 	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
 		Name: "aswesuma_check_status", Arguments: map[string]any{"lookup_by": "nic", "nic": realNIC},
 	})
@@ -152,7 +157,7 @@ func TestARawNICWithNoOwnerNeverReachesThePortal(t *testing.T) {
 }
 
 func TestRawNICWithAStrayPlaceholderIsRefusedBySchema(t *testing.T) {
-	masker, session, searches, gets := seam(t)
+	masker, session, searches, gets := seam(t, masking.Scope{})
 	masked, _ := masker.Mask(t.Context(), masking.Scope{OwnerID: "owner-1", ChatID: "c"}, "NIC "+realNIC)
 	placeholder := masked[strings.Index(masked, "⟦"):]
 	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
@@ -167,7 +172,7 @@ func TestRawNICWithAStrayPlaceholderIsRefusedBySchema(t *testing.T) {
 }
 
 func TestPlaceholdersFromTwoOwnersAreRefused(t *testing.T) {
-	masker, session, searches, _ := seam(t)
+	masker, session, searches, _ := seam(t, masking.Scope{OwnerID: "owner-1", ChatID: "c"})
 	a, _ := masker.Mask(t.Context(), masking.Scope{OwnerID: "owner-1", ChatID: "c"}, "NIC "+realNIC)
 	b, _ := masker.Mask(t.Context(), masking.Scope{OwnerID: "owner-2", ChatID: "c"}, "NIC "+realNIC)
 	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
@@ -175,5 +180,16 @@ func TestPlaceholdersFromTwoOwnersAreRefused(t *testing.T) {
 	})
 	if err == nil && !res.IsError || len(*searches) != 0 {
 		t.Fatalf("mixed owners accepted: %+v", res)
+	}
+}
+
+func TestAPlaceholderOfAnotherOwnerThanTheChatScopeIsRefused(t *testing.T) {
+	masker, session, searches, _ := seam(t, masking.Scope{OwnerID: "owner-2", ChatID: "c"})
+	masked, _ := masker.Mask(t.Context(), masking.Scope{OwnerID: "owner-1", ChatID: "c"}, "NIC "+realNIC)
+	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "aswesuma_check_status", Arguments: map[string]any{"lookup_by": "nic", "nic": masked[strings.Index(masked, "⟦"):]},
+	})
+	if err == nil && !res.IsError || len(*searches) != 0 {
+		t.Fatalf("another owner's placeholder was accepted: %+v", res)
 	}
 }

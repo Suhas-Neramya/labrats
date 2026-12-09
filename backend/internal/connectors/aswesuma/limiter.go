@@ -57,7 +57,7 @@ func (l *limiter) allow(owner string) bool {
 }
 
 // WithOwner tags ctx with the owner ID that lookups are limited by. Without
-// one the tool refuses. The registry sets it from the placeholders in the call.
+// one the tool refuses. The chat runner sets it for the agent's calls.
 func WithOwner(ctx context.Context, ownerID string) context.Context {
 	return masking.WithScope(ctx, masking.Scope{OwnerID: ownerID})
 }

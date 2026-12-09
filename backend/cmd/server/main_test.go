@@ -332,7 +332,7 @@ func TestLookupWorkerUnavailableIsActionable(t *testing.T) {
 
 func serve(client *chat.Client, worker *lookups.Client, store *storage.Store) http.Handler {
 	manager := jobs.NewManager(store)
-	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager}))
+	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager, BrowserWorkerURL: "http://127.0.0.1:1"}))
 	return routes(client, worker, mcpSvc, store, manager)
 }
 

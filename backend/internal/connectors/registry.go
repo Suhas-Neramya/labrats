@@ -117,25 +117,23 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 	if err != nil {
 		return contract.Result{}, errors.New("a protected value in the request could not be used")
 	}
-	// The in-memory MCP transport drops the caller's context, so a handler learns its owner from the
-	// placeholders: the owner who masked a value is the user who gave it.
+	// The owner comes from the scope the chat runner put in ctx (masking.WithScope). A placeholder is only a
+	// consistency guard: it must belong to that owner, and one call may not mix owners.
 	pairs := map[string]string{}
-	var owner, chat string
+	scope, _ := masking.ScopeFrom(ctx)
+	var owner string
 	if encoded, marshalErr := json.Marshal(args); marshalErr == nil {
 		for _, h := range handleRE.FindAllString(string(encoded), -1) {
 			if v, e := r.masker.Unmask(ctx, h); e == nil {
 				if v.Text != "" {
 					pairs[v.Text] = h
 				}
-				if owner != "" && owner != v.OwnerID {
+				if (owner != "" && owner != v.OwnerID) || (scope.OwnerID != "" && scope.OwnerID != v.OwnerID) {
 					return contract.Result{}, errors.New("a protected value in the request could not be used")
 				}
-				owner, chat = v.OwnerID, v.ChatID
+				owner = v.OwnerID
 			}
 		}
-	}
-	if scope, _ := masking.ScopeFrom(ctx); scope.OwnerID == "" && owner != "" {
-		ctx = masking.WithScope(ctx, masking.Scope{OwnerID: owner, ChatID: chat})
 	}
 	result, err := t.Handler(ctx, real)
 	result, err = scrub(result, err, pairs)
@@ -166,7 +164,7 @@ func scrub(result contract.Result, err error, pairs map[string]string) (contract
 	return result, err
 }
 
-var formToolNames = []string{"doenets_start_exam_lookup"}
+var formToolNames = []string{"doenets_start_exam_lookup", "ebmd_request_certificate"}
 
 // Tool implements a2ui.ToolLookup: it returns a connector tool that has a
 // schema-driven form, and no other. It is the one allowlist behind both get_service_form and the form submit route, so a

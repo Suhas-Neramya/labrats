@@ -13,10 +13,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/adk/v2/model"
 	"google.golang.org/genai"
 	"gov-ai/backend/internal/connectors"
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
@@ -585,5 +587,85 @@ func TestAlreadyMaskedDocumentIsNotMaskedTwice(t *testing.T) {
 	}
 	if !strings.Contains(modelSaw(m), masked) {
 		t.Fatalf("masked document text changed:\n%s", modelSaw(m))
+	}
+}
+
+type scopeProbe struct{ got *[]masking.Scope }
+
+func (scopeProbe) Agency() contract.Agency {
+	return contract.Agency{ID: "probe", Name: contract.I18n{En: "Probe"}, HomeURL: "https://example.gov.lk/"}
+}
+func (scopeProbe) Services() []contract.Service { return nil }
+func (p scopeProbe) Tools() []contract.Tool {
+	return []contract.Tool{contract.NewTool("probe_who", "Report nothing.", func(ctx context.Context, _ struct{}) (any, error) {
+		scope, _ := masking.ScopeFrom(ctx)
+		*p.got = append(*p.got, scope)
+		return map[string]string{"ok": "yes"}, nil
+	})}
+}
+
+func TestAgentToolCallsCarryTheOwnerAndChatButExternalMCPClientsDoNot(t *testing.T) {
+	var got []masking.Scope
+	server := mcpserver.NewFromRegistry(connectors.MustNew(scopeProbe{&got}))
+	m := &scriptedModel{responses: []*genai.Content{
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "probe_who", Args: map[string]any{}}}}},
+		genai.NewContentFromText("Done.", genai.RoleModel),
+	}}
+	c, err := NewWithMCPServer(m, server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "owner-1", ChatID: "chat-1"})
+	if _, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "hi"}}, nil, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != (masking.Scope{OwnerID: "owner-1", ChatID: "chat-1"}) {
+		t.Fatalf("the tool saw scope %+v; want owner-1 in chat-1", got)
+	}
+
+	// An outside MCP client over HTTP carries no user, so the tool sees no owner.
+	outside := httptest.NewServer(server.HTTP)
+	defer outside.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "outside", Version: "1"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{Endpoint: outside.URL}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	if _, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "probe_who", Arguments: map[string]any{}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[1] != (masking.Scope{}) {
+		t.Fatalf("an outside client's call saw scope %+v; want none", got)
+	}
+}
+
+func TestAgentStartedLookupBelongsToTheChatsOwner(t *testing.T) {
+	worker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"0123456789abcdef0123456789abcdef","status":"awaiting_verification"}`))
+	}))
+	defer worker.Close()
+	manager := jobs.NewManager(jobs.NewMemoryStore())
+	registry := connectors.Default(connectors.Deps{Lookups: &lookups.Client{BaseURL: worker.URL, Options: testfixtures.ExamOptionsClient()}, Jobs: manager})
+	m := &scriptedModel{responses: []*genai.Content{
+		{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "doenets_start_exam_lookup", Args: map[string]any{"exam": "ol", "year": "2025(2026)", "indexNumber": "12345678"}}}}},
+	}}
+	c, err := NewWithMCPServer(m, mcpserver.NewFromRegistry(registry))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "owner-1", ChatID: "chat-1"})
+	answer, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Start my lookup"}}, nil, "en")
+	if err != nil || answer.LookupID == "" {
+		t.Fatalf("answer=%+v err=%v", answer, err)
+	}
+	if err := manager.Owned(t.Context(), answer.LookupID, "owner-1"); err != nil {
+		t.Fatalf("the job the agent started is not owned by the chat's owner: %v", err)
+	}
+	if err := manager.Owned(t.Context(), answer.LookupID, "someone-else"); err == nil {
+		t.Fatal("another owner can see the job")
 	}
 }
