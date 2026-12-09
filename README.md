@@ -76,9 +76,9 @@ Available tools:
 | `plan_service_task` | Get a deterministic plan and required inputs |
 | `get_service_form` | Request the validated examination A2UI surface |
 
-ADK consumes this same MCP server using the official Go SDK's in-memory transport. Its tool definitions and handlers are not duplicated as separate function tools. Browser WebMCP registration is retained as an optional progressive enhancement; native WebMCP support on doenets.lk is not assumed.
+ADK consumes this same MCP server using the official Go SDK's in-memory transport. Its tool definitions and handlers are not duplicated as separate function tools. The browser registers no agent tools: the agent reaches government sites only through this server.
 
-Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk), [ADK MCP integration](https://google.github.io/adk-docs/tools-custom/mcp-tools/), and [WebMCP](https://developer.chrome.com/docs/ai/webmcp).
+Useful references: [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and [ADK MCP integration](https://google.github.io/adk-docs/tools-custom/mcp-tools/).
 
 ## API
 
@@ -112,7 +112,7 @@ make check
 make build
 ```
 
-The optional browser adapter dependencies and Chromium must be installed to run its fixture tests with `make check`. Checks cover native result validation, token retry and duplicate handling, expiry, redirect protection, MCP initialization/discovery/calls, ADK tool execution and history, HTTP validation and worker errors, browser-worker fixtures, and frontend tool/coordinate behavior. Build output is `frontend/dist/` and `backend/bin/server`. Go serves the API only; the production frontend image serves the static build with nginx.
+The optional browser adapter dependencies and Chromium must be installed to run its fixture tests with `make check`. Checks cover native result validation, token retry and duplicate handling, expiry, redirect protection, MCP initialization/discovery/calls, ADK tool execution and history, HTTP validation and worker errors, browser-worker fixtures, and frontend A2UI and coordinate behavior. Build output is `frontend/dist/` and `backend/bin/server`. Go serves the API only; the production frontend image serves the static build with nginx.
 
 ## Data and deployment
 
@@ -120,14 +120,14 @@ This is a loopback-only development prototype with anonymous browser ownership, 
 
 Protected credentials go directly to the vault endpoint, never into chat or agent context. Only metadata is returned; there is no plaintext read endpoint or model tool. Arbitrary secrets pasted in ordinary chat/documents are not automatically filtered. PDF/image upload invokes the configured AI for extraction; selected extracted text is included in chat. Public deployment needs authentication, quotas, HTTPS, retention controls, and production key management. Examination retrieval is connected; other government services expose planning guidance only. See [docs/architecture.md](docs/architecture.md).
 
-## DoENETS public information and WebMCP
+## DoENETS public information
 
-Open **Government services** to load a server-generated A2UI form inside chat. The shared renderer uses its section choices, search field, language choices, and allowlisted action to retrieve public information or open the protected examination form. In a compatible browser, GOVAI also registers `list_doenets_sections`, `read_doenets_content`, `show_doenets_services`, and `show_exam_lookup_form` alongside its exam tools. WebMCP is optional; the ordinary controls use the same backend routes:
+Open **Government services** to load a server-generated A2UI form inside chat. The shared renderer uses its section choices, search field, language choices, and allowlisted action to retrieve public information or open the protected examination form. The controls use these backend routes, which the agent's MCP tools share:
 
 - `GET /api/doenets/form` (A2UI service browser)
 - `GET /api/doenets/sections`
 - `GET /api/doenets/content?section=news&language=en&limit=20&query=`
 
-The section catalog identifies public retrieval, protected candidate lookup, and external-only workflows. It does not imply every transaction on the official website can be completed by GOVAI. The public adapter never accepts arbitrary URLs or performs official-site submissions. The built-in ADK agent uses equivalent regular MCP tools; browser agents use GOVAI's WebMCP registry.
+The section catalog identifies public retrieval, protected candidate lookup, and external-only workflows. It does not imply every transaction on the official website can be completed by GOVAI. The public adapter never accepts arbitrary URLs or performs official-site submissions.
 
 Official resource links in assistant messages and public-service results also display file cards with filename, format, and Download. PDF cards offer an on-demand inline preview with a download fallback. Files are relayed through `GET /api/doenets/file?url=...` (`download=1` for attachments), restricted to official `/images/resources/` paths. The relay allows PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX, caps transfers at 20 MiB and eight seconds, and serves only verified PDFs inline. Preview bytes are never added to model context or saved chat history. Embedded PDF rendering requires browser support.
