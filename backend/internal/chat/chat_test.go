@@ -15,6 +15,8 @@ import (
 
 	"google.golang.org/adk/v2/model"
 	"google.golang.org/genai"
+	"gov-ai/backend/internal/connectors"
+	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
@@ -400,6 +402,120 @@ type failingMasker struct{ masking.Masker }
 
 func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error) {
 	return "", errors.New("store unavailable")
+}
+
+type idCheckConnector struct{ got *[]string }
+
+func (idCheckConnector) Agency() contract.Agency {
+	return contract.Agency{ID: "idcheck", Name: contract.I18n{En: "ID check"}, HomeURL: "https://example.gov.lk/"}
+}
+func (idCheckConnector) Services() []contract.Service { return nil }
+func (c idCheckConnector) Tools() []contract.Tool {
+	return []contract.Tool{contract.NewTool("idcheck_lookup", "Look up a record by NIC.", func(_ context.Context, in struct {
+		Nic string `json:"nic"`
+	}) (any, error) {
+		*c.got = append(*c.got, in.Nic)
+		if in.Nic == "000000000V" {
+			return nil, fmt.Errorf("no record for %s", in.Nic)
+		}
+		return map[string]string{"status": "record found for " + in.Nic}, nil
+	})}
+}
+
+func unmaskingClient(t *testing.T, m model.LLM, got *[]string) *Client {
+	t.Helper()
+	store, err := storage.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	registry := connectors.MustNew(idCheckConnector{got})
+	registry.SetMasker(store.Masker())
+	c, err := NewWithMCPServer(m, mcpserver.NewFromRegistry(registry))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Close)
+	c.SetMasker(store.Masker())
+	return c
+}
+
+var nicPlaceholder = regexp.MustCompile(`⟦pii:nic:[0-9a-f]{32}⟧`)
+
+type placeholderCopier struct {
+	scriptedModel
+	tool string
+	arg  string
+}
+
+func (m *placeholderCopier) GenerateContent(ctx context.Context, req *model.LLMRequest, stream bool) iter.Seq2[*model.LLMResponse, error] {
+	if len(m.requests) == 0 {
+		var seen strings.Builder
+		for _, c := range req.Contents {
+			for _, p := range c.Parts {
+				seen.WriteString(p.Text)
+			}
+		}
+		m.responses = []*genai.Content{
+			{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: m.tool, Args: map[string]any{m.arg: nicPlaceholder.FindString(seen.String())}}}}},
+			genai.NewContentFromText("Done.", genai.RoleModel),
+		}
+	}
+	return m.scriptedModel.GenerateContent(ctx, req, stream)
+}
+
+func TestToolCallsGetRealValuesWhileTheModelOnlySeesPlaceholders(t *testing.T) {
+	var got []string
+	m := &placeholderCopier{tool: "idcheck_lookup", arg: "nic"}
+	c := unmaskingClient(t, m, &got)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	answer, err := c.ReplyWithDocumentsLanguage(ctx, []Message{{Role: "user", Content: "Look up NIC 912345678V"}}, nil, "en")
+	if err != nil || answer.Message != "Done." {
+		t.Fatalf("answer=%+v err=%v", answer, err)
+	}
+	if strings.Contains(fmt.Sprint(m.requests[1].Contents), "912345678") {
+		t.Fatalf("an echoed value reached the model: %v", m.requests[1].Contents)
+	}
+	if len(got) != 1 || got[0] != "912345678V" {
+		t.Fatalf("the connector handler received %v; want the real NIC", got)
+	}
+	if seen := modelSaw(&m.scriptedModel); strings.Contains(seen, "912345678") || !nicPlaceholder.MatchString(seen) {
+		t.Fatalf("model requests must hold the placeholder only:\n%s", seen)
+	}
+	for _, req := range m.requests {
+		for _, content := range req.Contents {
+			for _, p := range content.Parts {
+				if p.FunctionCall != nil && strings.Contains(fmt.Sprint(p.FunctionCall.Args), "912345678") {
+					t.Fatalf("model tool call holds the raw value: %v", p.FunctionCall.Args)
+				}
+				if p.FunctionResponse != nil && strings.Contains(fmt.Sprint(p.FunctionResponse.Response), "912345678") {
+					t.Fatalf("tool result shown to the model holds the raw value: %v", p.FunctionResponse.Response)
+				}
+			}
+		}
+	}
+}
+
+func TestShowSensitiveValueReachesTheUserNotTheModel(t *testing.T) {
+	var got []string
+	m := &placeholderCopier{tool: "show_sensitive_value", arg: "handle"}
+	c := unmaskingClient(t, m, &got)
+	ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+	answer, err := c.ReplyWithDocumentsLanguage(ctx, []Message{
+		{Role: "user", Content: "My NIC is 912345678V"}, {Role: "assistant", Content: "Noted."}, {Role: "user", Content: "What is my NIC?"},
+	}, nil, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(answer.A2UI) != 1 || !nicPlaceholder.Match(answer.A2UI[0]) || strings.Contains(string(answer.A2UI[0]), "912345678") {
+		t.Fatalf("want one surface that holds the handle and not the value: %s", answer.A2UI)
+	}
+	if seen := modelSaw(&m.scriptedModel); strings.Contains(seen, "912345678") {
+		t.Fatalf("model saw the raw value:\n%s", seen)
+	}
+	if len(m.requests) != 1 {
+		t.Fatalf("the surface is returned without another model call; got %d calls", len(m.requests))
+	}
 }
 
 func TestDocumentWithNICReachesModelMasked(t *testing.T) {

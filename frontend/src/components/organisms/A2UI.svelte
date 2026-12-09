@@ -1,5 +1,6 @@
 <script lang="ts">
   import A2UITree from '../a2ui/A2UITree.svelte';
+  import SensitiveValue from '../a2ui/SensitiveValue.svelte';
   import { untrack } from 'svelte';
   import { parseA2UI, surfaceIdOf } from '../../lib/a2ui/parser.ts';
   import type { A2UIMessage, A2UISurface } from '../../lib/a2ui/parser.ts';
@@ -158,7 +159,9 @@
 </script>
 
 {#if surface && runtime}
-  {#if surface.profile === 'result'}
+  {#if surface.profile === 'sensitive'}
+    <SensitiveValue handle={surface.model.handle as string} label={(() => { const text = surface.components.get('label')?.text; return typeof text === 'string' ? text : 'Your value'; })()} {language} />
+  {:else if surface.profile === 'result'}
     <section class="a2ui-card a2ui-result" aria-label={t('Examination results')}>
       <A2UITree {surface} values={model} {language} onchange={updateValue} />
     </section>

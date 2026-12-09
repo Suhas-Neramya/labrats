@@ -55,6 +55,10 @@ func TestBuilderOutputMatchesGoldenFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sensitive, err := SensitiveValue("⟦pii:nic:0123456789abcdef0123456789abcdef⟧", "Your NIC number")
+	if err != nil {
+		t.Fatal(err)
+	}
 	cases := map[string][]json.RawMessage{
 		"exam_choose_exam.json":  ExamLookup("", "", "", exams, nil),
 		"exam_choose_year.json":  ExamLookup("ol", "", "", exams, years),
@@ -64,6 +68,7 @@ func TestBuilderOutputMatchesGoldenFixtures(t *testing.T) {
 		"delete_surface.json":    {deleted},
 		"doenets_services.json":  DoenetsServices(doenetsOptions()),
 		"exam_result.json":       result,
+		"sensitive_value.json":   sensitive,
 	}
 	for name, messages := range cases {
 		if err := Validate(messages); err != nil {
@@ -219,5 +224,23 @@ func TestUpdateRoutingAndPathsAreNotFooledByText(t *testing.T) {
 	}
 	if _, err := UpdateDataModel(id, "", map[string]any{"exam": []string{}, "year": []string{}, "index": "x"}); err == nil {
 		t.Fatal("whole-model update with a non-empty index must be rejected")
+	}
+}
+
+func TestSensitiveValueSurfaceHoldsTheHandleNotTheValue(t *testing.T) {
+	if _, err := SensitiveValue("912345678V", "Your NIC"); err == nil {
+		t.Fatal("a raw value was accepted as a handle")
+	}
+	messages, err := SensitiveValue("⟦pii:nic:0123456789abcdef0123456789abcdef⟧", "Your NIC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(messages[0], &m); err != nil {
+		t.Fatal(err)
+	}
+	model := m["createSurface"].(map[string]any)["dataModel"].(map[string]any)
+	if model["value"] != "" || !strings.Contains(string(messages[0]), `"text":{"@path":"/value"}`) {
+		t.Fatalf("surface: %s", messages[0])
 	}
 }
