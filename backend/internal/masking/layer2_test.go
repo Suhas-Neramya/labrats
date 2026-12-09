@@ -7,7 +7,6 @@ import (
 	"testing"
 )
 
-// fakeModel answers by instruction; it records every call it receives.
 type fakeModel struct {
 	calls    []string // "instruction|text"
 	classify string
@@ -58,7 +57,6 @@ func TestLayer2MasksNameAndAddressSharingTheStore(t *testing.T) {
 	if err != nil || val.Text != "Nimal Perera" || val.Kind != KindName {
 		t.Fatalf("val=%+v err=%v", val, err)
 	}
-	// layer 2 saw only layer 1's placeholder, never the NIC.
 	for _, c := range f.calls {
 		if strings.Contains(c, "912345678") {
 			t.Fatalf("layer 1 value reached the model: %s", c)

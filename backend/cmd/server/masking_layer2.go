@@ -8,8 +8,7 @@ import (
 	"gov-ai/backend/internal/masking"
 )
 
-// withLayer2 adds the Gemini classifier and extractor. Layer 1 alone is only
-// acceptable in demo mode, where no text leaves the server.
+// withLayer2 needs GOOGLE_API_KEY unless chat is in demo mode, where no text leaves the server.
 func withLayer2(base masking.Masker) masking.Masker {
 	key := os.Getenv("GOOGLE_API_KEY")
 	if key == "" {

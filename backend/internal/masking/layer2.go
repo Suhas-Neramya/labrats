@@ -23,8 +23,7 @@ const (
 
 var layer2Kinds = map[PIIKind]bool{KindName: true, KindAddress: true, KindDOB: true, KindOther: true}
 
-// Model is one isolated, stateless generation call: a fixed instruction and the
-// text to examine, nothing else. Implementations must not add chat history.
+// Model is one isolated, stateless call: a fixed instruction and the text, no chat history.
 type Model interface {
 	GenerateJSON(ctx context.Context, instruction, text string) (string, error)
 }
