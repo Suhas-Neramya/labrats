@@ -112,7 +112,7 @@ func ProtectedPost(tools ToolLookup, p *Protected) http.Handler {
 func (p *Protected) resolveProtected(r *http.Request, tool contract.Tool, values map[string]any) (resolved map[string]any, used []string, ok bool) {
 	fields, err := formFields(tool.InputSchema)
 	if err != nil {
-		return values, nil, true
+		return nil, nil, false
 	}
 	resolved = make(map[string]any, len(values))
 	for name, value := range values {

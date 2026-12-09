@@ -235,3 +235,32 @@ func TestMaskedProtectedUsesThePlaceholderStoreForSensitiveValuesOnly(t *testing
 		t.Fatal("a secret handle is single use")
 	}
 }
+
+// The same value typed into two fields gets two handles, and a new handle for a field replaces its earlier one.
+func TestProtectedHandlesAreOnePerFieldEvenForEqualValues(t *testing.T) {
+	store := newTestProtected(t)
+	ctx := context.Background()
+	a := Binding{OwnerID: "owner-1", Tool: "demo_login", Field: "nic"}
+	b := Binding{OwnerID: "owner-1", Tool: "demo_login", Field: "spouseNic"}
+	ha, err := store.StoreSensitive(ctx, a, "199012345678")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hb, err := store.StoreSensitive(ctx, b, "199012345678")
+	if err != nil || ha == hb {
+		t.Fatalf("handles %q %q: %v", ha, hb, err)
+	}
+	for binding, handle := range map[Binding]string{a: ha, b: hb} {
+		if _, err := store.Resolve(ctx, binding, handle); err != nil {
+			t.Fatalf("%v: %v", binding, err)
+		}
+	}
+	s1, _ := store.StoreSecret(ctx, a, "first-password")
+	s2, _ := store.StoreSecret(ctx, a, "second-password")
+	if _, err := store.Resolve(ctx, a, s1); err == nil {
+		t.Fatal("an older handle for the field stays valid")
+	}
+	if v, err := store.Resolve(ctx, a, s2); err != nil || v != "second-password" {
+		t.Fatalf("latest handle: %q %v", v, err)
+	}
+}

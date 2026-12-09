@@ -46,15 +46,14 @@ var placeholderOnly = regexp.MustCompile(`^⟦pii:[a-z_]+:[0-9a-f]{32}⟧$`)
 
 type grant struct {
 	binding Binding
-	secret  string // set for secrets only; sensitive values stay in the placeholder store
+	secret  string
 	expires time.Time
 }
 
-// maskedProtected is a thin adapter: sensitive values live in the T05 placeholder
-// store and come back through its Unmask, secrets are held in process memory
-// until the form is submitted (there is no vault API to store them in before T14).
-// The masking layer knows owner and chat but not tool or field, so the adapter
-// records which binding each handle was issued for and refuses any other use.
+// maskedProtected keeps sensitive values in the placeholder store and secrets in
+// process memory, since the vault has no API for them yet. Masking knows owner
+// and chat but not tool or field, so the adapter records the binding each handle
+// was issued for and refuses any other use.
 type maskedProtected struct {
 	masker masking.Masker
 	mu     sync.Mutex
@@ -70,8 +69,9 @@ func (m *maskedProtected) StoreSensitive(ctx context.Context, b Binding, text st
 	if err := checkBinding(b); err != nil {
 		return "", err
 	}
-	scope := masking.Scope{OwnerID: b.OwnerID, ChatID: protectedChat}
-	// The detector needs a sensitive shape or a context word; a bare exam index has neither, so it gets its own.
+	// One chat per binding: the placeholder store gives equal values in one chat the same handle, and two fields must not share one.
+	scope := masking.Scope{OwnerID: b.OwnerID, ChatID: protectedChat + ":" + b.Tool + ":" + b.Field}
+	// A bare exam index has no sensitive shape, so the second attempt gives the detector its context word.
 	for _, form := range []struct{ prefix string }{{""}, {"index number: "}} {
 		masked, err := m.masker.Mask(ctx, scope, form.prefix+text)
 		if err != nil {
@@ -104,13 +104,14 @@ func checkBinding(b Binding) error {
 	return nil
 }
 
+// grant records a handle for its binding; a newer handle replaces the binding's earlier one.
 func (m *maskedProtected) grant(handle string, g grant) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	now := time.Now()
 	owned := 0
 	for key, entry := range m.grants {
-		if now.After(entry.expires) {
+		if now.After(entry.expires) || (entry.binding == g.binding && key != handle) {
 			delete(m.grants, key)
 		} else if entry.binding.OwnerID == g.binding.OwnerID {
 			owned++
