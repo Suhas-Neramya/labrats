@@ -48,7 +48,7 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Tools) != 10 {
+	if len(listed.Tools) != 12 {
 		t.Fatalf("listed %d tools", len(listed.Tools))
 	}
 	toolNames := map[string]bool{}

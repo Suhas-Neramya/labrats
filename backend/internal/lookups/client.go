@@ -44,7 +44,12 @@ type Lookup struct {
 // WithResultSurface decorates an HTTP lookup response using only a verified
 // complete result. Worker supplied surfaces are discarded; oversized display
 // data remains available through Result without an A2UI surface.
-func (l Lookup) WithResultSurface() Lookup {
+func (l Lookup) WithResultSurface() Lookup { return l.WithComposedSurface(nil) }
+
+// WithComposedSurface is WithResultSurface for a lookup whose agent composed a
+// layout. The layout is bound to the verified result here, on the server. If
+// binding fails, the standard layout is used.
+func (l Lookup) WithComposedSurface(layout *a2ui.Layout) Lookup {
 	l.A2UI = nil
 	if l.Status != "complete" || l.Result == nil {
 		return l
@@ -56,6 +61,12 @@ func (l Lookup) WithResultSurface() Lookup {
 	}
 	for _, subject := range l.Result.Subjects {
 		data.Subjects = append(data.Subjects, a2ui.ResultSubject{Subject: subject.Subject, Grade: subject.Grade})
+	}
+	if layout != nil {
+		if messages, err := layout.Bind(data); err == nil {
+			l.A2UI = messages
+			return l
+		}
 	}
 	l.A2UI, _ = a2ui.ExamResult(data)
 	return l

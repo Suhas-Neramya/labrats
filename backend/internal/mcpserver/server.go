@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"os"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/adk/v2/tool/mcptoolset"
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/doenets"
 	"gov-ai/backend/internal/examoptions"
 	"gov-ai/backend/internal/lookups"
@@ -76,6 +78,21 @@ func New(worker *lookups.Client, doeClients ...*doenets.Client) *Server {
 			return nil, nil, err
 		}
 		return nil, map[string]any{"id": out.ID, "status": out.Status, "message": "Lookup status updated. Any private results are available only in the app result card."}, nil
+	})
+	mcp.AddTool(s, &mcp.Tool{Name: "describe_result_schema", Description: "Describe the SHAPE of a verified examination result: data paths, types, meanings and the layout components you may use. It contains no values. Call it before compose_surface."}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
+		return nil, a2ui.ResultSchema(), nil
+	})
+	mcp.AddTool(s, &mcp.Tool{Name: "compose_surface", Description: "Design the layout of the examination result card the user will see after their lookup. Send a flat A2UI component tree (root: Column id \"root\") using Column, Row, Card, List, Divider and Text only. Show data only through {\"@path\": ...} bindings listed by describe_result_schema; literal text is for short labels and headings. You never see result values: the server fills the layout with the verified result when the lookup completes, and falls back to the standard layout if the tree is invalid. Call it before opening the lookup form, at most once per lookup, and only when a custom layout helps the user (for example emphasising grades or a compact summary)."}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
+		Components []map[string]any `json:"components" jsonschema:"flat component list"`
+	}) (*mcp.CallToolResult, any, error) {
+		encoded, err := json.Marshal(map[string]any{"components": in.Components})
+		if err == nil {
+			_, err = a2ui.ParseLayout(encoded)
+		}
+		if err != nil {
+			return nil, map[string]any{"accepted": false, "error": err.Error(), "note": "The standard layout will be used unless you send a corrected tree."}, nil
+		}
+		return nil, map[string]any{"accepted": true, "layout": map[string]any{"components": in.Components}, "note": "Layout accepted. It will be filled with the verified result in the app; you will not see the values."}, nil
 	})
 	mcp.AddTool(s, &mcp.Tool{Name: "discover_government_services", Description: "List Sri Lankan government services and identify which have verified live integrations."}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
 		return nil, map[string]any{"services": services.Catalog()}, nil

@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/chat"
 	"gov-ai/backend/internal/documents"
 	"gov-ai/backend/internal/doenets"
@@ -55,18 +56,53 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	type lookupOwner struct {
 		owner   string
 		expires time.Time
+		layout  *a2ui.Layout
 	}
+	// A layout the agent composed waits for its owner's next lookup, then
+	// belongs to that lookup alone. A newer layout replaces an unused one.
+	type pendingLayout struct {
+		layout  *a2ui.Layout
+		expires time.Time
+	}
+	pending := make(map[string]pendingLayout)
 	var ownershipMu sync.Mutex
 	ownership := make(map[string]lookupOwner)
-	rememberLookup := func(r *http.Request, id string) {
-		ownershipMu.Lock()
-		defer ownershipMu.Unlock()
+	sweep := func() { // callers hold ownershipMu
 		for key, record := range ownership {
 			if time.Now().After(record.expires) {
 				delete(ownership, key)
 			}
 		}
-		ownership[id] = lookupOwner{storage.OwnerID(r.Context()), time.Now().Add(10 * time.Minute)}
+		for key, wait := range pending {
+			if time.Now().After(wait.expires) {
+				delete(pending, key)
+			}
+		}
+	}
+	rememberLookup := func(r *http.Request, id string) {
+		ownershipMu.Lock()
+		defer ownershipMu.Unlock()
+		sweep()
+		owner := storage.OwnerID(r.Context())
+		record := lookupOwner{owner: owner, expires: time.Now().Add(10 * time.Minute)}
+		if wait, ok := pending[owner]; ok && time.Now().Before(wait.expires) {
+			record.layout = wait.layout
+		}
+		delete(pending, owner)
+		ownership[id] = record
+	}
+	holdLayout := func(r *http.Request, layout *a2ui.Layout) {
+		ownershipMu.Lock()
+		defer ownershipMu.Unlock()
+		sweep()
+		pending[storage.OwnerID(r.Context())] = pendingLayout{layout, time.Now().Add(10 * time.Minute)}
+	}
+	// surface decorates a lookup with its result card, using the layout composed for it, if any.
+	surface := func(id string, out lookups.Lookup) lookups.Lookup {
+		ownershipMu.Lock()
+		layout := ownership[id].layout
+		ownershipMu.Unlock()
+		return out.WithComposedSurface(layout)
 	}
 	mux.Handle("/mcp", mcpSvc.HTTP)
 	mux.Handle("/mcp/", mcpSvc.HTTP)
@@ -158,7 +194,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		rememberLookup(r, out.ID)
 
 		log.Printf("exam lookup started: %s", out.ID)
-		jsonResponse(w, 200, out.WithResultSurface())
+		jsonResponse(w, 200, surface(out.ID, out))
 	})
 	mux.HandleFunc("GET /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := idParam(w, r)
@@ -176,7 +212,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
-		jsonResponse(w, 200, out.WithResultSurface())
+		jsonResponse(w, 200, surface(id, out))
 	})
 	mux.HandleFunc("GET /api/lookups/{id}/verification", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := idParam(w, r)
@@ -220,7 +256,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
-		jsonResponse(w, 200, out.WithResultSurface())
+		jsonResponse(w, 200, surface(id, out))
 	})
 	mux.HandleFunc("POST /api/lookups/{id}/captcha", func(w http.ResponseWriter, r *http.Request) {
 		if !writeGuard(w, r) {
@@ -248,7 +284,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			lookupError(w, err)
 			return
 		}
-		jsonResponse(w, 200, out.WithResultSurface())
+		jsonResponse(w, 200, surface(id, out))
 	})
 	mux.HandleFunc("DELETE /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if !writeGuard(w, r) {
@@ -351,6 +387,10 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			return
 		}
 		response := map[string]any{"message": answer.Message, "mode": client.Mode()}
+		// A layout waits only when this turn opened a form or started a lookup; otherwise it is dropped.
+		if answer.Layout != nil && (len(answer.A2UI) > 0 || answer.LookupID != "") {
+			holdLayout(r, answer.Layout)
+		}
 		if answer.LookupID != "" {
 			rememberLookup(r, answer.LookupID)
 			response["lookupId"] = answer.LookupID

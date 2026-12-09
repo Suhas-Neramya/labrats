@@ -21,8 +21,11 @@ var (
 // componentKeys lists the keys each allowed component may carry. Anything not
 // listed is rejected, so a new component or property needs a deliberate change.
 var componentKeys = map[string][]string{
-	"Column":       {"id", "component", "children"},
-	"Row":          {"id", "component", "children"},
+	"Column":       {"id", "component", "children", "align", "justify"},
+	"Row":          {"id", "component", "children", "align", "justify"},
+	"Card":         {"id", "component", "child"},
+	"List":         {"id", "component", "children", "direction", "align"},
+	"Divider":      {"id", "component", "axis"},
 	"Text":         {"id", "component", "text", "variant"},
 	"ChoicePicker": {"id", "component", "label", "variant", "options", "value", "@checks"},
 	"TextField":    {"id", "component", "label", "variant", "value", "@checks"},
@@ -114,8 +117,23 @@ func validateComponent(id, kind string, c map[string]any) error {
 	case "Text":
 		text, ok := c["text"].(string)
 		variant, _ := c["variant"].(string)
+		if !ok && isTextBinding(c["text"]) {
+			ok = true
+		}
 		if !ok || len(text) > maxTextBytes || (variant != "" && variant != "body" && variant != "caption") {
 			return fmt.Errorf("a2ui: text %q must be body or caption text of at most %d bytes", id, maxTextBytes)
+		}
+	case "Column", "Row", "List":
+		for key, enum := range layoutEnums {
+			if value, present := c[key]; present && key != "variant" && key != "axis" {
+				if s, _ := value.(string); !contains(enum, s) {
+					return fmt.Errorf("a2ui: component %q has an invalid %s", id, key)
+				}
+			}
+		}
+	case "Divider":
+		if axis, present := c["axis"]; present && !contains(layoutEnums["axis"], fmt.Sprint(axis)) {
+			return fmt.Errorf("a2ui: divider %q has an invalid axis", id)
 		}
 	case "ChoicePicker":
 		options, ok := c["options"].([]any)
@@ -179,7 +197,16 @@ func validateTree(byID map[string]map[string]any) error {
 		trail[id], visited[id] = true, true
 		var refs []string
 		switch component["component"] {
-		case "Column", "Row":
+		case "Column", "Row", "List":
+			if template, ok := component["children"].(map[string]any); ok && component["component"] == "List" {
+				itemID, _ := template["componentId"].(string)
+				path, _ := template["path"].(string)
+				if len(template) != 2 || path != "/result/subjects" || itemID == "" {
+					return fmt.Errorf("a2ui: %q has a malformed list template", id)
+				}
+				refs = append(refs, itemID)
+				break
+			}
 			list, ok := component["children"].([]any)
 			if !ok || len(list) > maxComponents {
 				return fmt.Errorf("a2ui: %q needs a children list", id)
@@ -191,6 +218,9 @@ func validateTree(byID map[string]map[string]any) error {
 				}
 				refs = append(refs, name)
 			}
+		case "Card":
+			child, _ := component["child"].(string)
+			refs = append(refs, child)
 		case "Button":
 			label, _ := component["child"].(string)
 			refs = append(refs, label)
@@ -216,6 +246,13 @@ func isBinding(value any) bool {
 	m, ok := value.(map[string]any)
 	path, _ := m["@path"].(string)
 	return ok && len(m) == 1 && len(path) > 1 && path[0] == '/'
+}
+
+// isTextBinding accepts a Text binding to a result path (absolute) or a list item field (relative).
+func isTextBinding(value any) bool {
+	m, ok := value.(map[string]any)
+	path, _ := m["@path"].(string)
+	return ok && len(m) == 1 && (resultPaths[path] || itemPaths[path])
 }
 
 func nonEmptyString(value any) bool { s, ok := value.(string); return ok && s != "" }
