@@ -6,7 +6,7 @@ Owner: Akindu
 
 **Blocked by:** 02
 
-**Status:** todo
+**Status:** in progress
 
 - [ ] MCP-seam test: a stub connector logs in with a handle, and the tool result has no password
 - [ ] Deleting a credential stops further use
