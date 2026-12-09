@@ -136,8 +136,19 @@ func validateComponent(id, kind string, c map[string]any) error {
 			}
 		}
 	case "TextField":
-		if (c["variant"] != nil && c["variant"] != "shortText") || !isBinding(c["value"]) || !nonEmptyString(c["label"]) {
+		if (c["variant"] != nil && c["variant"] != "shortText" && c["variant"] != TextFieldProtected) || !isBinding(c["value"]) || !nonEmptyString(c["label"]) {
 			return fmt.Errorf("a2ui: text field %q is malformed", id)
+		}
+		if c["variant"] == TextFieldProtected {
+			// A protected field's binding holds a handle, so only the required check makes sense on it.
+			checks, _ := c["@checks"].([]any)
+			for _, entry := range checks {
+				check, _ := entry.(map[string]any)
+				condition, _ := check["condition"].(map[string]any)
+				if condition["@call"] != "required" {
+					return fmt.Errorf("a2ui: protected field %q may only carry the required check", id)
+				}
+			}
 		}
 	case "Button":
 		action, _ := c["action"].(map[string]any)

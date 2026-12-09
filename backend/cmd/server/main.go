@@ -177,8 +177,16 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		return true
 	}
 	forms := formSource{mcpSvc.Registry, rememberLookup, lookupSlots}
-	formAction := a2ui.FormAction(forms)
+	protected := &a2ui.Protected{Store: a2ui.NewMaskedProtected(store.Masker()), Owner: func(r *http.Request) string { return storage.OwnerID(r.Context()) }}
+	formAction := a2ui.FormActionWith(forms, protected)
 	formStep := a2ui.FormStepAction(forms)
+	protectedPost := a2ui.ProtectedPost(forms, protected)
+	mux.HandleFunc("POST /api/protected/{tool}/{field}", func(w http.ResponseWriter, r *http.Request) {
+		if !writeGuard(w, r) {
+			return
+		}
+		protectedPost.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
 		if !writeGuard(w, r) {
 			return

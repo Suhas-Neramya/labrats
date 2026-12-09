@@ -49,7 +49,10 @@ export function parseFormSurface(surfaceId: string, create: Record<string, any>)
       if (raw['@checks'] !== undefined && !validChecks(raw['@checks'], path)) return null;
       const value = model[path.slice(1)];
       if (kind === 'TextField') {
-        if (raw.variant !== 'shortText' || !text(value, 200)) return null;
+        // variant 'obscured' is a protected field (ProtectedField.svelte): its binding holds a handle that starts empty, and its checks only test that a handle exists.
+        const protectedField = raw.variant === 'obscured';
+        if ((raw.variant !== 'shortText' && !protectedField) || !text(value, 200)) return null;
+        if (protectedField && (value !== '' || (raw['@checks'] ?? []).some((check: any) => check.condition['@call'] !== 'required'))) return null;
       } else {
         const options = raw.options;
         if (raw.variant !== 'mutuallyExclusive' || !Array.isArray(options) || !options.length || options.length > 50) return null;

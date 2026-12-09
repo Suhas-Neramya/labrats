@@ -3,6 +3,7 @@ import { foldUpdates } from '../a2ui/updates.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { advanceForm, fetchFormStep, submitForm } from '../a2ui/forms.ts';
 import type { FormEvent, FormProgress } from '../a2ui/forms.ts';
+import { isProtectedGone } from '../a2ui/protected.ts';
 import { readDoenetsContent } from '../api/doenets.ts';
 import { requestExamLookupForm } from '../api/exams.ts';
 import type { DoenetsContent } from '../api/types.ts';
@@ -78,7 +79,7 @@ export class Services {
   }
 
   /** A generated form's button: keep the step's values, and on the last step post them straight to the API (no model). */
-  async submitGeneratedForm(event: FormEvent, values: Record<string, string>) {
+  async submitGeneratedForm(event: FormEvent, values: Record<string, string>): Promise<'reset' | undefined> {
     if (this.#host.busy() || this.busy) return;
     const step = advanceForm(this.#progress, values, event);
     if (!step.submit) {
@@ -91,14 +92,29 @@ export class Services {
       return;
     }
     this.#progress = step.progress;
+    let outcome: 'reset' | undefined;
     await this.#run('The form could not be submitted.', async (signal, isCurrent) => {
-      const response = await submitForm(event.tool, step.submit!, signal);
+      let response;
+      try { response = await submitForm(event.tool, step.submit!, signal); }
+      catch (error) {
+        // The server no longer holds a protected value (expired, used or not for this field): the form must clear them so the user enters them again.
+        if (isProtectedGone(error)) outcome = 'reset';
+        throw error;
+      }
       if (!isCurrent()) return;
       this.form = []; this.formUpdates = [];
       this.#progress = { step: 0, values: {} };
       this.result = response.a2ui && parseA2UI(response.a2ui)?.profile === 'result' ? response.a2ui : [];
       this.#host.formSubmitted(response.note, response.lookupId);
     });
+    // Handles from earlier steps went stale too, and only this step's fields can be cleared in place: start again from the first step.
+    if (outcome === 'reset' && step.progress.step > 0) {
+      await this.#run('The form could not be restarted.', async (signal, isCurrent) => {
+        const messages = await fetchFormStep(event.tool, 0, signal);
+        if (isCurrent() && await this.accept(messages) !== 'created') throw new Error('The form could not be displayed safely.');
+      });
+    }
+    return outcome;
   }
 
   async read(data: { section: string; query: string; language: string }) {

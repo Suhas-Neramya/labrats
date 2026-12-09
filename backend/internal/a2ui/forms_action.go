@@ -20,8 +20,13 @@ const maxFormBody = 32 << 10
 // private result surface for the UI and a short note for the chat; the note
 // holds the tool's own summary, never the submitted values.
 //
-// Same-origin and owner checks belong to the route wiring in main.go.
-func FormAction(tools ToolLookup) http.Handler {
+// Same-origin checks belong to the route wiring in main.go. protected turns
+// the handles of protected fields back into values for their owner just before
+// the tool runs; nil means the form has no protected support.
+func FormAction(tools ToolLookup) http.Handler { return FormActionWith(tools, nil) }
+
+// FormActionWith is FormAction with protected-field support.
+func FormActionWith(tools ToolLookup, protected *Protected) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tool, ok := tools.Tool(r.PathValue("tool"))
 		if !ok || tool.Handler == nil {
@@ -37,7 +42,13 @@ func FormAction(tools ToolLookup) http.Handler {
 			writeFormJSON(w, http.StatusBadRequest, map[string]string{"error": "The form could not be read."})
 			return
 		}
-		input, err := FormInput(tool, body.Values)
+		values, handles, ok := protected.resolveProtected(r, tool, body.Values)
+		if !ok {
+			// 410 tells the browser to clear its protected fields so the user enters them again.
+			writeFormJSON(w, http.StatusGone, map[string]string{"error": "A protected value is no longer available. Enter it again."})
+			return
+		}
+		input, err := FormInput(tool, values)
 		if err != nil {
 			writeFormJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 			return
@@ -66,6 +77,9 @@ func FormAction(tools ToolLookup) http.Handler {
 				return
 			}
 			response["a2ui"] = outcome.A2UI
+		}
+		if len(handles) > 0 {
+			protected.Store.Consume(r.Context(), handles...)
 		}
 		writeFormJSON(w, http.StatusOK, response)
 	})

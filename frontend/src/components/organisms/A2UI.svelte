@@ -6,6 +6,7 @@
   import type { A2UIMessage, A2UISurface } from '../../lib/a2ui/parser.ts';
   import type { A2UIRuntime } from '../../lib/a2ui/runtime.ts';
   import { formValues, parseFormEvent, type FormEvent } from '../../lib/a2ui/forms.ts';
+  import { createProtectedWriter, protectedPaths } from '../../lib/a2ui/protected.ts';
   import { translate, type AppLanguage } from '../../lib/i18n';
   type ExamInput = { exam: string; year: string; indexNumber: string };
   type ExamPreparation = { exam: string; year?: string };
@@ -27,7 +28,7 @@
     onprepare?: (data: ExamPreparation) => void | Promise<void>;
     onservice?: (data: ServiceInput) => void | Promise<void>;
     /** A generated form: the host keeps multi-step values (advanceForm) and calls submitForm on the last step. */
-    onform?: (event: FormEvent, values: Record<string, string>) => void | Promise<void>;
+    onform?: (event: FormEvent, values: Record<string, string>) => void | 'reset' | Promise<void | 'reset'>;
     busy?: boolean;
     language?: AppLanguage;
   } = $props();
@@ -50,6 +51,7 @@
     const seen = untrack(() => updates.length);
     let cancelled = false;
     runtime = null;
+    writer = undefined;
     failed = false;
     model = {};
     validation = '';
@@ -91,6 +93,15 @@
     if (changed && surface?.profile === 'exam' && offered('/exam', (value as string[])[0]) && onprepare && !submitting && !busy) void prepare();
   }
 
+  // Protected fields: the value goes to the backend and only a handle enters the model. Submit waits for stores still running.
+  let writer: ReturnType<typeof createProtectedWriter> | undefined;
+  function protect(path: string, value: string): Promise<string> {
+    const tool = parseFormEvent(button?.action?.event.name ?? '')?.tool;
+    if (!tool || !runtime) return Promise.resolve('unavailable');
+    writer ??= createProtectedWriter(tool, updateValue);
+    return writer.commit(path, value).then(result => result.ok ? '' : result.error);
+  }
+
   async function prepare() {
     if (!runtime || !onprepare) return;
     const exam = (runtime.get('/exam') as string[] | undefined)?.[0];
@@ -109,6 +120,7 @@
     event.preventDefault();
     if (!surface || !runtime || !button || submitting || busy) return;
     if (surface.profile === 'form') {
+      await writer?.settled();
       for (const component of surface.components.values()) {
         const failed = runtime.failures(component)[0];
         if (failed) { validation = t(failed); return; }
@@ -117,7 +129,9 @@
       if (!formEvent || !onform) return;
       validation = '';
       submitting = true;
-      try { await onform(formEvent, formValues(runtime.context(button))); }
+      try {
+        if (await onform(formEvent, formValues(runtime.context(button))) === 'reset') for (const path of protectedPaths(surface)) void protect(path, '');
+      }
       finally { submitting = false; }
       return;
     }
@@ -168,7 +182,7 @@
   {:else}
     <section class="a2ui-card" aria-label={surface.profile === 'exam' ? t('Examination lookup form') : t('Government services form')}>
       <form onsubmit={submit}>
-        <A2UITree {surface} values={model} {language} disabled={busy || submitting} {submitting} invalid={!!validation} describedby={validation ? validationId : undefined} onchange={updateValue} />
+        <A2UITree {surface} values={model} {language} disabled={busy || submitting} {submitting} invalid={!!validation} describedby={validation ? validationId : undefined} onchange={updateValue} onprotect={protect} />
         {#if validation}<p id={validationId} class="a2ui-error" role="alert">{validation}</p>{/if}
       </form>
     </section>
