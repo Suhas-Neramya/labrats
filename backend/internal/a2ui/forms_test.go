@@ -15,6 +15,8 @@ import (
 	"testing"
 
 	"github.com/google/jsonschema-go/jsonschema"
+
+	"gov-ai/backend/internal/connectors/contract"
 )
 
 func schemaFrom(t *testing.T, source string) *jsonschema.Schema {
@@ -35,12 +37,12 @@ func doenetsSchema(t *testing.T) *jsonschema.Schema {
 	return schemaFrom(t, string(raw))
 }
 
-type tools map[string]Tool
+type tools map[string]contract.Tool
 
-func (m tools) Tool(name string) (Tool, bool) { t, ok := m[name]; return t, ok }
+func (m tools) Tool(name string) (contract.Tool, bool) { t, ok := m[name]; return t, ok }
 
-func lookupTool(t *testing.T, handler func(context.Context, map[string]any) (Result, error)) Tool {
-	return Tool{Name: "doenets_start_lookup", Description: "Start a results lookup.", InputSchema: doenetsSchema(t), Handler: handler}
+func lookupTool(t *testing.T, handler func(context.Context, map[string]any) (contract.Result, error)) contract.Tool {
+	return contract.Tool{Name: "doenets_start_lookup", Description: "Start a results lookup.", InputSchema: doenetsSchema(t), Handler: handler}
 }
 
 func checkCalls(c map[string]any) []string {
@@ -111,7 +113,7 @@ func TestFormFromToolSchemaChecks(t *testing.T) {
 		"count":{"type":"integer"},
 		"kind":{"type":"string","enum":["a","b"]}},
 		"required":["kind"]}`)
-	steps, err := FormFromTool(Tool{Name: "demo_tool", InputSchema: schema}, map[string]any{"kind": "zzz"}, "en")
+	steps, err := FormFromTool(contract.Tool{Name: "demo_tool", InputSchema: schema}, map[string]any{"kind": "zzz"}, "en")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,11 +157,11 @@ func TestFormFromToolFailsClosed(t *testing.T) {
 		"step ghost":     `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a","z"]}]}`,
 	}
 	for name, source := range cases {
-		if steps, err := FormFromTool(Tool{Name: "demo_tool", InputSchema: schemaFrom(t, source)}, nil, "en"); err == nil {
+		if steps, err := FormFromTool(contract.Tool{Name: "demo_tool", InputSchema: schemaFrom(t, source)}, nil, "en"); err == nil {
 			t.Errorf("%s: expected an error, got %d steps", name, len(steps))
 		}
 	}
-	if _, err := FormFromTool(Tool{Name: "Bad Name", InputSchema: doenetsSchema(t)}, nil, "en"); err == nil {
+	if _, err := FormFromTool(contract.Tool{Name: "Bad Name", InputSchema: doenetsSchema(t)}, nil, "en"); err == nil {
 		t.Error("tool name must be validated")
 	}
 	if _, err := FormFromTool(lookupTool(t, nil), nil, "fr"); err == nil {
@@ -169,7 +171,7 @@ func TestFormFromToolFailsClosed(t *testing.T) {
 
 func TestFormFromToolRepeatedRequiredNamesMakeOneField(t *testing.T) {
 	schema := schemaFrom(t, `{"type":"object","properties":{"a":{"type":"string"}},"required":["a","a"]}`)
-	steps, err := FormFromTool(Tool{Name: "demo_tool", InputSchema: schema}, nil, "en")
+	steps, err := FormFromTool(contract.Tool{Name: "demo_tool", InputSchema: schema}, nil, "en")
 	if err != nil || len(steps[0].Fields) != 1 {
 		t.Fatalf("%v %v", steps, err)
 	}
@@ -180,7 +182,7 @@ func TestFormFromToolMultiStepEmitsOneSurfacePerStep(t *testing.T) {
 		"name":{"type":"string","title":"Full name"},"email":{"type":"string"},"district":{"type":"string","enum":["Colombo","Kandy"]}},
 		"required":["name","district"],
 		"x-govai-steps":[{"title":"About you","fields":["name","email"]},{"title":"Where","fields":["district"]}]}`)
-	steps, err := FormFromTool(Tool{Name: "demo_apply", InputSchema: schema}, nil, "en")
+	steps, err := FormFromTool(contract.Tool{Name: "demo_apply", InputSchema: schema}, nil, "en")
 	if err != nil || len(steps) != 2 {
 		t.Fatalf("steps=%d err=%v", len(steps), err)
 	}
@@ -212,9 +214,9 @@ func TestFormActionCallsToolWithoutModelAndReturnsNoteAndSurface(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tool := lookupTool(t, func(_ context.Context, in map[string]any) (Result, error) {
+	tool := lookupTool(t, func(_ context.Context, in map[string]any) (contract.Result, error) {
 		received = in
-		return Result{Summary: "Lookup started.", Surface: result}, nil
+		return contract.Result{Data: Outcome{Summary: "Lookup started.", A2UI: result}}, nil
 	})
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/forms/{tool}/submit", FormAction(tools{tool.Name: tool}))
@@ -246,7 +248,10 @@ func TestFormActionCallsToolWithoutModelAndReturnsNoteAndSurface(t *testing.T) {
 
 func TestFormActionRejectsInvalidSubmissionsBeforeCallingTheTool(t *testing.T) {
 	var calls atomic.Int32
-	tool := lookupTool(t, func(context.Context, map[string]any) (Result, error) { calls.Add(1); return Result{}, nil })
+	tool := lookupTool(t, func(context.Context, map[string]any) (contract.Result, error) {
+		calls.Add(1)
+		return contract.Result{}, nil
+	})
 	handler := FormAction(tools{tool.Name: tool})
 	bad := map[string]string{
 		"missing required": `{"values":{"exam":"al","year":"2025"}}`,
@@ -271,21 +276,21 @@ func TestFormActionRejectsInvalidSubmissionsBeforeCallingTheTool(t *testing.T) {
 }
 
 func TestFormActionKeepsHandlerErrorsAndBadSurfacesFromTheUser(t *testing.T) {
-	leaky := lookupTool(t, func(context.Context, map[string]any) (Result, error) {
-		return Result{}, errors.New("portal rejected index 1234567")
+	leaky := lookupTool(t, func(context.Context, map[string]any) (contract.Result, error) {
+		return contract.Result{}, errors.New("portal rejected index 1234567")
 	})
 	body := `{"values":{"exam":"al","year":"2025","indexNumber":"1234567"}}`
 	recorder := post(FormAction(tools{leaky.Name: leaky}), leaky.Name, body)
 	if recorder.Code != http.StatusBadGateway || strings.Contains(recorder.Body.String(), "1234567") {
 		t.Fatalf("error must be generic: %d %s", recorder.Code, recorder.Body)
 	}
-	unsafe := lookupTool(t, func(context.Context, map[string]any) (Result, error) {
-		return Result{Surface: []json.RawMessage{json.RawMessage(`{"version":"1.0","createSurface":{}}`)}}, nil
+	unsafe := lookupTool(t, func(context.Context, map[string]any) (contract.Result, error) {
+		return contract.Result{Data: Outcome{A2UI: []json.RawMessage{json.RawMessage(`{"version":"1.0","createSurface":{}}`)}}}, nil
 	})
 	if code := post(FormAction(tools{unsafe.Name: unsafe}), unsafe.Name, body).Code; code != http.StatusBadGateway {
 		t.Fatalf("a result surface that fails validation is not forwarded: %d", code)
 	}
-	panicking := lookupTool(t, func(context.Context, map[string]any) (Result, error) { panic("boom") })
+	panicking := lookupTool(t, func(context.Context, map[string]any) (contract.Result, error) { panic("boom") })
 	if code := post(FormAction(tools{panicking.Name: panicking}), panicking.Name, body).Code; code != http.StatusBadGateway {
 		t.Fatalf("a panicking handler is contained: %d", code)
 	}
@@ -293,8 +298,11 @@ func TestFormActionKeepsHandlerErrorsAndBadSurfacesFromTheUser(t *testing.T) {
 
 func TestFormActionConvertsIntegersAndDropsEmptyOptionals(t *testing.T) {
 	var received map[string]any
-	tool := Tool{Name: "demo_count", InputSchema: schemaFrom(t, `{"type":"object","properties":{"count":{"type":"integer"},"note":{"type":"string"}},"required":["count"]}`),
-		Handler: func(_ context.Context, in map[string]any) (Result, error) { received = in; return Result{}, nil }}
+	tool := contract.Tool{Name: "demo_count", InputSchema: schemaFrom(t, `{"type":"object","properties":{"count":{"type":"integer"},"note":{"type":"string"}},"required":["count"]}`),
+		Handler: func(_ context.Context, in map[string]any) (contract.Result, error) {
+			received = in
+			return contract.Result{}, nil
+		}}
 	if code := post(FormAction(tools{tool.Name: tool}), tool.Name, `{"values":{"count":"42","note":""}}`).Code; code != 200 {
 		t.Fatalf("status %d", code)
 	}
@@ -308,15 +316,15 @@ func TestFormActionConvertsIntegersAndDropsEmptyOptionals(t *testing.T) {
 
 func TestGetServiceFormReturnsSurfacesForTheUIAndAStatusLineForTheAgent(t *testing.T) {
 	tool := lookupTool(t, nil)
-	get := GetServiceForm(tools{tool.Name: tool})
-	result, err := get(context.Background(), map[string]any{"tool": tool.Name, "prefill": map[string]any{"exam": "al"}, "language": "en"})
-	if err != nil || len(result.Surface) != 1 || Validate(result.Surface) != nil {
-		t.Fatalf("surface=%d err=%v", len(result.Surface), err)
+	result, err := GetServiceForm(tools{tool.Name: tool}, tool.Name, map[string]any{"exam": "al"}, "en")
+	out := OutcomeOf(result.Data)
+	if err != nil || len(out.A2UI) != 1 || Validate(out.A2UI) != nil {
+		t.Fatalf("surface=%d err=%v", len(out.A2UI), err)
 	}
-	if strings.Contains(result.Summary, "al") && strings.Contains(result.Summary, "exam") {
-		t.Fatalf("summary should not repeat values: %q", result.Summary)
+	if strings.Contains(out.Summary, "al") && strings.Contains(out.Summary, "exam") {
+		t.Fatalf("summary should not repeat values: %q", out.Summary)
 	}
-	if _, err := get(context.Background(), map[string]any{"tool": "nope"}); err == nil {
+	if _, err := GetServiceForm(tools{tool.Name: tool}, "nope", nil, "en"); err == nil {
 		t.Fatal("unknown tool must fail")
 	}
 }
@@ -352,7 +360,7 @@ func TestFormStepActionServesLaterStepsAndFormUpdateSkipsSensitiveFields(t *test
 	schema := schemaFrom(t, `{"type":"object","properties":{
 		"name":{"type":"string"},"nic":{"type":"string","x-govai-protected":"sensitive"},"district":{"type":"string","enum":["Colombo","Kandy"]}},
 		"x-govai-steps":[{"title":"About you","fields":["name","nic"]},{"title":"Where","fields":["district"]}]}`)
-	tool := Tool{Name: "demo_apply", InputSchema: schema}
+	tool := contract.Tool{Name: "demo_apply", InputSchema: schema}
 	handler := FormStepAction(stubTools{tool})
 	call := func(path string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", path, nil)
@@ -377,6 +385,6 @@ func TestFormStepActionServesLaterStepsAndFormUpdateSkipsSensitiveFields(t *test
 	}
 }
 
-type stubTools struct{ tool Tool }
+type stubTools struct{ tool contract.Tool }
 
-func (s stubTools) Tool(name string) (Tool, bool) { return s.tool, name == s.tool.Name }
+func (s stubTools) Tool(name string) (contract.Tool, bool) { return s.tool, name == s.tool.Name }

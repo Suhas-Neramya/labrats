@@ -106,9 +106,7 @@ func (c *Connector) Tools() []contract.Tool {
 			}
 			return services.ExamGuide(in.Exam, options)
 		}),
-		contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI.", func(ctx context.Context, in lookups.Request) (any, error) {
-			return c.lookups.Start(ctx, in)
-		}),
+		c.startLookupTool(),
 		contract.NewTool("doenets_get_exam_lookup", "Read status of a started lookup. Private candidate details are displayed directly in the app, never returned to the agent.", func(ctx context.Context, in struct {
 			ID string `json:"id"`
 		}) (any, error) {
@@ -119,6 +117,22 @@ func (c *Connector) Tools() []contract.Tool {
 			return map[string]any{"id": out.ID, "status": out.Status, "message": "Lookup status updated. Any private results are available only in the app result card."}, nil
 		}),
 	}
+}
+
+// startLookupTool is the lookup start tool with the checks its form shows. The
+// index number is marked sensitive, so the generated form collects it in the
+// protected field and the agent never sees it. The year stays free text with a
+// shape check: Start still matches it to the official labels live.
+func (c *Connector) startLookupTool() contract.Tool {
+	tool := contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI.", func(ctx context.Context, in lookups.Request) (any, error) {
+		return c.lookups.Start(ctx, in)
+	})
+	props := tool.InputSchema.Properties
+	props["exam"].Title, props["exam"].Enum = "Examination", []any{"al", "ol", "scholarship"}
+	props["year"].Title, props["year"].Pattern = "Year", `^\d{4}(\(\d{4}\))?$`
+	props["indexNumber"].Title, props["indexNumber"].Pattern = "Index number", `^\d{7,8}$`
+	props["indexNumber"].Extra = map[string]any{"x-govai-protected": "sensitive"}
+	return tool
 }
 
 // ServiceForm returns the trusted forms: the exam lookup form for "exams" and

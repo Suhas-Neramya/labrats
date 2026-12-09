@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/connectors/contract"
 )
 
@@ -22,11 +23,16 @@ func (r *Registry) CoreTools() []contract.Tool {
 		}) (any, error) {
 			return r.Plan(in.ServiceID, in.Task, in.Language)
 		}),
-		contract.NewTool("get_service_form", "Return a trusted A2UI form ONLY after the user requests a candidate lookup, an explicit form, or service browsing. Do not call to answer information questions. For serviceId exams, optional exam id (al, ol, scholarship) and exact official year label are public context only. The first stage asks only for an official exam choice; after the user selects it, the next stage shows the exam's official year labels. A mismatching year is left blank with a notice. The requiredFields, missingFields and availableYears metadata describe the form. Never pass protected values. Use serviceId doenets only to browse public services/news/resources.", func(ctx context.Context, in struct {
-			ServiceID string `json:"serviceId"`
+		contract.NewTool("get_service_form", "Return a trusted A2UI form ONLY after the user requests a candidate lookup, an explicit form, or service browsing. Do not call to answer information questions. For serviceId exams, optional exam id (al, ol, scholarship) and exact official year label are public context only. The first stage asks only for an official exam choice; after the user selects it, the next stage shows the exam's official year labels. A mismatching year is left blank with a notice. The requiredFields, missingFields and availableYears metadata describe the form. Never pass protected values. Use serviceId doenets only to browse public services/news/resources. To show a generated form for one connector tool, pass tool (for example doenets_start_exam_lookup) with exam and year as public prefill; the user's submission goes to the tool directly and does not return to you.", func(ctx context.Context, in struct {
+			ServiceID string `json:"serviceId,omitempty"`
+			Tool      string `json:"tool,omitempty"`
 			Exam      string `json:"exam,omitempty"`
 			Year      string `json:"year,omitempty"`
 		}) (any, error) {
+			if in.Tool != "" {
+				result, err := a2ui.GetServiceForm(r, in.Tool, map[string]any{"exam": in.Exam, "year": in.Year}, "en")
+				return result.Data, err
+			}
 			result, err := r.Form(ctx, in.ServiceID, map[string]any{"exam": in.Exam, "year": in.Year})
 			return result.Data, err
 		}),

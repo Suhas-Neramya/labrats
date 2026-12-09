@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
+
+	"gov-ai/backend/internal/connectors/contract"
 )
 
 const (
@@ -29,6 +31,31 @@ var (
 	toolNamePattern  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 	fieldNamePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,40}$`)
 )
+
+// ToolLookup finds the tools a form may be built for or submitted to. The
+// source decides which tools are allowed; a tool it does not return has no form.
+type ToolLookup interface {
+	Tool(name string) (contract.Tool, bool)
+}
+
+// Outcome is the part of a tool's result Data that forms read. Summary is a
+// status line safe for the agent; A2UI is a private result surface for the UI
+// only. LookupID names a lookup the user continues in the app. Any other field
+// of Data is ignored here.
+type Outcome struct {
+	Summary  string            `json:"summary,omitempty"`
+	A2UI     []json.RawMessage `json:"a2ui,omitempty"`
+	LookupID string            `json:"lookupId,omitempty"`
+}
+
+// OutcomeOf reads the Outcome out of a tool result's Data.
+func OutcomeOf(data any) Outcome {
+	var out Outcome
+	if raw, err := json.Marshal(data); err == nil {
+		_ = json.Unmarshal(raw, &out)
+	}
+	return out
+}
 
 // FormStep is one surface of a form. Single-step tools have exactly one.
 type FormStep struct {
@@ -54,7 +81,7 @@ type field struct {
 // and step declarations it cannot render safely. Other keywords are not drawn;
 // the server still enforces the full schema on submit. Marking a field
 // x-govai-protected is the schema author's job: unmarked values are copied.
-func FormFromTool(tool Tool, prefill map[string]any, lang string) ([]FormStep, error) {
+func FormFromTool(tool contract.Tool, prefill map[string]any, lang string) ([]FormStep, error) {
 	if !toolNamePattern.MatchString(tool.Name) {
 		return nil, errors.New("a2ui: tool name is not valid for a form")
 	}
@@ -219,7 +246,7 @@ func FormSurfaceID(tool string, step int) string {
 // FormUpdate returns update messages that move the open form step to the state
 // FormFromTool would build with prefill (for example after the agent learns a
 // value). Orphaned components are left for the client to prune.
-func FormUpdate(tool Tool, step int, prefill map[string]any) ([]json.RawMessage, error) {
+func FormUpdate(tool contract.Tool, step int, prefill map[string]any) ([]json.RawMessage, error) {
 	if !toolNamePattern.MatchString(tool.Name) {
 		return nil, errors.New("a2ui: tool name is not valid for a form")
 	}
@@ -254,7 +281,7 @@ func FormUpdate(tool Tool, step int, prefill map[string]any) ([]json.RawMessage,
 	return out, nil
 }
 
-func buildStep(s *Surface, tool Tool, group []field, title string, last bool, prefill map[string]any) {
+func buildStep(s *Surface, tool contract.Tool, group []field, title string, last bool, prefill map[string]any) {
 	if title == "" {
 		title = humanize(tool.Name)
 	}

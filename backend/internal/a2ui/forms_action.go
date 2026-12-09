@@ -9,6 +9,8 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+
+	"gov-ai/backend/internal/connectors/contract"
 )
 
 const maxFormBody = 32 << 10
@@ -47,14 +49,18 @@ func FormAction(tools ToolLookup) http.Handler {
 			writeFormJSON(w, http.StatusBadGateway, map[string]string{"error": "The service could not complete this request. Please try again."})
 			return
 		}
-		response := map[string]any{"note": FormNote(tool.Name, result.Summary)}
-		if len(result.Surface) > 0 {
-			if err := Validate(result.Surface); err != nil {
+		outcome := OutcomeOf(result.Data)
+		response := map[string]any{"note": FormNote(tool.Name, outcome.Summary)}
+		if outcome.LookupID != "" {
+			response["lookupId"] = outcome.LookupID
+		}
+		if len(outcome.A2UI) > 0 {
+			if err := Validate(outcome.A2UI); err != nil {
 				log.Printf("form result surface rejected: tool=%s", tool.Name)
 				writeFormJSON(w, http.StatusBadGateway, map[string]string{"error": "The result could not be displayed safely."})
 				return
 			}
-			response["a2ui"] = result.Surface
+			response["a2ui"] = outcome.A2UI
 		}
 		writeFormJSON(w, http.StatusOK, response)
 	})
@@ -69,7 +75,7 @@ func FormNote(toolName, summary string) string {
 	return note
 }
 
-func runTool(ctx context.Context, tool Tool, input map[string]any) (result Result, err error) {
+func runTool(ctx context.Context, tool contract.Tool, input map[string]any) (result contract.Result, err error) {
 	defer func() {
 		if recover() != nil {
 			log.Printf("form tool handler panicked: tool=%s", tool.Name)
@@ -84,7 +90,7 @@ func runTool(ctx context.Context, tool Tool, input map[string]any) (result Resul
 // fields are dropped and integers are converted before validation, so the
 // server enforces required, enum, pattern and length itself and never relies on
 // the browser having run the checks.
-func FormInput(tool Tool, values map[string]any) (map[string]any, error) {
+func FormInput(tool contract.Tool, values map[string]any) (map[string]any, error) {
 	fields, err := formFields(tool.InputSchema)
 	if err != nil {
 		return nil, errors.New("This service form is not available.")
