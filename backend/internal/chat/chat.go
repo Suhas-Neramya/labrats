@@ -15,6 +15,7 @@ import (
 	"google.golang.org/adk/v2/session"
 	"google.golang.org/adk/v2/tool"
 	"google.golang.org/genai"
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
 )
@@ -29,6 +30,9 @@ type Response struct {
 	Message  string            `json:"message"`
 	LookupID string            `json:"lookupId,omitempty"`
 	A2UI     []json.RawMessage `json:"a2ui,omitempty"`
+	// Layout is an agent-composed result layout already validated by the
+	// server. It never goes to the browser; the lookup binds it to the result.
+	Layout *a2ui.Layout `json:"-"`
 }
 
 type Client struct {
@@ -226,7 +230,8 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	}
 	var response strings.Builder
 	lookupID := ""
-	var a2ui []json.RawMessage
+	var forms []json.RawMessage
+	var layout *a2ui.Layout
 	languageInstruction := map[string]string{
 		"en": "Respond in English. Keep all user-visible explanations and tool summaries in English.",
 		"si": "Respond in Sinhala (සිංහල). Write all user-visible explanations, summaries, and form guidance in Sinhala. Preserve official names, URLs, exam abbreviations, and identifiers.",
@@ -242,18 +247,25 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 		}
 		if ev != nil && ev.Content != nil {
 			for _, p := range ev.Content.Parts {
+				if p.FunctionResponse != nil && p.FunctionResponse.Name == "compose_surface" {
+					if next := composedLayout(p.FunctionResponse.Response); next != nil {
+						layout = next
+					}
+				}
+			}
+			for _, p := range ev.Content.Parts {
 				if p.FunctionResponse != nil && p.FunctionResponse.Name == "doenets_start_exam_lookup" {
 					lookupID = findLookupID(p.FunctionResponse.Response)
 					if lookupID != "" {
 						message := map[string]string{"en": "Your lookup has started. Follow its status and complete any verification in the card below.", "si": "ඔබගේ සෙවීම ආරම්භ කර ඇත. තත්ත්වය බලා කාඩ්පතේ ඇති තහවුරු කිරීම සම්පූර්ණ කරන්න.", "ta": "தேடல் தொடங்கியது. அதன் நிலையைப் பார்த்து கீழுள்ள அட்டையில் சரிபார்ப்பை முடிக்கவும்."}[language]
-						return Response{Message: message, LookupID: lookupID}, nil
+						return Response{Message: message, LookupID: lookupID, Layout: layout}, nil
 					}
 				}
 				if p.FunctionResponse != nil && p.FunctionResponse.Name == "get_service_form" {
-					a2ui = trustedA2UI(p.FunctionResponse.Response)
-					if len(a2ui) > 0 {
+					forms = trustedA2UI(p.FunctionResponse.Response)
+					if len(forms) > 0 {
 						message := map[string]string{"en": "Complete the required fields below.", "si": "පහත අවශ්‍ය තොරතුරු සම්පූර්ණ කරන්න.", "ta": "கீழே உள்ள தேவையான புலங்களை நிரப்பவும்."}[language]
-						return Response{Message: message, A2UI: a2ui}, nil
+						return Response{Message: message, A2UI: forms, Layout: layout}, nil
 					}
 				}
 			}
@@ -269,7 +281,7 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if response.Len() == 0 {
 		return Response{}, errors.New("model returned no text")
 	}
-	return Response{Message: response.String(), LookupID: lookupID, A2UI: a2ui}, nil
+	return Response{Message: response.String(), LookupID: lookupID, A2UI: forms, Layout: layout}, nil
 }
 
 func (c *Client) maskUserMessages(ctx context.Context, messages []Message) ([]Message, error) {
@@ -333,6 +345,25 @@ func (c *Client) ExtractDocument(ctx context.Context, data []byte, mime string) 
 		return "", errors.New("extracted text exceeds 50000 bytes")
 	}
 	return text, nil
+}
+
+func composedLayout(value any) *a2ui.Layout {
+	response, _ := value.(map[string]any)
+	if wrapped, ok := response["output"].(map[string]any); ok {
+		response = wrapped
+	}
+	if accepted, _ := response["accepted"].(bool); !accepted {
+		return nil
+	}
+	encoded, err := json.Marshal(response["layout"])
+	if err != nil {
+		return nil
+	}
+	layout, err := a2ui.ParseLayout(encoded)
+	if err != nil {
+		return nil
+	}
+	return layout
 }
 
 func trustedA2UI(value any) []json.RawMessage {

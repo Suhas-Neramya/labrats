@@ -42,6 +42,14 @@ func TestBuilderOutputMatchesGoldenFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	layout, err := ParseLayout([]byte(goodLayout))
+	if err != nil {
+		t.Fatal(err)
+	}
+	composed, err := layout.Bind(sampleResult)
+	if err != nil {
+		t.Fatal(err)
+	}
 	id := "exam_lookup_0123456789abcdef01234567"
 	updateComponents, err := ExamLookupUpdate(id, "ol", "2025(2026)", "", exams, years)
 	if err != nil {
@@ -56,14 +64,15 @@ func TestBuilderOutputMatchesGoldenFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string][]json.RawMessage{
-		"exam_choose_exam.json":  ExamLookup("", "", "", exams, nil),
-		"exam_choose_year.json":  ExamLookup("ol", "", "", exams, years),
-		"exam_ready.json":        ExamLookup("ol", "2025(2026)", "Requested year was not offered.", exams, years),
-		"update_components.json": updateComponents,
-		"update_data_model.json": append(append([]json.RawMessage{}, updateComponents[1:]...), updateModel),
-		"delete_surface.json":    {deleted},
-		"doenets_services.json":  DoenetsServices(doenetsOptions()),
-		"exam_result.json":       result,
+		"exam_choose_exam.json":     ExamLookup("", "", "", exams, nil),
+		"exam_choose_year.json":     ExamLookup("ol", "", "", exams, years),
+		"exam_ready.json":           ExamLookup("ol", "2025(2026)", "Requested year was not offered.", exams, years),
+		"update_components.json":    updateComponents,
+		"update_data_model.json":    append(append([]json.RawMessage{}, updateComponents[1:]...), updateModel),
+		"delete_surface.json":       {deleted},
+		"doenets_services.json":     DoenetsServices(doenetsOptions()),
+		"exam_result.json":          result,
+		"exam_result_composed.json": composed,
 	}
 	for name, messages := range cases {
 		if err := Validate(messages); err != nil {

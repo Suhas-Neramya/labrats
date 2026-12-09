@@ -401,3 +401,31 @@ type failingMasker struct{ masking.Masker }
 func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error) {
 	return "", errors.New("store unavailable")
 }
+
+func TestComposeSurfaceKeepsOnlyAServerAcceptedLayout(t *testing.T) {
+	good := []any{
+		map[string]any{"id": "root", "component": "Column", "children": []any{"t"}},
+		map[string]any{"id": "t", "component": "Text", "text": map[string]any{"@path": "/result/exam"}},
+	}
+	bad := []any{map[string]any{"id": "root", "component": "Column", "children": []any{"t"}}, map[string]any{"id": "t", "component": "Text", "text": "Index 12345678"}}
+	for name, tc := range map[string]struct {
+		components []any
+		keep       bool
+	}{"accepted": {good, true}, "rejected": {bad, false}} {
+		t.Run(name, func(t *testing.T) {
+			m := &scriptedModel{responses: []*genai.Content{
+				{Role: "model", Parts: []*genai.Part{{FunctionCall: &genai.FunctionCall{Name: "compose_surface", Args: map[string]any{"components": tc.components}}}}},
+				genai.NewContentFromText("Done", genai.RoleModel),
+			}}
+			c, err := testClientWithModel(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+			response, err := c.ReplyWithDocuments(t.Context(), []Message{{Role: "user", Content: "Show my results compactly"}}, nil)
+			if err != nil || (response.Layout != nil) != tc.keep {
+				t.Fatalf("layout kept=%v want %v err=%v", response.Layout != nil, tc.keep, err)
+			}
+		})
+	}
+}

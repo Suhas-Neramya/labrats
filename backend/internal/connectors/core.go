@@ -2,13 +2,14 @@ package connectors
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/connectors/contract"
 )
 
-var coreToolNames = []string{"discover_government_services", "plan_service_task", "get_service_form", "show_sensitive_value", "get_job_status"}
+var coreToolNames = []string{"discover_government_services", "plan_service_task", "get_service_form", "show_sensitive_value", "get_job_status", "describe_result_schema", "compose_surface"}
 
 // CoreTools returns the GOVAIMCP core tools, which read the registry and jobs.
 func (r *Registry) CoreTools() []contract.Tool {
@@ -40,6 +41,21 @@ func (r *Registry) CoreTools() []contract.Tool {
 			Handle string `json:"handle"`
 		}) (any, error) {
 			return nil, errors.New("showing saved sensitive values is not available yet")
+		}),
+		contract.NewTool("describe_result_schema", "Describe the SHAPE of a verified examination result: data paths, types, meanings and the layout components you may use. It contains no values. Call it before compose_surface.", func(context.Context, struct{}) (any, error) {
+			return a2ui.ResultSchema(), nil
+		}),
+		contract.NewTool("compose_surface", "Design the layout of the examination result card the user will see after their lookup. Send a flat A2UI component tree (root: Column id \"root\") using Column, Row, Card, List, Divider and Text only. Show data only through {\"@path\": ...} bindings listed by describe_result_schema; literal text is for short labels and headings. You never see result values: the server fills the layout with the verified result when the lookup completes, and falls back to the standard layout if the tree is invalid. Call it before opening the lookup form, at most once per lookup, and only when a custom layout helps the user (for example emphasising grades or a compact summary).", func(_ context.Context, in struct {
+			Components []map[string]any `json:"components" jsonschema:"flat component list"`
+		}) (any, error) {
+			encoded, err := json.Marshal(map[string]any{"components": in.Components})
+			if err == nil {
+				_, err = a2ui.ParseLayout(encoded)
+			}
+			if err != nil {
+				return map[string]any{"accepted": false, "error": err.Error(), "note": "The standard layout will be used unless you send a corrected tree."}, nil
+			}
+			return map[string]any{"accepted": true, "layout": map[string]any{"components": in.Components}, "note": "Layout accepted. It will be filled with the verified result in the app; you will not see the values."}, nil
 		}),
 		contract.NewTool("get_job_status", "Read the status of a job a connector started: running, needs_input (the user must do a human step in the app), done, failed or expired, plus a safe summary. Never returns private results, captcha answers or codes.", func(ctx context.Context, in struct {
 			ID string `json:"id"`
