@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,13 +36,23 @@ func jsonResponse(w http.ResponseWriter, code int, value any) {
 	}
 }
 
-// publicOrigin is the browser-facing origin when a proxy (the Cloud Run frontend) forwards
-// requests with this service's own Host header. Set it with PUBLIC_ORIGIN.
-var publicOrigin = strings.TrimRight(os.Getenv("PUBLIC_ORIGIN"), "/")
+// publicOrigins are the browser-facing origins when a proxy (the Cloud Run frontend) forwards
+// requests with this service's own Host header. PUBLIC_ORIGIN is a comma-separated list.
+var publicOrigins = parseOrigins(os.Getenv("PUBLIC_ORIGIN"))
+
+func parseOrigins(list string) []string {
+	var out []string
+	for _, o := range strings.Split(list, ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			out = append(out, o)
+		}
+	}
+	return out
+}
 
 func sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
-	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host || (publicOrigin != "" && origin == publicOrigin)
+	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host || slices.Contains(publicOrigins, origin)
 }
 
 var chatIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
@@ -59,8 +70,11 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	documents.Register(mux, store, client.ExtractDocument)
 	jobRoutes := &jobs.Routes{Manager: manager, Owner: storage.OwnerID, SameOrigin: sameOrigin, Inputs: map[string]func(json.RawMessage) (any, error){"exams": lookups.ParseInput}}
 	jobRoutes.Register(mux)
-	mux.Handle("/mcp", mcpSvc.HTTP)
-	mux.Handle("/mcp/", mcpSvc.HTTP)
+	// The deployed backend is reachable from the internet, so it turns the outside MCP endpoint off.
+	if os.Getenv("DISABLE_MCP_HTTP") != "1" {
+		mux.Handle("/mcp", mcpSvc.HTTP)
+		mux.Handle("/mcp/", mcpSvc.HTTP)
+	}
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"status": "ok", "mode": client.Mode()})
 	})

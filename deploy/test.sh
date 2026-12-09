@@ -15,7 +15,7 @@ for want in \
   "gcloud run deploy govai-backend" "gcloud run deploy govai-frontend" "gcloud run deploy govai-browser-worker" \
   "--add-cloudsql-instances demo-project:asia-south1:govai-pg" \
   "DATABASE_URL=govai-database-url:latest,VAULT_KEY=govai-vault-key:latest,GOOGLE_API_KEY=govai-gemini-key:latest" \
-  "PUBLIC_ORIGIN=https://govai-frontend-example.asia-south1.run.app" \
+  "PUBLIC_ORIGIN=https://govai-frontend-example.asia-south1.run.app" "DISABLE_MCP_HTTP=1" \
   "--no-allow-unauthenticated"; do
   printf '%s' "$deploy" | grep -qF -- "$want" || fail "deploy plan lacks: $want"
 done
@@ -27,6 +27,5 @@ done
 printf '%s\n%s' "$deploy" "$setup" | grep -Eq '[A-Za-z0-9+/]{43}=' && fail "a secret-looking value was printed"
 printf '%s\n%s' "$deploy" "$setup" | grep -Eq 'password [0-9a-f]{20}' && fail "a password was printed"
 
-# Missing project is an error.
 env -u GCP_PROJECT sh "$dir/deploy.sh" >/dev/null 2>&1 && fail "ran without GCP_PROJECT"
 echo "deploy dry-run ok"

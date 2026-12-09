@@ -1,18 +1,18 @@
 # Deploy to GCP
 
-`make deploy` builds the three images with Cloud Build and deploys them to Cloud Run in `asia-south1`. Nothing here runs against GCP until a person with the right access runs it.
+`make deploy` builds the three images with Cloud Build and deploys them to Cloud Run in `asia-south1`.
 
 | Piece | Service |
 | --- | --- |
 | `govai-frontend` | Cloud Run, public. nginx serves the UI and proxies `/api` to the backend |
 | `govai-backend` | Cloud Run, public. Go API, agent and MCP server. Runs migrations on startup |
-| `govai-browser-worker` | Cloud Run, private (IAM only), one instance. Not called by the backend yet; the general worker (T08) wires it in |
+| `govai-browser-worker` | Cloud Run, private (IAM only), one instance. Nothing calls it yet (native lookup mode is the default) |
 | Database | Cloud SQL Postgres 17 (`db-f1-micro`), reached through the Cloud SQL connector socket |
 | Documents | Cloud Storage bucket, one object per document (`<owner>/<id>`) |
 | Secrets | Secret Manager: `govai-database-url`, `govai-vault-key`, `govai-gemini-key` |
 | Images | Artifact Registry repository `govai` |
 
-Secrets reach the backend as environment variables mounted from Secret Manager. They are not in the repo, the images or the deploy scripts, and the scripts never read their values.
+Secrets reach the backend as environment variables mounted from Secret Manager, not from the repo or the images. The scripts never read their values; the one exception is the generated database password, which setup passes to `gcloud sql users` on the operator's machine.
 
 ## One-time setup (a project owner does this once)
 
@@ -55,16 +55,16 @@ Redeploys keep all data: it lives in Cloud SQL, the bucket and Secret Manager, n
 2. Upload a small text document, run `make deploy` again, reload: the document and chat are still there.
 3. `gcloud run services logs read govai-backend --region asia-south1` shows the migrations and "listening".
 
-## Things to know
+## Operating notes
 
-- **The vault key is irreplaceable.** Losing or rotating `govai-vault-key` makes saved passwords and placeholders unreadable. Do not delete it. Cloud SQL backups are on, but they hold ciphertext only.
-- **Scaling.** Sessions, chats, jobs and placeholders are in Postgres, so any backend instance can serve any request. Backend and frontend scale to zero; the first request after idle is slow.
-- **Cost.** A `db-f1-micro` instance bills while it exists. Delete the project's resources when the PoC ends.
-- **Rotating the Gemini key:** add a new version of `govai-gemini-key`, then `make deploy` (the service pins `latest` at deploy time).
-- **Custom domain:** map it to `govai-frontend`, then set `PUBLIC_ORIGIN` on the backend to that origin.
-- **Browser worker.** Deployed so the image and service exist, but nothing calls it: native lookup mode is the default. Wiring it in needs an ID-token call from the backend, which belongs to T08.
-- **Not done here:** authenticated users, quotas, KMS key wrapping and monitoring are out of scope for the PoC (see the plan).
+- The vault key is irreplaceable. Losing or rotating `govai-vault-key` makes saved passwords and placeholders unreadable. Cloud SQL backups hold ciphertext only.
+- The backend is public because the frontend proxies to it. Its `/mcp` endpoint is switched off (`DISABLE_MCP_HTTP=1`); `/api` is protected by the session cookie, owner checks and the same-origin rule.
+- Any backend instance can serve any request (state is in Postgres). Backend and frontend scale to zero, so the first request after idle is slow. The database pool is capped at 10 connections per instance.
+- A `db-f1-micro` instance bills while it exists.
+- To pick up a new Gemini key, add a version to `govai-gemini-key` and run `make deploy`.
+- For a custom domain, map it to `govai-frontend` and deploy with `EXTRA_ORIGINS=https://your.domain` in `deploy/config.env`. Cloud Run's other `run.app` address for the service needs the same treatment.
+- The worker image runs Chromium as a non-root user; it will likely need a no-sandbox launch option on Cloud Run before real use.
 
 ## Checks without GCP
 
-`make test-deploy` dry-runs both scripts against a fake project and checks the plan, including that no secret-looking value is printed. `make test-backend` runs the Cloud Storage store against a fake server (`fsouza/fake-gcs-server`). The deploy itself, Cloud SQL socket connection and Secret Manager mounts are exercised only by a real deploy.
+`make test-deploy` dry-runs both scripts against a fake project and checks the plan. `make test-backend` runs the Cloud Storage store against a fake server (`fsouza/fake-gcs-server`). The deploy itself, the Cloud SQL socket and the Secret Manager mounts are exercised only by a real deploy.

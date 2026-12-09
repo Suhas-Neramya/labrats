@@ -1,10 +1,8 @@
 #!/bin/sh
-# Build the three images with Cloud Build and deploy them to Cloud Run.
-# DRY_RUN=1 make deploy prints every command and runs none of them.
-# Migrations run when the backend starts, so a deploy needs no separate migration step.
+# Build the images with Cloud Build and deploy to Cloud Run. See docs/deploy.md.
 . "$(dirname "$0")/common.sh"
 
-TAG=${IMAGE_TAG:-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || date +%s)}
+TAG=${IMAGE_TAG:-$(git -C "$ROOT" rev-parse --short HEAD)}
 REGISTRY=$REGION-docker.pkg.dev/$GCP_PROJECT/$REPO
 BACKEND=govai-backend
 FRONTEND=govai-frontend
@@ -14,7 +12,6 @@ for svc in backend frontend browser-adapter; do
   run gcloud builds submit "$ROOT/$svc" --project "$GCP_PROJECT" --region "$REGION" --tag "$REGISTRY/$svc:$TAG"
 done
 
-# The secrets are mounted by reference; this script never reads their values.
 SECRETS=DATABASE_URL=$SECRET_DB_URL:latest,VAULT_KEY=$SECRET_VAULT_KEY:latest
 if [ "$DRY_RUN" = 1 ] || gcloud secrets describe "$SECRET_GEMINI_KEY" --project "$GCP_PROJECT" >/dev/null 2>&1; then
   SECRETS=$SECRETS,GOOGLE_API_KEY=$SECRET_GEMINI_KEY:latest
@@ -25,12 +22,11 @@ url_of() {
   gcloud run services describe "$1" --region "$REGION" --project "$GCP_PROJECT" --format 'value(status.url)'
 }
 
-# The backend is public: it is the API behind the frontend's /api proxy and authorises
-# nothing by network position. Cookies, owner checks and the same-origin rule protect it.
+# The backend is public. It serves only /api (cookies, owner checks, same-origin rule); /mcp is off.
 run gcloud run deploy "$BACKEND" --project "$GCP_PROJECT" --region "$REGION" --image "$REGISTRY/backend:$TAG" \
   --service-account "$RUN_SA" --allow-unauthenticated --port 8080 \
   --add-cloudsql-instances "$GCP_PROJECT:$REGION:$SQL_INSTANCE" \
-  --set-env-vars "ADDR=0.0.0.0:8080,GCS_BUCKET=$BUCKET,GEMINI_MODEL=$GEMINI_MODEL,LOOKUP_MODE=native" \
+  --update-env-vars "ADDR=0.0.0.0:8080,GCS_BUCKET=$BUCKET,GEMINI_MODEL=$GEMINI_MODEL,LOOKUP_MODE=native,DISABLE_MCP_HTTP=1" \
   --set-secrets "$SECRETS" --min-instances 0 --max-instances 4 --memory 512Mi --timeout 60
 
 BACKEND_URL=$(url_of "$BACKEND")
@@ -44,12 +40,12 @@ run gcloud run deploy "$FRONTEND" --project "$GCP_PROJECT" --region "$REGION" --
 
 FRONTEND_URL=$(url_of "$FRONTEND")
 # The browser's Origin is the frontend's, but the proxy sends the backend's Host header.
+# ^;^ makes ; the separator so the value can be a comma-separated list (EXTRA_ORIGINS: custom domains).
 run gcloud run services update "$BACKEND" --project "$GCP_PROJECT" --region "$REGION" \
-  --update-env-vars "PUBLIC_ORIGIN=$FRONTEND_URL"
+  --update-env-vars "^;^PUBLIC_ORIGIN=$FRONTEND_URL${EXTRA_ORIGINS:+,$EXTRA_ORIGINS}"
 
-# Private: only callers with an IAM identity token (run.invoker) can reach it. The backend
-# does not call it yet (LOOKUP_MODE=native); the general worker (T08) wires it in. One
-# instance, because lookups hold their browser in memory.
+# Private (IAM identity token needed). Nothing calls it while LOOKUP_MODE=native. One instance:
+# lookups hold their browser in memory.
 run gcloud run deploy "$WORKER" --project "$GCP_PROJECT" --region "$REGION" --image "$REGISTRY/browser-adapter:$TAG" \
   --service-account "$RUN_SA" --no-allow-unauthenticated --port 8080 \
   --min-instances 0 --max-instances 1 --memory 2Gi --cpu 1 --timeout 120

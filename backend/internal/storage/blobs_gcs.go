@@ -54,7 +54,10 @@ func (b *GCSBlobs) Get(ctx context.Context, key string) ([]byte, error) {
 		return nil, err
 	}
 	defer r.Close()
-	return io.ReadAll(io.LimitReader(r, maxDocumentBytes+1))
+	if r.Attrs.Size > maxDocumentBytes {
+		return nil, ErrTooLarge
+	}
+	return io.ReadAll(r)
 }
 
 func (b *GCSBlobs) Delete(ctx context.Context, key string) error {

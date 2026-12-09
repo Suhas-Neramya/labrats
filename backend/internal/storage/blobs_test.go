@@ -40,7 +40,7 @@ func TestLocalBlobsRoundTripAndRejectUnsafeKeys(t *testing.T) {
 }
 
 // Runs against a fake Cloud Storage server (make test-backend starts one). It is skipped
-// without GCS_TEST_ENDPOINT, and fails in CI so the check cannot silently disappear.
+// without STORAGE_EMULATOR_HOST, and fails when CI is set so the check cannot silently disappear.
 func TestGCSBlobsRoundTripAndRejectUnsafeKeys(t *testing.T) {
 	endpoint := os.Getenv("STORAGE_EMULATOR_HOST")
 	if endpoint == "" {

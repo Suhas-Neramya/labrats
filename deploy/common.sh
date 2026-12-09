@@ -1,5 +1,4 @@
 # Shared by setup.sh and deploy.sh. Sourced, not run.
-# DRY_RUN=1 prints every gcloud command and runs none of them.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -24,7 +23,6 @@ SECRET_GEMINI_KEY=${SECRET_GEMINI_KEY:-govai-gemini-key}
 GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-latest}
 DRY_RUN=${DRY_RUN:-0}
 
-# run prints the command, then runs it unless this is a dry run.
 run() {
   printf '+'
   for arg in "$@"; do printf ' %s' "$arg"; done

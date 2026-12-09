@@ -1,13 +1,10 @@
 #!/bin/sh
-# One-time GCP setup for GOVAI: APIs, registry, Cloud SQL, bucket, service account, secrets.
-# Safe to read first: DRY_RUN=1 make deploy-setup prints the commands and runs none of them.
-# Rerunning is safe; resources that exist are left alone.
+# One-time GCP setup for GOVAI. See docs/deploy.md. Safe to rerun.
 . "$(dirname "$0")/common.sh"
 
-# Secret values never appear in a command line or in this repo. The database password and
-# the vault key are generated here and piped straight into Secret Manager. The Gemini key
-# is read from the file GEMINI_KEY_FILE names; it is optional (without it the chat runs in
-# labelled demo mode).
+# The vault key and the database URL are piped into Secret Manager, never put in a command line.
+# The one exception is the database password, which gcloud only accepts as a flag on the
+# operator's machine. The Gemini key comes from the file GEMINI_KEY_FILE names.
 exists() { [ "$DRY_RUN" != 1 ] && "$@" >/dev/null 2>&1; }
 
 secret_from_stdin() { # name; value on stdin
@@ -37,7 +34,6 @@ exists gcloud storage buckets describe "gs://$BUCKET" ||
     --uniform-bucket-level-access --public-access-prevention
 run gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member "serviceAccount:$RUN_SA" --role roles/storage.objectUser
 
-# Cloud SQL Postgres. The smallest shared-core tier is enough for the PoC; resize later.
 exists gcloud sql instances describe "$SQL_INSTANCE" --project "$GCP_PROJECT" ||
   run gcloud sql instances create "$SQL_INSTANCE" --project "$GCP_PROJECT" --region "$REGION" \
     --database-version=POSTGRES_17 --edition=ENTERPRISE --tier=db-f1-micro --storage-auto-increase --backup
@@ -50,7 +46,9 @@ else
   # Hex only, so the password is safe inside a URL.
   PASSWORD=$(openssl rand -hex 24)
   if [ "$DRY_RUN" = 1 ]; then
-    echo "+ gcloud sql users create $SQL_USER --instance $SQL_INSTANCE --password <random, not shown>"
+    echo "+ gcloud sql users create|set-password $SQL_USER --instance $SQL_INSTANCE --password <random, not shown>"
+  elif gcloud sql users list --instance "$SQL_INSTANCE" --project "$GCP_PROJECT" --filter "name=$SQL_USER" --format 'value(name)' | grep -q .; then
+    gcloud sql users set-password "$SQL_USER" --instance "$SQL_INSTANCE" --project "$GCP_PROJECT" --password "$PASSWORD"
   else
     gcloud sql users create "$SQL_USER" --instance "$SQL_INSTANCE" --project "$GCP_PROJECT" --password "$PASSWORD"
   fi
@@ -58,8 +56,7 @@ else
     secret_from_stdin "$SECRET_DB_URL"
 fi
 
-# 32 random bytes, base64. Losing this makes saved credentials and placeholders unreadable:
-# never delete or rotate the secret without a plan for the data it protects.
+# Losing this key makes saved credentials unreadable.
 openssl rand -base64 32 | tr -d '\n' | secret_from_stdin "$SECRET_VAULT_KEY"
 
 if [ -n "${GEMINI_KEY_FILE:-}" ]; then

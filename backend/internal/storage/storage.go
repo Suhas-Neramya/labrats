@@ -134,6 +134,8 @@ func Open(cfg Config) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	// db-f1-micro allows few connections and Cloud Run runs several instances.
+	db.SetMaxOpenConns(10)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	if err = db.PingContext(ctx); err == nil {
