@@ -6,10 +6,10 @@ Owner: Suhas
 
 **Blocked by:** 02, 04
 
-**Status:** todo
+**Status:** done
 
-- [ ] The DoENETS lookup form is generated from its schema, not hand-built
-- [ ] Submitting the form runs the tool with no model call (HTTP-seam test)
-- [ ] Schema checks (required, pattern, enum) show as field errors
+- [x] The DoENETS lookup form is generated from its schema, not hand-built
+- [x] Submitting the form runs the tool with no model call (HTTP-seam test)
+- [x] Schema checks (required, pattern, enum) show as field errors
 
 Spec: [spec.md](../spec.md)

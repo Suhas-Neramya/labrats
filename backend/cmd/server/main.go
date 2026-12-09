@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,10 +10,14 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
+	"strings"
 	"time"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/chat"
 	"gov-ai/backend/internal/connectors"
+	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/documents"
 	"gov-ai/backend/internal/examoptions"
@@ -33,17 +38,77 @@ func jsonResponse(w http.ResponseWriter, code int, value any) {
 	}
 }
 
+// publicOrigins are the browser-facing origins when a proxy (the Cloud Run frontend) forwards
+// requests with this service's own Host header. PUBLIC_ORIGIN is a comma-separated list.
+var publicOrigins = parseOrigins(os.Getenv("PUBLIC_ORIGIN"))
+
+func parseOrigins(list string) []string {
+	var out []string
+	for _, o := range strings.Split(list, ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
 func sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
-	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
+	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host || slices.Contains(publicOrigins, origin)
 }
 
 var chatIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
+
+// formSource is the tool source of the form routes: the registry's form
+// allowlist, with a started lookup job claimed for the session that submitted
+// the form and reduced to what the form route may return.
+type formSource struct {
+	tools   a2ui.ToolLookup
+	manager *jobs.Manager
+}
+
+func (f formSource) Tool(name string) (contract.Tool, bool) {
+	tool, ok := f.tools.Tool(name)
+	if !ok {
+		return tool, ok
+	}
+	inner := tool.Handler
+	// A form submit carries the session's owner the way a chat request does, so connectors read it from one place.
+	handler := func(ctx context.Context, in map[string]any) (contract.Result, error) {
+		return inner(masking.WithScope(ctx, masking.Scope{OwnerID: storage.OwnerID(ctx)}), in)
+	}
+	tool.Handler = handler
+	if name != "doenets_start_exam_lookup" {
+		return tool, true
+	}
+	tool.Handler = func(ctx context.Context, in map[string]any) (contract.Result, error) {
+		result, err := handler(ctx, in)
+		var lookupErr *lookups.Error
+		if errors.As(err, &lookupErr) {
+			return result, &a2ui.UserError{Status: lookupErr.Status, Message: lookupErr.Message}
+		}
+		if err != nil {
+			return result, err
+		}
+		if started, ok := result.Data.(jobs.AgentView); ok {
+			if err := f.manager.Claim(ctx, started.ID, storage.OwnerID(ctx)); err != nil {
+				return contract.Result{}, errors.New("could not claim the started job")
+			}
+			result.Data = a2ui.Outcome{Summary: "Lookup started. The user completes human verification in the app.", LookupID: started.ID}
+		}
+		return result, err
+	}
+	return tool, true
+}
 
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store, manager *jobs.Manager) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
 	client.SetMasker(store.Masker())
+	layouts := newLayoutStore()
+	worker.Layouts = layouts
+	mcpSvc.Registry.SetMasker(store.Masker())
+	registerSensitiveValues(mux, store.Masker())
 	if worker.Options == nil {
 		worker.Options = &examoptions.Client{}
 	}
@@ -53,8 +118,37 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	documents.Register(mux, store, client.ExtractDocument)
 	jobRoutes := &jobs.Routes{Manager: manager, Owner: storage.OwnerID, SameOrigin: sameOrigin, Inputs: map[string]func(json.RawMessage) (any, error){"exams": lookups.ParseInput}}
 	jobRoutes.Register(mux)
-	mux.Handle("/mcp", mcpSvc.HTTP)
-	mux.Handle("/mcp/", mcpSvc.HTTP)
+	forms := formSource{mcpSvc.Registry, manager}
+	protected := &a2ui.Protected{Store: a2ui.NewMaskedProtected(store.Masker()), Owner: func(r *http.Request) string { return storage.OwnerID(r.Context()) }}
+	formAction := a2ui.FormActionWith(forms, protected)
+	formStep := a2ui.FormStepAction(forms)
+	protectedPost := a2ui.ProtectedPost(forms, protected)
+	mux.HandleFunc("POST /api/protected/{tool}/{field}", func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
+			return
+		}
+		protectedPost.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("POST /api/forms/{tool}/steps/{step}", func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
+			return
+		}
+		formStep.ServeHTTP(w, r)
+	})
+	mux.HandleFunc("POST /api/forms/{tool}/submit", func(w http.ResponseWriter, r *http.Request) {
+		if !sameOrigin(r) {
+			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
+			return
+		}
+		formAction.ServeHTTP(w, r)
+	})
+	// The deployed backend is reachable from the internet, so it turns the outside MCP endpoint off.
+	if os.Getenv("DISABLE_MCP_HTTP") != "1" {
+		mux.Handle("/mcp", mcpSvc.HTTP)
+		mux.Handle("/mcp/", mcpSvc.HTTP)
+	}
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		jsonResponse(w, 200, map[string]string{"status": "ok", "mode": client.Mode()})
 	})
@@ -158,6 +252,12 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			jsonResponse(w, 502, map[string]string{"error": "The AI provider could not respond. Check the server API key, model and quota, then try again."})
 			return
 		}
+		// A layout waits only when this turn opened a form or started a lookup; otherwise it is dropped.
+		if answer.Layout != nil && (len(answer.A2UI) > 0 || answer.LookupID != "") {
+			layouts.Hold(storage.OwnerID(r.Context()), answer.Layout)
+		} else {
+			layouts.Hold(storage.OwnerID(r.Context()), nil)
+		}
 		response := map[string]any{"message": answer.Message, "mode": client.Mode()}
 		if answer.LookupID != "" {
 			if err := manager.Claim(r.Context(), answer.LookupID, storage.OwnerID(r.Context())); err != nil {
@@ -196,11 +296,18 @@ func main() {
 	if provider == "openrouter" {
 		key, modelName = os.Getenv("OPENROUTER_API_KEY"), os.Getenv("OPENROUTER_MODEL")
 	}
+	var err error
 	dataDir := os.Getenv("DATA_DIR")
 	if dataDir == "" {
 		dataDir = ".govai-data"
 	}
-	store, err := storage.Open(dataDir)
+	cfg := storage.Config{DatabaseURL: os.Getenv("DATABASE_URL"), DataDir: dataDir, BlobBucket: os.Getenv("GCS_BUCKET")}
+	if v := strings.TrimSpace(os.Getenv("VAULT_KEY")); v != "" {
+		if cfg.VaultKey, err = base64.StdEncoding.DecodeString(v); err != nil {
+			log.Fatal("VAULT_KEY must be base64 of 32 bytes")
+		}
+	}
+	store, err := storage.Open(cfg)
 	if err != nil {
 		log.Fatal("cannot initialize private application storage: ", err)
 	}
