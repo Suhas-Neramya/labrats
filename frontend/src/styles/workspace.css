@@ -1,0 +1,102 @@
+.workspace { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; overflow: hidden; background: var(--page); }
+.workspace::before {
+  --flag-green-strength: 20%;
+  --flag-orange-strength: 22%;
+  --flag-maroon-strength: 20%;
+  --flag-gold-strength: 26%;
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 25%;
+  background:
+    radial-gradient(ellipse 40% 100% at 4% 100%, color-mix(in srgb, var(--flag-green) var(--flag-green-strength), transparent), transparent),
+    radial-gradient(ellipse 34% 90% at 32% 100%, color-mix(in srgb, var(--flag-orange) var(--flag-orange-strength), transparent), transparent),
+    radial-gradient(ellipse 42% 100% at 62% 100%, color-mix(in srgb, var(--flag-maroon) var(--flag-maroon-strength), transparent), transparent),
+    radial-gradient(ellipse 39% 95% at 98% 100%, color-mix(in srgb, var(--flag-gold) var(--flag-gold-strength), transparent), transparent);
+  pointer-events: none;
+  transition: opacity .22s ease;
+}
+:root[data-theme="dark"] .workspace::before {
+  --flag-green-strength: 15%;
+  --flag-orange-strength: 12%;
+  --flag-maroon-strength: 16%;
+  --flag-gold-strength: 11%;
+}
+.colombo-skyline {
+  position: absolute;
+  bottom: 0;
+  width: min(310.3px, 55.64dvh, max(0px, (100% - 736px) / 2));
+  aspect-ratio: 500 / 234;
+  background: url('../assets/colombo-skyline.svg') no-repeat;
+  background-size: 200% auto;
+  mix-blend-mode: multiply;
+  opacity: .34;
+  pointer-events: none;
+  transition: opacity .22s ease;
+}
+.skyline-left {
+  left: 0;
+  background-position: right bottom;
+  mask-image: linear-gradient(to right, #000 82%, transparent);
+}
+.skyline-right {
+  right: 0;
+  background-position: left bottom;
+  mask-image: linear-gradient(to left, #000 82%, transparent);
+}
+:root[data-theme="dark"] .colombo-skyline {
+  filter: invert(1);
+  mix-blend-mode: screen;
+  opacity: .38;
+}
+.workspace.has-chat::before, .workspace.has-chat .colombo-skyline { opacity: 0; }
+.topbar { position: relative; z-index: 1; display: flex; align-items: center; gap: 20px; height: 64px; flex-shrink: 0; padding: 0 24px; }
+.mobile-menu, .mobile-brand { display: none; }
+.theme-toggle { display: grid; place-items: center; width: 42px; height: 42px; margin-left: auto; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text-secondary); transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+.theme-toggle:hover { background: var(--surface-hover); color: var(--accent); }
+.theme-toggle svg { width: 21px; height: 21px; animation: theme-icon-in .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes theme-icon-in { from { transform: rotate(-90deg) scale(.65); opacity: .4; } to { transform: rotate(0) scale(1); opacity: 1; } }
+.icon-button { width: 36px; height: 36px; padding: 7px; border: 0; border-radius: 50%; background: none; }
+.icon-button:hover { background: var(--surface-hover); }
+.chat-column {
+  --chat-max-width: 900px;
+  --chat-gutter: 28px;
+  --chat-feed-gutter: 16px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin-inline: auto;
+  padding-bottom: 12px;
+}
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  padding-block: 28px;
+  padding-inline: calc(max(0px, (100% - var(--chat-max-width)) / 2) + var(--chat-gutter) + var(--chat-feed-gutter));
+}
+.chat-column:not(.is-empty) .chat-scroll {
+  mask-image:
+    linear-gradient(
+      transparent,
+      rgb(0 0 0 / 12%) 7px,
+      rgb(0 0 0 / 50%) 14px,
+      rgb(0 0 0 / 88%) 21px,
+      #000 28px,
+      #000 calc(100% - 28px),
+      rgb(0 0 0 / 88%) calc(100% - 21px),
+      rgb(0 0 0 / 50%) calc(100% - 14px),
+      rgb(0 0 0 / 12%) calc(100% - 7px),
+      transparent
+    ),
+    linear-gradient(#000, #000);
+  mask-size: 100% 100%, 12px 100%;
+  mask-position: center, right;
+  mask-repeat: no-repeat;
+}

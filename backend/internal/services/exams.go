@@ -34,9 +34,21 @@ type ExamLookupForm struct {
 // PrepareExamLookup validates public context and builds the trusted form and its
 // metadata. Candidate identifiers are deliberately not accepted as arguments.
 func PrepareExamLookup(exam, year string, options examoptions.Options) (ExamLookupForm, error) {
+	return PrepareExamLookupFor("", exam, year, options)
+}
+
+// PrepareExamLookupFor is PrepareExamLookup for an existing form surface: with a
+// surfaceID the A2UI field holds update messages for it instead of a new surface.
+func PrepareExamLookupFor(surfaceID, exam, year string, options examoptions.Options) (ExamLookupForm, error) {
+	if surfaceID != "" && !a2ui.ValidExamSurfaceID(surfaceID) {
+		return ExamLookupForm{}, errors.New("invalid exam form context")
+	}
 	exam = strings.ToLower(strings.TrimSpace(exam))
 	year = strings.TrimSpace(year)
 	requestedYear := year
+	if len(requestedYear) > 32 {
+		requestedYear = strings.ToValidUTF8(requestedYear[:32], "") + "…"
+	}
 	if exam != "" && exam != "al" && exam != "ol" && exam != "scholarship" {
 		return ExamLookupForm{}, errors.New("exam must be al, ol, or scholarship")
 	}
@@ -72,11 +84,20 @@ func PrepareExamLookup(exam, year string, options examoptions.Options) (ExamLook
 	if selected, ok := options.Find(exam); ok {
 		availableYears = selected.Years
 	}
+	messages := []json.RawMessage(nil)
+	if surfaceID != "" {
+		var err error
+		if messages, err = a2ui.ExamLookupUpdate(surfaceID, exam, year, notice, options.Exams, availableYears); err != nil {
+			return ExamLookupForm{}, err
+		}
+	} else {
+		messages = a2ui.ExamLookup(exam, year, notice, options.Exams, availableYears)
+	}
 	return ExamLookupForm{
 		ServiceID: "exams", Connected: true,
 		RequiredFields: []string{"exam", "year", "indexNumber"}, MissingFields: missing,
 		AvailableYears: availableYears, Notice: notice,
-		A2UI: a2ui.ExamLookup(exam, year, notice, options.Exams, availableYears),
+		A2UI: messages,
 	}, nil
 }
 
@@ -148,7 +169,7 @@ func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
 		optionClient = &examoptions.Client{}
 	}
 	mux.HandleFunc("GET /api/exam-options", func(w http.ResponseWriter, r *http.Request) {
-		options, err := optionClient.Fetch(r.Context())
+		options, err := optionClient.Cached(r.Context())
 		if err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
 			return
@@ -174,8 +195,9 @@ func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
 			return
 		}
 		var input struct {
-			Exam string `json:"exam"`
-			Year string `json:"year"`
+			Exam      string `json:"exam"`
+			Year      string `json:"year"`
+			SurfaceID string `json:"surfaceId"`
 		}
 		if r.Body != nil {
 			decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
@@ -191,12 +213,16 @@ func Register(mux *http.ServeMux, optionClients ...*examoptions.Client) {
 				}
 			}
 		}
-		options, err := optionClient.Fetch(r.Context())
+		if input.SurfaceID != "" && !a2ui.ValidExamSurfaceID(input.SurfaceID) {
+			writeJSON(w, 400, map[string]string{"error": "invalid exam form context"})
+			return
+		}
+		options, err := optionClient.Cached(r.Context())
 		if err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "official examination options are unavailable"})
 			return
 		}
-		form, err := PrepareExamLookup(input.Exam, input.Year, options)
+		form, err := PrepareExamLookupFor(input.SurfaceID, input.Exam, input.Year, options)
 		if err != nil {
 			writeJSON(w, 400, map[string]string{"error": err.Error()})
 			return

@@ -119,18 +119,17 @@ func TestRegisterHTTPContract(t *testing.T) {
 	var payload struct {
 		A2UI []map[string]any `json:"a2ui"`
 	}
-	if err := json.Unmarshal(form.Body.Bytes(), &payload); err != nil || form.Code != http.StatusOK || len(payload.A2UI) != 3 {
+	if err := json.Unmarshal(form.Body.Bytes(), &payload); err != nil || form.Code != http.StatusOK || len(payload.A2UI) != 1 {
 		t.Fatalf("invalid DoE form response: %d %s (%v)", form.Code, form.Body.String(), err)
 	}
 	create := payload.A2UI[0]["createSurface"].(map[string]any)
-	update := payload.A2UI[1]["updateComponents"].(map[string]any)
-	model := payload.A2UI[2]["updateDataModel"].(map[string]any)
+	model := create["dataModel"].(map[string]any)
 	surfaceID := create["surfaceId"].(string)
-	if !regexp.MustCompile(`^doenets_services_[0-9a-f]{24}$`).MatchString(surfaceID) || create["catalogId"] != "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json" {
+	if !regexp.MustCompile(`^doenets_services_[0-9a-f]{24}$`).MatchString(surfaceID) || create["catalogId"] != "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json" {
 		t.Fatalf("invalid surface: %+v", create)
 	}
-	components := update["components"].([]any)
-	if components[0].(map[string]any)["component"] != "Column" || components[0].(map[string]any)["align"] != "stretch" {
+	components := create["components"].([]any)
+	if components[0].(map[string]any)["component"] != "Column" {
 		t.Fatalf("invalid root component: %+v", components[0])
 	}
 	var sectionOptions []any
@@ -143,7 +142,7 @@ func TestRegisterHTTPContract(t *testing.T) {
 	if len(sectionOptions) != 16 {
 		t.Fatalf("expected all 16 official sections, got %d", len(sectionOptions))
 	}
-	if model["surfaceId"] != surfaceID || model["path"] != "/" || model["value"].(map[string]any)["section"] != "news" {
+	if sections, _ := model["section"].([]any); len(sections) != 1 || sections[0] != "news" {
 		t.Fatalf("invalid initial data model: %+v", model)
 	}
 	for i, section := range ListSections() {
@@ -294,3 +293,39 @@ func TestGalleryHandlesLiveCMSShapes(t *testing.T) {
 }
 
 func mustURL(raw string) *url.URL { u, _ := url.Parse(raw); return u }
+
+func TestReadCachesOnlyValidResponsesAndKeepsFetchTime(t *testing.T) {
+	calls, body := 0, `not json`
+	c := NewCachedClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+	})})
+	if _, err := c.Read(t.Context(), "news", "", "en", 5); err == nil {
+		t.Fatal("malformed response accepted")
+	}
+	body = `{"resources":[{"title":{"en":"Notice"}}]}`
+	first, err := c.Read(t.Context(), "news", "", "en", 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := c.Read(t.Context(), "news", "", "en", 5)
+	if err != nil || calls != 2 || !second.FetchedAt.Equal(first.FetchedAt) || len(second.Items) != 1 {
+		t.Fatalf("cache: calls=%d first=%v second=%v err=%v", calls, first.FetchedAt, second.FetchedAt, err)
+	}
+}
+
+func TestNewClientReadsLiveEveryTime(t *testing.T) {
+	calls := 0
+	c := NewClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"resources":[]}`)), Request: r}, nil
+	})})
+	for range 2 {
+		if _, err := c.Read(t.Context(), "news", "", "en", 5); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("upstream calls = %d, want 2", calls)
+	}
+}

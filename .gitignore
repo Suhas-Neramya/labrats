@@ -8,3 +8,7 @@ backend/bin/
 
 # Private application database, documents and local encryption key
 .govai-data/
+
+# my-agent-skills: skill trees are restored with `npx my-agent-skills@latest sync -p -y`
+.agents/skills/
+.claude/skills/

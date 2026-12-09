@@ -1,0 +1,33 @@
+[
+  {
+    "updateDataModel": {
+      "path": "/exam",
+      "surfaceId": "exam_lookup_0123456789abcdef01234567",
+      "value": [
+        "ol"
+      ]
+    },
+    "version": "1.0"
+  },
+  {
+    "updateDataModel": {
+      "path": "/year",
+      "surfaceId": "exam_lookup_0123456789abcdef01234567",
+      "value": [
+        "2025(2026)"
+      ]
+    },
+    "version": "1.0"
+  },
+  {
+    "updateDataModel": {
+      "surfaceId": "exam_lookup_0123456789abcdef01234567",
+      "value": {
+        "exam": [],
+        "index": "",
+        "year": []
+      }
+    },
+    "version": "1.0"
+  }
+]

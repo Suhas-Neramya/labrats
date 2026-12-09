@@ -7,9 +7,11 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
+    "test": "node --experimental-strip-types --test \"src/lib/**/*.test.ts\""
   },
   "dependencies": {
+    "@a2ui/web_core": "0.17.0",
+    "@fontsource-variable/manrope": "^5.3.0",
     "markdown-it": "^15.0.3",
     "svelte": "^5.0.0"
   },

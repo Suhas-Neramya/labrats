@@ -1,0 +1,6 @@
+# Never bake the private database, documents or vault key into an image layer.
+.govai-data
+bin
+tmp
+.env*
+Dockerfile*
