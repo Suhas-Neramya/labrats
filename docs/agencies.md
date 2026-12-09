@@ -9,6 +9,7 @@
 | Department for Registration of Persons | Connected | NIC requirements, fees and issuing rules per service; other services; forms |
 | Inland Revenue Department | Listed only | Generic guidance; credentials can be stored but nothing uses them |
 | Inland Revenue Department | Connected (`ird-guides`) | Latest news and notices, public tax guides, and the due dates and tax calendar the IRD publishes. RAMIS (TIN, returns, payments) stays guidance-only |
+| Ministry of Education | Connected (`moe-circulars`) | Latest circulars and notices, searchable by title words, each with its number, issue date and official PDF links (Sinhala, Tamil, English) from the site's public WordPress JSON API |
 | Sri Lanka Police | Listed only | Same |
 | Registrar General's Department | Listed only | Same |
 
@@ -37,6 +38,16 @@ Source: the public pages of `https://www.ird.gov.lk` (SharePoint), read live in 
 
 On 2026-12-09 the Upcoming Due Dates page still listed 2024 dates. The tool marks each published date that has passed and says so in its notice; it never calculates a due date. The current schedule is the Tax Calendar PDF it links to. RAMIS (`eservices.ird.gov.lk`) needs the taxpayer's own login and is not connected.
 
+## Ministry of Education
+
+Source: the public WordPress JSON API of `https://moe.gov.lk/en/wp-json/wp/v2`, read live with plain GETs. No login, captcha or OTP. `robots.txt` on 2026-12-09 only disallows `/wp-admin/`. The connector never accepts a URL; it returns only `https://moe.gov.lk` page links and PDF uploads.
+
+| Tool | Reads |
+| --- | --- |
+| `moe_list_circulars` | The `circulars` post type, newest first, optionally searched by title words: title, circular number, issue date, page link, and PDF links per language. File fields hold attachment ids, which one `media` request resolves; a language the ministry did not upload is left out |
+
+Titles come back in the language the ministry published them in, often Sinhala. Circular numbers are copied exactly, such as `16/2017(ii)`.
+
 ## Candidates
 
 "Responded" means the homepage returned HTTP 200 to one request on 2026-11-30. It does not show that an API exists or that automated use is permitted. Confirm both with the agency before building.
@@ -45,7 +56,6 @@ On 2026-12-09 the Upcoming Due Dates page still listed 2024 dates. The tool mark
 | --- | --- | --- | --- |
 | 1 | Disaster Management Centre | Warnings and situation reports | Responded |
 | 1 | Department of Meteorology | Forecasts and warnings | Responded |
-| 1 | Ministry of Education | Circulars and notices | Responded |
 | 1 | University Grants Commission | Admissions and cut-off marks, which follow A/L results | HTTP 500 |
 | 1 | Government portal (gov.lk) | Service directory and procedures | Responded |
 | 2 | Registrar General | Certificate requirements, fees and forms | Responded |

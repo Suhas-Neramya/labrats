@@ -6,8 +6,8 @@ Owner: Rukshan
 
 **Blocked by:** 02
 
-**Status:** in progress
+**Status:** done
 
-- [ ] Fixture test from saved WordPress JSON
+- [x] Fixture test from saved WordPress JSON
 
 Spec: [spec.md](../spec.md)
