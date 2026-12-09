@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 )
 
 const (
@@ -22,10 +23,12 @@ const (
 	formPath     = "/gndata/gn_admin/views/gninfo.php"
 	fetchPath    = "/gndata/gn_admin/views/fetch.php"
 	searchPath   = "/gndata/gn_admin/views/gn_info_search.php"
-	finderURL    = officialBase + "/officerinfo/"
-	maxBody      = 1 << 20
-	userAgent    = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-	notice       = "Copied from the Ministry of Home Affairs officer portal. Contact details can be out of date: confirm with the Divisional Secretariat."
+	// FinderURL is the public finder page, the source of every result.
+	FinderURL = officialBase + "/officerinfo/"
+	maxBody   = 1 << 20
+	maxField  = 100
+	userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	notice    = "Copied from the Ministry of Home Affairs officer portal. Contact details can be out of date: confirm with the Divisional Secretariat. The portal is served over plain HTTP, so check numbers on an official page before relying on them."
 )
 
 // Client fetches pages from the fixed official host. The portal only serves
@@ -74,23 +77,27 @@ type Officer struct {
 	MobilePhone string `json:"mobilePhone,omitempty"`
 }
 
+// Page is the provenance of a result.
 type Page struct {
 	Source    string    `json:"source"`
 	FetchedAt time.Time `json:"fetchedAt"`
 	Notice    string    `json:"notice"`
 }
 
+// Districts is the official district list.
 type Districts struct {
 	Page
 	Districts []Option `json:"districts"`
 }
 
+// Divisions is the Divisional Secretariats of one district.
 type Divisions struct {
 	Page
 	District  string   `json:"district"`
 	Divisions []Option `json:"divisionalSecretariats"`
 }
 
+// Officers is the officer table of one Divisional Secretariat.
 type Officers struct {
 	Page
 	District              string    `json:"district"`
@@ -99,16 +106,31 @@ type Officers struct {
 }
 
 var (
-	optionRe = regexp.MustCompile(`(?is)<option\s+value="?(\d+)"?\s*>(.*?)</option>`)
-	tbodyRe  = regexp.MustCompile(`(?is)<tbody>(.*?)</tbody>`)
-	rowRe    = regexp.MustCompile(`(?is)<tr>(.*?)</tr>`)
+	optionRe = regexp.MustCompile(`(?is)<option\b[^>]*?\bvalue=["']?(\d+)["']?[^>]*>(.*?)</option>`)
+	tbodyRe  = regexp.MustCompile(`(?is)<tbody\b[^>]*>(.*?)</tbody>`)
+	rowRe    = regexp.MustCompile(`(?is)<tr\b[^>]*>(.*?)</tr>`)
 	cellRe   = regexp.MustCompile(`(?is)<td[^>]*>(.*?)</td>`)
 	tagRe    = regexp.MustCompile(`<[^>]*>`)
 )
 
+// text turns a table cell into plain text. Upstream text reaches the model, so
+// markup left after unescaping is dropped and the length is capped.
 func text(s string) string {
-	return strings.Join(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(s, " "))), " ")
+	s = html.UnescapeString(tagRe.ReplaceAllString(s, " "))
+	s = strings.Map(func(r rune) rune {
+		if r == '<' || r == '>' || unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, s)
+	s = strings.Join(strings.Fields(s), " ")
+	if r := []rune(s); len(r) > maxField {
+		s = string(r[:maxField])
+	}
+	return s
 }
+
+func norm(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
 
 func parseOptions(body string) []Option {
 	var out []Option
@@ -123,7 +145,7 @@ func parseOptions(body string) []Option {
 // find resolves a place name against an official option list, ignoring case
 // and spacing. It never guesses: no exact match is an error.
 func find(options []Option, name, what string) (Option, error) {
-	want := strings.ToLower(strings.Join(strings.Fields(name), " "))
+	want := norm(name)
 	if want == "" {
 		return Option{}, fmt.Errorf("%s is required", what)
 	}
@@ -164,6 +186,10 @@ func (c *Client) ListDivisions(ctx context.Context, district string) (Divisions,
 	if err != nil {
 		return Divisions{}, err
 	}
+	return c.divisions(ctx, d)
+}
+
+func (c *Client) divisions(ctx context.Context, d Option) (Divisions, error) {
 	page, body, err := c.do(ctx, http.MethodPost, fetchPath, url.Values{"action": {"district"}, "query": {d.ID}})
 	if err != nil {
 		return Divisions{}, err
@@ -183,7 +209,7 @@ func (c *Client) FindOfficers(ctx context.Context, district, ds, gnDivision stri
 	if err != nil {
 		return Officers{}, err
 	}
-	divs, err := c.ListDivisions(ctx, d.Name)
+	divs, err := c.divisions(ctx, d)
 	if err != nil {
 		return Officers{}, err
 	}
@@ -201,7 +227,7 @@ func (c *Client) FindOfficers(ctx context.Context, district, ds, gnDivision stri
 		return Officers{}, err
 	}
 	out := Officers{Page: page, District: d.Name, DivisionalSecretariat: s.Name}
-	want := strings.ToLower(strings.Join(strings.Fields(gnDivision), " "))
+	want := norm(gnDivision)
 	for _, o := range all {
 		if want == "" || strings.Contains(strings.ToLower(o.GNDivision), want) {
 			out.Officers = append(out.Officers, o)
@@ -276,5 +302,5 @@ func (c *Client) do(ctx context.Context, method, path string, form url.Values) (
 	if len(raw) > maxBody {
 		return Page{}, "", errors.New("the GN officer portal response is too large")
 	}
-	return Page{Source: finderURL, FetchedAt: time.Now().UTC(), Notice: notice}, string(raw), nil
+	return Page{Source: FinderURL, FetchedAt: time.Now().UTC(), Notice: notice}, string(raw), nil
 }

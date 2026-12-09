@@ -24,7 +24,7 @@ func (c *Connector) Agency() contract.Agency {
 	return contract.Agency{
 		ID:          "gn",
 		Name:        contract.I18n{En: "Ministry of Home Affairs"},
-		HomeURL:     "http://moha.gov.lk:8090/officerinfo/",
+		HomeURL:     FinderURL,
 		AccessNotes: "Public officer portal, read live. No login, captcha or OTP. The portal is served over plain HTTP only, so nothing private is ever sent to it: only district and division names.",
 	}
 }
@@ -39,9 +39,9 @@ func (c *Connector) Services() []contract.Service {
 			{En: "Use gn_list_districts and gn_list_ds_divisions to get the official names."},
 			{En: "Use gn_find_officer with the district and DS division, and optionally the GN division, to read the officer's name and phone numbers."},
 		},
-		OfficialURL: "http://moha.gov.lk:8090/officerinfo/",
-		Keywords: []string{"grama niladhari", "grama niladari", "gn", "gn officer", "village officer", "certificate", "residence certificate",
-			"character certificate", "gn division", "ds division", "divisional secretariat", "who is my gn", "gn contact"},
+		OfficialURL: FinderURL,
+		Keywords: []string{"grama niladhari", "grama niladari", "gn", "gn officer", "village officer", "residence certificate",
+			"gn division", "ds division", "divisional secretariat", "who is my gn", "gn contact"},
 	}}
 }
 
