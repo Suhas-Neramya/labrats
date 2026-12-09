@@ -137,6 +137,7 @@ func (c *Client) request(ctx context.Context, method, path string, body any, out
 	}
 	return nil
 }
+
 // validate checks a lookup request against the live official options.
 func (c *Client) validate(ctx context.Context, in Request) (Request, error) {
 	in.Exam = strings.ToLower(strings.TrimSpace(in.Exam))
