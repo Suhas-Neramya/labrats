@@ -12,7 +12,7 @@ npx playwright install chromium
 npm start
 ```
 
-Set `PORT` to change the port; the bind address remains loopback. Requires Node.js 20 or newer.
+Set `PORT` to change the port; the bind address stays loopback unless `HOST` is set (the container image sets it to `0.0.0.0` for Cloud Run). Requires Node.js 20 or newer.
 
 ## API
 

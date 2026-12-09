@@ -432,3 +432,22 @@ func TestChatEndpointRejectsBadChatID(t *testing.T) {
 		t.Fatalf("status %d %s", w.Code, w.Body.String())
 	}
 }
+
+func TestSameOriginAcceptsConfiguredPublicOrigin(t *testing.T) {
+	old := publicOrigin
+	defer func() { publicOrigin = old }()
+	req := httptest.NewRequest("POST", "http://backend.internal/api/x", nil)
+	req.Header.Set("Origin", "https://app.example")
+	publicOrigin = ""
+	if sameOrigin(req) {
+		t.Fatal("foreign origin accepted without PUBLIC_ORIGIN")
+	}
+	publicOrigin = "https://app.example"
+	if !sameOrigin(req) {
+		t.Fatal("configured public origin rejected")
+	}
+	req.Header.Set("Origin", "https://evil.example")
+	if sameOrigin(req) {
+		t.Fatal("other origin accepted")
+	}
+}

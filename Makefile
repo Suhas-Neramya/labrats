@@ -1,4 +1,4 @@
-.PHONY: test-backend dev backend frontend adapter watch deploy check ci build
+.PHONY: test-backend dev backend frontend adapter watch deploy deploy-setup test-deploy up check ci build
 dev:
 	docker compose -f docker-compose.dev.yml up --build --watch
 backend:
@@ -7,9 +7,17 @@ frontend:
 	cd frontend && npm run dev
 watch:
 	$(MAKE) -j2 frontend backend
-deploy:
+# Local production-style stack (needs .env).
+up:
 	docker compose build --no-cache
 	docker compose up -d
+# Cloud Run. Read docs/deploy.md first. DRY_RUN=1 prints the commands and runs none.
+deploy-setup:
+	sh deploy/setup.sh
+deploy:
+	sh deploy/deploy.sh
+test-deploy:
+	docker run --rm -v "$(CURDIR)/deploy:/src/deploy:ro" -w /src alpine:3.22 sh -c 'apk add -q --no-cache openssl git && sh deploy/test.sh'
 adapter:
 	cd browser-adapter && npm start
 GO_IMAGE ?= golang:1.26.10-alpine
@@ -24,9 +32,10 @@ test-backend:
 check: test-backend
 	docker run --rm -v "$(CURDIR)/frontend:/src:ro" -w /src $(NODE_IMAGE) sh -c '$(COPY_SRC) && npm ci && npm run check && npm test && npm run build'
 	docker run --rm --ipc=host -v "$(CURDIR)/browser-adapter:/src:ro" -w /src $(PLAYWRIGHT_IMAGE) sh -c '$(COPY_SRC) && npm ci && npm test'
-ci: check
+ci: check test-deploy
 	docker build backend
 	docker build frontend
+	docker build browser-adapter
 build:
 	cd frontend && npm run build
 	cd backend && go build -o bin/server ./cmd/server

@@ -374,3 +374,44 @@ func TestDocumentTextWithNULAndBadUTF8IsStored(t *testing.T) {
 		t.Fatalf("not cleaned: %q %q", d.Text, d.Name)
 	}
 }
+
+// Production wiring: the vault key comes from the environment and documents live in a
+// bucket, so a new instance (a redeploy) still reads what the old one wrote.
+func TestOpenWithVaultKeyAndBucketSurvivesRestart(t *testing.T) {
+	if os.Getenv("STORAGE_EMULATOR_HOST") == "" {
+		if os.Getenv("CI") != "" {
+			t.Fatal("STORAGE_EMULATOR_HOST is required in CI")
+		}
+		t.Skip("STORAGE_EMULATOR_HOST not set; run make test-backend")
+	}
+	ctx := context.Background()
+	cfg := Config{DatabaseURL: storagetest.DatabaseURL(t), VaultKey: []byte(strings.Repeat("k", 32)), BlobBucket: "govai-test-open"}
+	b, err := NewGCSBlobs(ctx, cfg.BlobBucket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = b.client.Bucket(cfg.BlobBucket).Create(ctx, "test", nil); err != nil && !strings.Contains(err.Error(), "409") {
+		t.Fatal(err)
+	}
+	b.Close()
+	first, err := Open(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := first.CreateDocument(ctx, "owner-a", "a.txt", "text/plain", "text", []byte("blob"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Close()
+	second, err := Open(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	if _, data, err := second.GetDocument(ctx, "owner-a", d.ID); err != nil || string(data) != "blob" {
+		t.Fatalf("after restart: %q %v", data, err)
+	}
+	if _, err = Open(Config{DatabaseURL: cfg.DatabaseURL, VaultKey: []byte("short"), BlobBucket: cfg.BlobBucket}); err == nil {
+		t.Fatal("short vault key accepted")
+	}
+}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"strings"
 	"time"
 
 	"gov-ai/backend/internal/chat"
@@ -33,9 +35,13 @@ func jsonResponse(w http.ResponseWriter, code int, value any) {
 	}
 }
 
+// publicOrigin is the browser-facing origin when a proxy (the Cloud Run frontend) forwards
+// requests with this service's own Host header. Set it with PUBLIC_ORIGIN.
+var publicOrigin = strings.TrimRight(os.Getenv("PUBLIC_ORIGIN"), "/")
+
 func sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
-	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
+	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host || (publicOrigin != "" && origin == publicOrigin)
 }
 
 var chatIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
@@ -196,11 +202,18 @@ func main() {
 	if provider == "openrouter" {
 		key, modelName = os.Getenv("OPENROUTER_API_KEY"), os.Getenv("OPENROUTER_MODEL")
 	}
+	var err error
 	dataDir := os.Getenv("DATA_DIR")
 	if dataDir == "" {
 		dataDir = ".govai-data"
 	}
-	store, err := storage.Open(storage.Config{DatabaseURL: os.Getenv("DATABASE_URL"), DataDir: dataDir})
+	cfg := storage.Config{DatabaseURL: os.Getenv("DATABASE_URL"), DataDir: dataDir, BlobBucket: os.Getenv("GCS_BUCKET")}
+	if v := strings.TrimSpace(os.Getenv("VAULT_KEY")); v != "" {
+		if cfg.VaultKey, err = base64.StdEncoding.DecodeString(v); err != nil {
+			log.Fatal("VAULT_KEY must be base64 of 32 bytes")
+		}
+	}
+	store, err := storage.Open(cfg)
 	if err != nil {
 		log.Fatal("cannot initialize private application storage: ", err)
 	}

@@ -2,7 +2,8 @@ import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 
-const HOST = '127.0.0.1';
+// Loopback unless the container sets HOST (the Cloud Run worker listens on all interfaces behind IAM).
+const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 8081);
 const TARGET = 'https://www.doenets.lk/examresults';
 const TTL_MS = 10 * 60_000;

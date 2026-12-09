@@ -79,33 +79,56 @@ type Credential struct {
 
 type sessionOwnerKey struct{}
 
-// Config says where the store keeps its data. DataDir holds the vault key and the local document files. DatabaseURL is a Postgres connection string.
+// Config says where the store keeps its data. DatabaseURL is a Postgres connection string.
+// DataDir holds the vault key file and the local document files. VaultKey (32 bytes, from
+// Secret Manager in production) replaces the key file, and BlobBucket (a Cloud Storage
+// bucket) replaces the local document files; with both set DataDir is not used.
 type Config struct {
 	DatabaseURL string
 	DataDir     string
+	VaultKey    []byte
+	BlobBucket  string
 }
 
 func Open(cfg Config) (*Store, error) {
 	if strings.TrimSpace(cfg.DatabaseURL) == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")
 	}
-	if strings.TrimSpace(cfg.DataDir) == "" {
-		return nil, fmt.Errorf("storage directory is required")
+	var key []byte
+	var blobs BlobStore
+	var err error
+	if cfg.VaultKey != nil {
+		if len(cfg.VaultKey) != 32 {
+			return nil, fmt.Errorf("vault key must be 32 bytes")
+		}
+		key = cfg.VaultKey
 	}
-	root, err := filepath.Abs(cfg.DataDir)
-	if err != nil {
-		return nil, err
+	if key == nil || cfg.BlobBucket == "" {
+		if strings.TrimSpace(cfg.DataDir) == "" {
+			return nil, fmt.Errorf("storage directory is required")
+		}
+		root, e := filepath.Abs(cfg.DataDir)
+		if e != nil {
+			return nil, e
+		}
+		if err = os.MkdirAll(root, 0700); err != nil {
+			return nil, err
+		}
+		if key == nil {
+			if key, err = loadOrCreateKey(filepath.Join(root, "vault.key")); err != nil {
+				return nil, err
+			}
+		}
+		if cfg.BlobBucket == "" {
+			if blobs, err = NewLocalBlobs(filepath.Join(root, "documents")); err != nil {
+				return nil, err
+			}
+		}
 	}
-	if err = os.MkdirAll(root, 0700); err != nil {
-		return nil, err
-	}
-	key, err := loadOrCreateKey(filepath.Join(root, "vault.key"))
-	if err != nil {
-		return nil, err
-	}
-	blobs, err := NewLocalBlobs(filepath.Join(root, "documents"))
-	if err != nil {
-		return nil, err
+	if cfg.BlobBucket != "" {
+		if blobs, err = NewGCSBlobs(context.Background(), cfg.BlobBucket); err != nil {
+			return nil, err
+		}
 	}
 	db, err := sql.Open("pgx", cfg.DatabaseURL)
 	if err != nil {
