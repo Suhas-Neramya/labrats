@@ -23,6 +23,7 @@ const (
 )
 
 var (
+	flagGroup        = regexp.MustCompile(`\(\?[^:]`)
 	toolNamePattern  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 	fieldNamePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,40}$`)
 )
@@ -47,8 +48,10 @@ type field struct {
 // language is accepted for the contract and only English labels exist so far:
 // Sinhala and Tamil wait for a fluent speaker (frontend/AGENTS.md).
 //
-// The builder fails closed. A schema with a keyword or type it cannot render
-// safely produces an error, never a partial form.
+// The builder fails closed on field types, enums, patterns, lengths, protection
+// and step declarations it cannot render safely. Other keywords are not drawn;
+// the server still enforces the full schema on submit. Marking a field
+// x-govai-protected is the schema author's job: unmarked values are copied.
 func FormFromTool(tool Tool, prefill map[string]any, lang string) ([]FormStep, error) {
 	if !toolNamePattern.MatchString(tool.Name) {
 		return nil, errors.New("a2ui: tool name is not valid for a form")
@@ -88,7 +91,12 @@ func formFields(schema *jsonschema.Schema) ([]field, error) {
 		return nil, errors.New("a2ui: schema has too many fields for a form")
 	}
 	// Required fields come first, in the order the schema lists them; the rest follow by name.
-	names := slices.Clone(schema.Required)
+	var names []string
+	for _, name := range schema.Required {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
 	var optional []string
 	for name := range schema.Properties {
 		if !slices.Contains(schema.Required, name) {
@@ -120,10 +128,17 @@ func checkFieldSchema(name string, prop *jsonschema.Schema) error {
 	if prop.Type == "integer" && (len(prop.Enum) > 0 || prop.Pattern != "") {
 		return fmt.Errorf("a2ui: integer field %q cannot carry enum or pattern", name)
 	}
+	if len(prop.Title) > 100 {
+		return fmt.Errorf("a2ui: field %q has a title over 100 bytes", name)
+	}
 	if prop.Pattern != "" {
-		if _, err := regexp.Compile(prop.Pattern); err != nil {
+		// Go-only syntax such as (?i) would pass here and fail in the browser; the length cap leaves room for the optional-field wrapper.
+		if _, err := regexp.Compile(prop.Pattern); err != nil || len(prop.Pattern) > 250 || flagGroup.MatchString(prop.Pattern) {
 			return fmt.Errorf("a2ui: field %q has a pattern the renderer cannot check", name)
 		}
+	}
+	if min, max := prop.MinLength, prop.MaxLength; (min != nil && (*min < 0 || *min > 1000)) || (max != nil && (*max < 1 || *max > 1000)) || (min != nil && max != nil && *min > *max) {
+		return fmt.Errorf("a2ui: field %q has an unusable length limit", name)
 	}
 	if protection, present := prop.Extra[ProtectedKeyword]; present {
 		switch protection {
@@ -135,10 +150,16 @@ func checkFieldSchema(name string, prop *jsonschema.Schema) error {
 			return fmt.Errorf("a2ui: field %q has an unknown %s value", name, ProtectedKeyword)
 		}
 	}
+	if len(prop.Enum) > 50 {
+		return fmt.Errorf("a2ui: field %q has too many enum values", name)
+	}
 	for _, option := range prop.Enum {
-		if value, ok := option.(string); !ok || value == "" {
-			return fmt.Errorf("a2ui: field %q has an enum value that is not a non-empty string", name)
+		if value, ok := option.(string); !ok || value == "" || len(value) > 200 {
+			return fmt.Errorf("a2ui: field %q has an enum value that is not a short non-empty string", name)
 		}
+	}
+	if _, sensitive := prop.Extra[ProtectedKeyword]; sensitive && len(prop.Enum) > 0 {
+		return fmt.Errorf("a2ui: sensitive field %q cannot be a picker", name)
 	}
 	return nil
 }
@@ -165,7 +186,7 @@ func stepGroups(schema *jsonschema.Schema, fields []field) ([][]field, []string,
 	groups := make([][]field, len(declared))
 	titles := make([]string, len(declared))
 	for i, step := range declared {
-		if len(step.Fields) == 0 || len(step.Title) > 100 {
+		if len(step.Fields) == 0 || step.Title == "" || len(step.Title) > 100 {
 			return nil, nil, errors.New("a2ui: " + StepsKeyword + " has an empty or untitled step")
 		}
 		titles[i] = step.Title

@@ -134,16 +134,24 @@ func TestFormFromToolSchemaChecks(t *testing.T) {
 
 func TestFormFromToolFailsClosed(t *testing.T) {
 	cases := map[string]string{
-		"boolean":    `{"type":"object","properties":{"a":{"type":"boolean"}}}`,
-		"secret":     `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"secret"}}}`,
-		"bad kind":   `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"public"}}}`,
-		"bad regex":  `{"type":"object","properties":{"a":{"type":"string","pattern":"(?=x)"}}}`,
-		"bad name":   `{"type":"object","properties":{"a/b":{"type":"string"}}}`,
-		"empty":      `{"type":"object"}`,
-		"enum int":   `{"type":"object","properties":{"a":{"type":"string","enum":[1]}}}`,
-		"step gap":   `{"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a"]}]}`,
-		"step dup":   `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a"]},{"title":"Two","fields":["a"]}]}`,
-		"step ghost": `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a","z"]}]}`,
+		"boolean":        `{"type":"object","properties":{"a":{"type":"boolean"}}}`,
+		"secret":         `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"secret"}}}`,
+		"bad kind":       `{"type":"object","properties":{"pw":{"type":"string","x-govai-protected":"public"}}}`,
+		"bad regex":      `{"type":"object","properties":{"a":{"type":"string","pattern":"(?=x)"}}}`,
+		"bad name":       `{"type":"object","properties":{"a/b":{"type":"string"}}}`,
+		"empty":          `{"type":"object"}`,
+		"enum int":       `{"type":"object","properties":{"a":{"type":"string","enum":[1]}}}`,
+		"long title":     `{"type":"object","properties":{"a":{"type":"string","title":"` + strings.Repeat("t", 101) + `"}}}`,
+		"long pattern":   `{"type":"object","properties":{"a":{"type":"string","pattern":"` + strings.Repeat("a", 251) + `"}}}`,
+		"flag group":     `{"type":"object","properties":{"a":{"type":"string","pattern":"(?i)x"}}}`,
+		"min over max":   `{"type":"object","properties":{"a":{"type":"string","minLength":5,"maxLength":2}}}`,
+		"negative min":   `{"type":"object","properties":{"a":{"type":"string","minLength":-1}}}`,
+		"long enum":      `{"type":"object","properties":{"a":{"type":"string","enum":["` + strings.Repeat("e", 201) + `"]}}}`,
+		"sensitive enum": `{"type":"object","properties":{"a":{"type":"string","enum":["x"],"x-govai-protected":"sensitive"}}}`,
+		"untitled step":  `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"","fields":["a"]}]}`,
+		"step gap":       `{"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a"]}]}`,
+		"step dup":       `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a"]},{"title":"Two","fields":["a"]}]}`,
+		"step ghost":     `{"type":"object","properties":{"a":{"type":"string"}},"x-govai-steps":[{"title":"One","fields":["a","z"]}]}`,
 	}
 	for name, source := range cases {
 		if steps, err := FormFromTool(Tool{Name: "demo_tool", InputSchema: schemaFrom(t, source)}, nil, "en"); err == nil {
@@ -155,6 +163,14 @@ func TestFormFromToolFailsClosed(t *testing.T) {
 	}
 	if _, err := FormFromTool(lookupTool(t, nil), nil, "fr"); err == nil {
 		t.Error("language must be validated")
+	}
+}
+
+func TestFormFromToolRepeatedRequiredNamesMakeOneField(t *testing.T) {
+	schema := schemaFrom(t, `{"type":"object","properties":{"a":{"type":"string"}},"required":["a","a"]}`)
+	steps, err := FormFromTool(Tool{Name: "demo_tool", InputSchema: schema}, nil, "en")
+	if err != nil || len(steps[0].Fields) != 1 {
+		t.Fatalf("%v %v", steps, err)
 	}
 }
 
