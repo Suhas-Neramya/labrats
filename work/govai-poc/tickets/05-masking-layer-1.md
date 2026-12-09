@@ -6,11 +6,11 @@ Owner: Akindu
 
 **Blocked by:** None (can start immediately)
 
-**Status:** todo
+**Status:** done
 
-- [ ] Chat-seam test: a message with an NIC reaches the fake model only as a placeholder
-- [ ] The same value in one chat reuses its placeholder, and old and new NIC forms share one
-- [ ] Table tests cover valid and invalid formats in English, Sinhala and Tamil sentences
-- [ ] A masking error refuses the message, and nothing reaches the model
+- [x] Chat-seam test: a message with an NIC reaches the fake model only as a placeholder
+- [x] The same value in one chat reuses its placeholder, and old and new NIC forms share one
+- [x] Table tests cover valid and invalid formats in English, Sinhala and Tamil sentences
+- [x] A masking error refuses the message, and nothing reaches the model
 
 Spec: [spec.md](../spec.md)

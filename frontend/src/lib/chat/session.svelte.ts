@@ -119,7 +119,7 @@ export class ChatSession {
     try {
       const result = await api<ChatReply>('/api/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: this.messages.slice(-21), documentIds: this.documents.selected.slice(0, 3), language: preferences.language }),
+        body: JSON.stringify({ messages: this.messages.slice(-21), documentIds: this.documents.selected.slice(0, 3), language: preferences.language, chatId: this.conversations.activeId }),
         signal: this.#request.signal,
       });
       if (epoch !== this.#epoch) {
