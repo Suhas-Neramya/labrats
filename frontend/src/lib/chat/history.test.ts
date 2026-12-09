@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { HISTORY_KEY, loadHistory, mergeChats, restoreHistory, saveHistory } from './history.ts';
+import { HISTORY_KEY, loadHistory, mergeChats, restoreHistory, saveHistory, savableSurface } from './history.ts';
+import { parseA2UI } from '../a2ui/parser.ts';
 import type { History } from './history.ts';
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../a2ui/fixtures/${name}.json`, import.meta.url), 'utf8')) as any[];
@@ -165,4 +166,11 @@ test('a saved chat stores the surface as it stands after updates, so a reload sh
   assert.equal(surface.surfaceId, id);
   assert.deepEqual(surface.model, { exam: ['ol'], year: ['2025(2026)'], index: '' });
   assert.ok(surface.components.has('index_hint') && !surface.components.has('prepare'));
+});
+
+test('only exam and doenets surfaces are saved; a generated tool form is transient so the server never sees its field names', () => {
+  const generated = JSON.parse(readFileSync(new URL('../a2ui/fixtures/form_doenets_lookup.json', import.meta.url), 'utf8'));
+  assert.equal(parseA2UI(generated)?.profile, 'form');
+  assert.equal(savableSurface(generated), undefined);
+  assert.equal(savableSurface([]), undefined);
 });
