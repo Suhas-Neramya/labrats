@@ -1,5 +1,5 @@
 import { APIError } from '../api/client.ts';
-import { completeCaptcha, deleteLookup, getLookup, getVerification, sendLookupInput, startLookup } from '../api/lookups.ts';
+import { completeCaptcha, deleteLookup, getLookup, getVerification, sendLookupInput, startLookup } from '../api/jobs.ts';
 import type { Lookup, LookupInput, VerificationImage } from '../api/types.ts';
 import { archiveLookup } from './placement.ts';
 
