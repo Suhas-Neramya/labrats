@@ -67,3 +67,5 @@ export const isProtectedGone = (error: unknown) => error instanceof APIError && 
 /** Data model paths of the surface's protected fields. */
 export const protectedPaths = (surface: A2UISurface): string[] =>
   [...surface.components.values()].filter(item => item.component === 'TextField' && item.variant === 'obscured').map(item => item.value!['@path']);
+
+export const isSensitiveField = (component: { id: string; variant?: string }): boolean => component.variant === 'obscured' && component.id.startsWith('sf');
