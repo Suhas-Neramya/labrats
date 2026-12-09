@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log"
 	"strings"
-	"time"
 
 	"google.golang.org/genai"
 )
@@ -35,12 +34,10 @@ func NewGeminiModel(ctx context.Context, apiKey, model string) (Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &geminiModel{client: c, name: model}, nil
+	return retryModel{inner: &geminiModel{client: c, name: model}, backoff: layer2Backoff}, nil
 }
 
 func (g *geminiModel) GenerateJSON(ctx context.Context, instruction, text string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
 	temp := float32(0)
 	resp, err := g.client.Models.GenerateContent(ctx, g.name, genai.Text(text), &genai.GenerateContentConfig{
 		SystemInstruction: genai.NewContentFromText(instruction, genai.RoleUser),
