@@ -39,7 +39,7 @@ func (c *Connector) Services() []contract.Service {
 			{En: "Check the licence status and expiry date in the result."},
 			{En: "Confirm with SLBFE before paying any agency, and never pay one that is not listed as valid."},
 		},
-		OfficialURL: "https://applications.slbfe.lk/feb/la/la_main.asp?&LID=1",
+		OfficialURL: RegisterURL,
 		Keywords:    []string{"abroad", "foreign employment", "agency", "licence", "license", "licensed", "job", "overseas", "migrant", "recruitment", "manpower", "scam", "fraud"},
 	}}
 }

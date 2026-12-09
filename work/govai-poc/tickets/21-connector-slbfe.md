@@ -6,8 +6,8 @@ Owner: Akindu
 
 **Blocked by:** 02
 
-**Status:** in progress
+**Status:** done
 
-- [ ] Fixture test from the saved search form and results
+- [x] Fixture test from the saved search form and results
 
 Spec: [spec.md](../spec.md)

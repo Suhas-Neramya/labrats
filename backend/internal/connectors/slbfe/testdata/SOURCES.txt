@@ -11,5 +11,5 @@ main.html.gz              GET  https://applications.slbfe.lk/feb/la/la_main.asp?
 licence_1259.html.gz      POST https://applications.slbfe.lk/feb/la/la_details.asp  an=1259&Search=Search
 licence_9999_none.html.gz POST ...la_details.asp  an=9999&Search=Search   (no such licence)
 name_lanka.html.gz        POST ...la_details.asp  agency=lanka&Search=Search   (name contains, 100 found)
-name_none.html.gz         GET  ...la_details.asp?agency=zzqxjv&Search=Search   (no match)
+name_none.html.gz         POST ...la_details.asp  agency=zzqxjv&Search=Search   (no match)
 district_kandy.html.gz    POST ...la_details.asp  District=D&Search223=Search   (50 found, one pending renewal)

@@ -38,8 +38,6 @@ func fixture(t *testing.T, name string) string {
 	return string(b)
 }
 
-// server answers the search path with the saved page for the submitted criteria
-// and fails the test on any other request shape.
 func server(t *testing.T, hits *atomic.Int32) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -114,7 +112,6 @@ func TestSearchByNameLimits(t *testing.T) {
 }
 
 func TestDistrictPageStatuses(t *testing.T) {
-	// Parse the whole saved page: the tool shows at most 25, the pending one is later.
 	all, err := slbfe.Parse(fixture(t, "district_kandy"), today)
 	if err != nil || len(all) != 50 {
 		t.Fatalf("parsed %d agencies: %v", len(all), err)
@@ -129,7 +126,6 @@ func TestDistrictPageStatuses(t *testing.T) {
 	if counts["renewal_pending"] != 1 || counts["valid"] < 40 {
 		t.Fatalf("statuses: %v", counts)
 	}
-	// A clock after every published date leaves no agency valid.
 	late, err := slbfe.Parse(fixture(t, "district_kandy"), time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
@@ -191,7 +187,6 @@ func TestDistrictTableMatchesTheOfficialForm(t *testing.T) {
 	if len(opts) != 25 {
 		t.Fatalf("expected 25 districts on the saved form, found %d", len(opts))
 	}
-	// Each official name must be accepted and submit the official code.
 	for _, o := range opts {
 		got := make(chan string, 1)
 		c := stub(t, func(w http.ResponseWriter, r *http.Request) {
@@ -298,5 +293,27 @@ func TestToolTakesNoURLOrPrivateValue(t *testing.T) {
 				t.Errorf("%s schema takes %s: %s", tool.Name, banned, schema)
 			}
 		}
+	}
+}
+
+func TestStatusEdges(t *testing.T) {
+	page := fixture(t, "licence_1259") // valid upto 24-September-2027
+	at := func(y int, m time.Month, d, h, min, sec int) string {
+		all, err := slbfe.Parse(page, time.Date(y, m, d, h, min, sec, 0, time.FixedZone("x", 5*3600+1800)))
+		if err != nil || len(all) == 0 {
+			t.Fatal(err)
+		}
+		return all[0].Status
+	}
+	if got := at(2027, 9, 24, 23, 59, 59); got != "valid" {
+		t.Fatalf("last second of the expiry day: %s", got)
+	}
+	if got := at(2027, 9, 25, 0, 0, 0); got != "expired" {
+		t.Fatalf("day after expiry: %s", got)
+	}
+	odd := strings.Replace(page, "24-September-2027", "24-Sept-2027", 1)
+	all, err := slbfe.Parse(odd, today)
+	if err != nil || all[0].Status != "unknown" {
+		t.Fatalf("unreadable date: %+v %v", all, err)
 	}
 }
