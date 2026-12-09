@@ -49,15 +49,19 @@ func TestMCPInitializeListAndCall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Tools) != 11 {
-		t.Fatalf("listed %d tools", len(listed.Tools))
+	connectorTools := map[string]bool{}
+	for _, tool := range svc.Registry.Tools() {
+		connectorTools[tool.Name] = true
+	}
+	if len(listed.Tools) != 4+len(connectorTools) {
+		t.Fatalf("listed %d tools, want 4 core tools plus %d connector tools", len(listed.Tools), len(connectorTools))
 	}
 	core := map[string]bool{"discover_government_services": true, "plan_service_task": true, "get_service_form": true, "show_sensitive_value": true}
 	toolNames := map[string]bool{}
 	for _, item := range listed.Tools {
 		toolNames[item.Name] = true
-		if !core[item.Name] && !strings.HasPrefix(item.Name, "doenets_") {
-			t.Fatalf("tool %q is neither a core tool nor a doenets_ connector tool", item.Name)
+		if !core[item.Name] && !connectorTools[item.Name] {
+			t.Fatalf("tool %q is neither a core tool nor a registered connector tool", item.Name)
 		}
 		if item.Name == "get_service_form" {
 			schema, _ := json.Marshal(item.InputSchema)
