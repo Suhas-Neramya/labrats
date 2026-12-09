@@ -30,7 +30,6 @@ async function opensChooser(action) {
 
 test('clicking inside the text field never opens the file picker', async () => {
   const box = await page.locator('#message').boundingBox();
-  const plus = await page.locator('.attach-button').boundingBox();
   const points = [[box.x + 1, box.y + box.height / 2], [box.x + 20, box.y + box.height / 2], [box.x + 60, box.y + box.height / 2], [box.x + box.width / 2, box.y + box.height / 2], [box.x + box.width - 2, box.y + box.height - 2]];
   for (const [x, y] of points) {
     const opened = await opensChooser(() => page.mouse.click(x, y));

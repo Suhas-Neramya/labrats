@@ -26,7 +26,7 @@
   {#if session.error}<p class="error" role="alert">{t(session.error)}</p>{/if}
   <form class="composer" bind:this={form} class:is-busy={session.busy} onsubmit={(event) => { event.preventDefault(); void session.send(); }}>
     <button class="attach-button" type="button" title={t(uploadLabel)} aria-label={t(uploadLabel)} onclick={() => fileInput?.click()}><span aria-hidden="true">＋</span></button>
-    <input bind:this={fileInput} class="file-input" type="file" hidden tabindex="-1" aria-hidden="true" accept="text/plain,application/pdf,image/png,image/jpeg,image/webp" multiple onchange={upload} />
+    <input bind:this={fileInput} type="file" hidden accept="text/plain,application/pdf,image/png,image/jpeg,image/webp" multiple onchange={upload} />
     <label class="sr-only" for="message">{t('Your message')}</label>
     <textarea id="message" bind:value={session.input} maxlength="8000" rows="1" placeholder={t('Ask GOVAI')} disabled={session.busy} onkeydown={submitOnEnter}></textarea>
     <button class="send-button" disabled={session.busy || !session.input.trim()} type="submit" aria-label={t('Send message')}><Icon name="send" /></button>
