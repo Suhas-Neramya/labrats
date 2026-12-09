@@ -18,6 +18,7 @@ import (
 	"gov-ai/backend/internal/doenets"
 	"gov-ai/backend/internal/examoptions"
 	"gov-ai/backend/internal/lookups"
+	"gov-ai/backend/internal/masking"
 	"gov-ai/backend/internal/mcpserver"
 	"gov-ai/backend/internal/router"
 	"gov-ai/backend/internal/services"
@@ -38,9 +39,12 @@ func sameOrigin(r *http.Request) bool {
 	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
 }
 
+var chatIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
+
 func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
+	client.SetMasker(store.Masker())
 	if worker.Options == nil {
 		worker.Options = &examoptions.Client{}
 	}
@@ -281,6 +285,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 			Messages    []chat.Message `json:"messages"`
 			DocumentIDs []string       `json:"documentIds,omitempty"`
 			Language    string         `json:"language,omitempty"`
+			ChatID      string         `json:"chatId,omitempty"`
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 		decoder := json.NewDecoder(r.Body)
@@ -295,6 +300,10 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		if err := chat.Validate(body.Messages); err != nil {
 			jsonResponse(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		if !chatIDRE.MatchString(body.ChatID) {
+			jsonResponse(w, 400, map[string]string{"error": "invalid chat id"})
 			return
 		}
 		if body.Language == "" {
@@ -334,6 +343,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 		defer cancel()
+		ctx = masking.WithScope(ctx, masking.Scope{OwnerID: storage.OwnerID(r.Context()), ChatID: body.ChatID})
 		answer, err := client.ReplyWithDocumentsLanguage(ctx, body.Messages, contexts, body.Language)
 		if err != nil {
 			log.Print("chat provider request failed; check model configuration and credentials")

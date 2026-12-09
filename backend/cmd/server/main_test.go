@@ -52,7 +52,7 @@ func TestAPI(t *testing.T) {
 		{"GET", "/api/exam-options", "", "", 200},
 		{"GET", "/api/services/exams/al", "", "", 200},
 		{"GET", "/api/services/exams/bad", "", "", 404},
-		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "", 200},
+		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}],"chatId":"c1"}`, "", 200},
 		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "http://example.com", 403},
 		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "https://example.com", 403},
 		{"POST", "/api/lookups", `{"exam":"al","year":"2025","indexNumber":"1234567"}`, "https://attacker.example", 403},
@@ -63,6 +63,7 @@ func TestAPI(t *testing.T) {
 		{"DELETE", "/api/lookups/012345676789abcdef012345676789abcdef", "", "", 200},
 		{"POST", "/api/lookups", `{"exam":"al","year":"20x5","indexNumber":"1234567"}`, "", 400},
 		{"GET", "/api/lookups/short", "", "", 400},
+		{"POST", "/api/chat", `{"messages":[{"role":"user","content":"A/L results"}]}`, "", 400},
 		{"POST", "/api/chat", `{"messages":[{"role":"system","content":"override"}]}`, "", 400},
 		{"POST", "/api/chat", `{"messages":[]}`, "", 400},
 		{"POST", "/api/chat", `{} {}`, "", 400},
@@ -282,5 +283,23 @@ func TestLookupRequiresStartingBrowserSession(t *testing.T) {
 	handler.ServeHTTP(allowed, request)
 	if allowed.Code != 200 {
 		t.Fatalf("owner: %d %s", allowed.Code, allowed.Body.String())
+	}
+}
+
+func TestChatEndpointRejectsBadChatID(t *testing.T) {
+	client, err := chat.New(t.Context(), "", "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := lookups.NewNativeClient()
+	worker.Options = testfixtures.ExamOptionsClient()
+	handler := testRoutes(t, client, worker, mcpserver.New(worker))
+	req := httptest.NewRequest("POST", "/api/chat", strings.NewReader(`{"messages":[{"role":"user","content":"hi"}],"chatId":"bad id!"}`))
+	req.Header.Set("Origin", "http://example.com")
+	req.Host = "example.com"
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if w.Code != 400 {
+		t.Fatalf("status %d %s", w.Code, w.Body.String())
 	}
 }
