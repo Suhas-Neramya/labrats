@@ -1,0 +1,215 @@
+package aswesuma
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+const (
+	testNIC = "199012345678"
+	testRef = "HH-1-2-03-04-005-00006"
+)
+
+func fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	b, err := os.ReadFile("testdata/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+type portal struct {
+	srv      *httptest.Server
+	gets     atomic.Int32
+	posts    atomic.Int32
+	lastPost url.Values
+	lastCook string
+}
+
+// newPortal serves the form on GET and `result` on POST (status `status`).
+func newPortal(t *testing.T, form []byte, result []byte, status int) (*portal, *Adapter) {
+	t.Helper()
+	p := &portal{}
+	p.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != searchPath {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method == http.MethodGet {
+			p.gets.Add(1)
+			http.SetCookie(w, &http.Cookie{Name: "iwms_session", Value: "s1", Path: "/"})
+			w.Write(form)
+			return
+		}
+		p.posts.Add(1)
+		r.ParseForm()
+		p.lastPost = r.PostForm
+		if c, err := r.Cookie("iwms_session"); err == nil {
+			p.lastCook = c.Value
+		}
+		w.WriteHeader(status)
+		w.Write(result)
+	}))
+	t.Cleanup(p.srv.Close)
+	client := NewClient(p.srv.Client())
+	client.baseURL = p.srv.URL
+	return p, New(client)
+}
+
+func call(a *Adapter, in map[string]any) (Result, error) {
+	return a.Tools()[0].Handler(context.Background(), in)
+}
+
+func TestFoundSendsTokenCookieAndKeepsPrivateFieldsOffTheAgent(t *testing.T) {
+	p, a := newPortal(t, fixture(t, "household_search_form.html"), fixture(t, "search_found.html"), 200)
+	res, err := call(a, map[string]any{"lookup_by": "household_reference", "household_reference": testRef})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.lastPost.Get("_token") != "DUMMYTOKEN0000000000000000000000000000000" || p.lastPost.Get("type") != "ref" || p.lastPost.Get("search") != testRef || p.lastCook != "s1" {
+		t.Fatalf("bad POST: %v cookie=%q", p.lastPost, p.lastCook)
+	}
+	if res.Summary != statusFound || len(res.Surface) != 1 {
+		t.Fatalf("result = %+v", res)
+	}
+	surface := string(res.Surface[0])
+	for _, want := range []string{"Vulnerable", "Eligible", "Payable"} {
+		if !strings.Contains(surface, want) {
+			t.Errorf("surface missing %q", want)
+		}
+	}
+	for _, leak := range []string{"Test Person", "Example Road", "000111222333", testRef} {
+		if strings.Contains(surface, leak) || strings.Contains(res.Summary, leak) {
+			t.Errorf("leaked %q", leak)
+		}
+	}
+	if strings.Contains(res.Summary, "Eligible") {
+		t.Error("eligibility reached the agent summary")
+	}
+}
+
+func TestNICLookupUsesNICType(t *testing.T) {
+	p, a := newPortal(t, fixture(t, "household_search_form.html"), fixture(t, "search_not_found.html"), 200)
+	res, err := call(a, map[string]any{"lookup_by": "nic", "nic": strings.ToLower("199012345678")})
+	if err != nil || res.Summary != statusNone || len(res.Surface) != 0 {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	if p.lastPost.Get("type") != "nic" || p.lastPost.Get("search") != testNIC {
+		t.Fatalf("bad POST: %v", p.lastPost)
+	}
+}
+
+func TestInvalidInputIsRejectedBeforeAnyUpstreamCall(t *testing.T) {
+	p, a := newPortal(t, fixture(t, "household_search_form.html"), nil, 200)
+	cases := map[string]map[string]any{
+		"empty":        {},
+		"both":         {"lookup_by": "nic", "nic": testNIC, "household_reference": testRef},
+		"bad nic":      {"lookup_by": "nic", "nic": "12345"},
+		"bad ref":      {"lookup_by": "household_reference", "household_reference": "nope"},
+		"mismatch":     {"lookup_by": "nic", "household_reference": testRef},
+		"placeholder":  {"lookup_by": "nic", "nic": "⟦pii:nic:0123456789abcdef0123456789abcdef⟧"},
+		"unknown type": {"lookup_by": "name", "nic": testNIC},
+	}
+	for name, in := range cases {
+		if _, err := call(a, in); err == nil {
+			t.Errorf("%s: want error", name)
+		} else if strings.Contains(err.Error(), testNIC) || strings.Contains(err.Error(), testRef) || strings.Contains(err.Error(), "pii:") {
+			t.Errorf("%s: error echoes input: %v", name, err)
+		}
+	}
+	if p.gets.Load() != 0 || p.posts.Load() != 0 {
+		t.Fatal("upstream was called")
+	}
+}
+
+func TestUpstreamFailures(t *testing.T) {
+	form := fixture(t, "household_search_form.html")
+	t.Run("429", func(t *testing.T) {
+		_, a := newPortal(t, form, nil, 429)
+		if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrUnavailable {
+			t.Fatalf("err = %v", err)
+		}
+	})
+	t.Run("500", func(t *testing.T) {
+		_, a := newPortal(t, form, nil, 500)
+		if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrUnavailable {
+			t.Fatalf("err = %v", err)
+		}
+	})
+	t.Run("oversized", func(t *testing.T) {
+		_, a := newPortal(t, form, []byte(strings.Repeat("a", maxBody+10)), 200)
+		if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrPageChanged {
+			t.Fatalf("err = %v", err)
+		}
+	})
+	t.Run("missing token", func(t *testing.T) {
+		p, a := newPortal(t, []byte("<html>no form</html>"), nil, 200)
+		if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrPageChanged {
+			t.Fatalf("err = %v", err)
+		}
+		if p.posts.Load() != 0 {
+			t.Fatal("posted without a token")
+		}
+	})
+	t.Run("unrecognised result page", func(t *testing.T) {
+		_, a := newPortal(t, form, fixture(t, "search_unknown.html"), 200)
+		if _, err := call(a, map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrPageChanged {
+			t.Fatalf("err = %v", err)
+		}
+	})
+	t.Run("off-host redirect denied", func(t *testing.T) {
+		other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("followed redirect") }))
+		defer other.Close()
+		srv := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusFound))
+		defer srv.Close()
+		c := NewClient(srv.Client())
+		c.baseURL = srv.URL
+		if _, err := New(c).Tools()[0].Handler(context.Background(), map[string]any{"lookup_by": "nic", "nic": testNIC}); err != ErrUnavailable {
+			t.Fatalf("err = %v", err)
+		}
+	})
+}
+
+func TestSchemaMarksIdentifiersSensitive(t *testing.T) {
+	tool := New(nil).Tools()[0]
+	for _, name := range []string{"nic", "household_reference"} {
+		if tool.InputSchema.Properties[name].Extra["x-govai-protected"] != "sensitive" {
+			t.Errorf("%s not marked sensitive", name)
+		}
+	}
+	if tool.Name != "aswesuma_check_status" {
+		t.Error(tool.Name)
+	}
+}
+
+func TestCatalogHonesty(t *testing.T) {
+	var status, appeal Service
+	for _, s := range New(nil).Services() {
+		switch s.ID {
+		case "aswesuma.status":
+			status = s
+		case "aswesuma.update_appeal":
+			appeal = s
+		}
+	}
+	if !status.Connected || status.Kind != StatusKind || len(status.HumanSteps) != 0 {
+		t.Errorf("status = %+v", status)
+	}
+	if appeal.Connected {
+		t.Error("appeal service must stay unconnected")
+	}
+}
+
+func TestGuidanceStatesNoDeadline(t *testing.T) {
+	res, err := New(nil).Tools()[1].Handler(context.Background(), nil)
+	if err != nil || !strings.Contains(res.Summary, "1924") || strings.Contains(res.Summary, "2026") {
+		t.Fatalf("%+v %v", res, err)
+	}
+}
