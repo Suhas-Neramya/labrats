@@ -6,9 +6,9 @@ Owner: Suhas
 
 **Blocked by:** 02
 
-**Status:** in progress
+**Status:** done
 
 - [x] Fixture test (hand-written fixtures; the portal markup is not yet recorded)
-- [ ] The NIC reaches the connector only through unmasking
+- [x] The NIC reaches the connector only through unmasking
 
 Spec: [spec.md](../spec.md)
