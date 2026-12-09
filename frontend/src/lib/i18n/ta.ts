@@ -92,7 +92,7 @@ export default {
   "Enter a valid index number.": "சரியான சுட்டெண்ணை உள்ளிடவும்.",
   "Choose a listed examination.": "பட்டியலிலிருந்து ஒரு பரீட்சையைத் தேர்ந்தெடுக்கவும்.",
   "Choose a listed service and language, and keep your search under 200 characters.": "பட்டியலிலிருந்து சேவையையும் மொழியையும் தேர்ந்தெடுத்து தேடலை 200 எழுத்துகளுக்குள் வைக்கவும்.",
-  "Upload a document; PDFs and images are sent to AI for extraction": "ஆவணத்தைப் பதிவேற்றவும்; PDF மற்றும் படங்களிலிருந்து தகவலைப் பெற அவை AI-க்கு அனுப்பப்படும்",
+  "Upload a PDF or image; sensitive details are masked before the AI reads it": "PDF அல்லது படத்தைப் பதிவேற்றவும்; AI படிக்கும் முன் உணர்திறன் விவரங்கள் மறைக்கப்படும்",
   "Remove from selection": "தேர்விலிருந்து நீக்கவும்",
   "Your chat, uploaded PDFs and images, and selected document text are shared with the AI provider. Lookup details go to the official results site; index numbers stay out of chat. Protected credentials stay hidden from AI. Never share secrets in chat.": "PDF மற்றும் படங்களிலிருந்து தகவலைப் பெற அவை AI சேவைக்கு அனுப்பப்படும். உங்கள் அரட்டையும் தேர்ந்தெடுத்த உரையும் அந்தச் சேவைக்கு அனுப்பப்படும். தேடல் விவரங்கள் அதிகாரப்பூர்வ முடிவு தளத்திற்கு நேரடியாகச் செல்லும். குறியீட்டு எண்கள் அரட்டையில் சேர்க்கப்படாது. ரகசியங்களை சாதாரண அரட்டையில் பகிர வேண்டாம்.",
   "Your message": "உங்கள் செய்தி",
