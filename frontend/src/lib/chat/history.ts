@@ -8,6 +8,11 @@ export type History = { activeId: string; chats: SavedChat[] };
 
 const MAX_SAVED_LOOKUPS = 5;
 
+/** The open form as it may be saved with a chat. Only the fixed exam and DoENETS surfaces are kept; a form generated from a tool schema is not, because it names protected fields. */
+export function savableSurface(form: A2UIMessage[]): A2UIMessage[] | undefined {
+  return form.length && ['exam', 'doenets'].includes(parseA2UI(form)?.profile ?? '') ? form : undefined;
+}
+
 function validateLookup(lookup: any, nested: boolean) {
   if (!lookup || typeof lookup.id !== 'string' || typeof lookup.message !== 'string' || !['loading', 'awaiting_verification', 'complete', 'failed'].includes(lookup.status)) throw new Error('Invalid saved lookup');
   if (lookup.a2ui !== undefined && (lookup.status !== 'complete' || parseA2UI(lookup.a2ui)?.profile !== 'result')) throw new Error('Invalid saved result surface');
