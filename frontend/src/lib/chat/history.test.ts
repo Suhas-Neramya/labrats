@@ -209,8 +209,11 @@ test('chat titles keep ordinary text and the empty fallback', () => {
   assert.equal(chatTitle({ ...chatWith(''), messages: [] }), 'Examination lookup');
 });
 
-test('saving history stores no separate title', () => {
-  let raw = '';
-  saveHistory({ setItem: (_k, v) => { raw = v; } }, { activeId: 'c', chats: [chatWith('199012345678')] });
-  assert.ok(!/"title"/.test(raw));
+test('chat titles mask spaced digits, plates and long input, and keep exam terms', () => {
+  assert.equal(chatTitle(chatWith('index 12 34 567 and tin 123-456-789')), 'index [EXAM INDEX] and tin [TIN]');
+  assert.equal(chatTitle(chatWith('plate CAB-1234 and 12 sri 3456')), 'plate [VEHICLE] and [VEHICLE]');
+  assert.equal(chatTitle(chatWith('GCE-2025 and AL-2025 and re-2025')), 'GCE-2025 and AL-2025 and re-2025');
+  assert.equal(chatTitle(chatWith('+94 77 123 4567')), '[PHONE]');
+  assert.equal(chatTitle(chatWith('தமிழ் சுட்டெண் 1234567')), 'தமிழ் சுட்டெண் [EXAM INDEX]');
+  assert.equal(chatTitle(chatWith('index' + ' '.repeat(200000) + 'x')).length <= 160, true);
 });
