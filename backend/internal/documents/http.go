@@ -17,8 +17,8 @@ import (
 
 const maxBytes = 10 << 20
 
-// ChatScope is the masking scope for text masked at upload, before any chat is chosen.
-const ChatScope = "documents"
+// uploadScope is the masking scope for text masked at upload, before any chat is chosen.
+const uploadScope = "documents"
 
 type Extractor func(context.Context, []byte, string) (string, error)
 
@@ -129,16 +129,22 @@ func (h *handler) upload(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	text, err = h.masker.Mask(r.Context(), masking.Scope{OwnerID: owner, ChatID: ChatScope}, text)
-	if err != nil {
-		write(w, 503, map[string]string{"error": "could not protect the document text; nothing was stored, please try again"})
+	if len(text) > 50000 {
+		write(w, 422, map[string]string{"error": "extracted text exceeds 50000 bytes"})
+		return
+	}
+	scope := masking.Scope{OwnerID: owner, ChatID: uploadScope}
+	text, err = h.masker.Mask(r.Context(), scope, text)
+	name, nameErr := h.masker.Mask(r.Context(), scope, path.Base(f.Filename))
+	if err != nil || nameErr != nil {
+		write(w, 503, map[string]string{"error": "could not protect the document; nothing was stored, please try again"})
 		return
 	}
 	if len(text) > 50000 {
 		write(w, 422, map[string]string{"error": "extracted text exceeds 50000 bytes"})
 		return
 	}
-	d, err := h.store.CreateDocument(r.Context(), owner, path.Base(f.Filename), mime, text, data)
+	d, err := h.store.CreateDocument(r.Context(), owner, name, mime, text, data)
 	if err != nil {
 		write(w, 500, map[string]string{"error": "document could not be stored"})
 		return

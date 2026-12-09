@@ -135,7 +135,7 @@ func (failingMasker) Mask(context.Context, masking.Scope, string) (string, error
 
 func uploadText(t *testing.T, app http.Handler, text string) *httptest.ResponseRecorder {
 	t.Helper()
-	body, contentType := textUpload(t, "id.txt", "text/plain", []byte(text))
+	body, contentType := textUpload(t, "0771234567.txt", "text/plain", []byte(text))
 	req := httptest.NewRequest("POST", "/api/documents", body)
 	req.Header.Set("Content-Type", contentType)
 	w := httptest.NewRecorder()
@@ -168,6 +168,9 @@ func TestUploadedTextIsStoredMasked(t *testing.T) {
 		req.AddCookie(c)
 	}
 	store.SessionMiddleware(mux).ServeHTTP(list, req)
+	if strings.Contains(list.Body.String(), "0771234567.txt") {
+		t.Fatalf("filename not masked: %s", list.Body)
+	}
 	if !strings.Contains(list.Body.String(), "⟦pii:nic:") || strings.Contains(list.Body.String(), "912345678") || strings.Contains(list.Body.String(), "0771234567") {
 		t.Fatalf("listed text holds raw values: %s", list.Body)
 	}

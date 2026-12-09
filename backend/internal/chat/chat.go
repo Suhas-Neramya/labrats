@@ -177,6 +177,12 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	if len(docs) > 3 {
 		return Response{}, errors.New("select at most three documents")
 	}
+	if c.masker != nil {
+		var err error
+		if docs, err = c.maskDocuments(ctx, docs); err != nil {
+			return Response{}, errors.New("could not protect your documents; nothing was sent, please try again")
+		}
+	}
 	total := 0
 	for _, d := range docs {
 		total += len(d.Text)
@@ -186,9 +192,6 @@ func (c *Client) ReplyWithDocumentsLanguage(ctx context.Context, messages []Mess
 	}
 	if c.masker != nil {
 		var err error
-		if docs, err = c.maskDocuments(ctx, docs); err != nil {
-			return Response{}, errors.New("could not protect your documents; nothing was sent, please try again")
-		}
 		if messages, err = c.maskUserMessages(ctx, messages); err != nil {
 			return Response{}, errors.New("could not protect your message; nothing was sent, please try again")
 		}
@@ -283,11 +286,16 @@ func (c *Client) maskDocuments(ctx context.Context, docs []DocumentContext) ([]D
 	}
 	out := make([]DocumentContext, len(docs))
 	for i, d := range docs {
-		masked, err := c.masker.Mask(ctx, scope, d.Text)
+		text, err := c.masker.Mask(ctx, scope, d.Text)
 		if err != nil {
 			return nil, err
 		}
-		out[i] = DocumentContext{ID: d.ID, Name: d.Name, Text: masked}
+		name, err := c.masker.Mask(ctx, scope, d.Name)
+		if err != nil {
+			return nil, err
+		}
+		d.Text, d.Name = text, name
+		out[i] = d
 	}
 	return out, nil
 }
