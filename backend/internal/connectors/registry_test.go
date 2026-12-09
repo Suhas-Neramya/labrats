@@ -8,7 +8,10 @@ import (
 	"strings"
 	"testing"
 
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/jobs"
+	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/masking"
 )
 
@@ -248,5 +251,38 @@ func TestShowSensitiveValueReturnsASurfaceWithoutTheValue(t *testing.T) {
 	}
 	if _, err := show.Handler(t.Context(), map[string]any{"handle": "⟦pii:nic:" + strings.Repeat("b", 32) + "⟧"}); err == nil {
 		t.Fatal("unknown handle accepted")
+	}
+}
+
+func coreTool(t *testing.T, r *Registry, name string) contract.Tool {
+	t.Helper()
+	for _, tool := range r.CoreTools() {
+		if tool.Name == name {
+			return tool
+		}
+	}
+	t.Fatalf("no core tool %s", name)
+	return contract.Tool{}
+}
+
+// The DoENETS lookup form is generated from the tool's schema, keeps the index
+// number out of the agent's reach, and only allowlisted tools get a form.
+func TestGetServiceFormBuildsTheLookupFormFromTheToolSchema(t *testing.T) {
+	r := MustNew(All(Deps{Lookups: lookups.NewNativeClient(), Jobs: jobs.NewManager(nil)})...)
+	form := coreTool(t, r, "get_service_form")
+	result, err := form.Handler(context.Background(), map[string]any{"tool": "doenets_start_exam_lookup", "exam": "al", "year": "2025"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface := a2ui.OutcomeOf(result.Data).A2UI
+	raw, _ := json.Marshal(surface)
+	if len(surface) != 1 || a2ui.Validate(surface) != nil || !strings.Contains(string(raw), "submit:doenets_start_exam_lookup") || !strings.Contains(string(raw), "@checks") {
+		t.Fatalf("form: %s", raw)
+	}
+	if _, err := form.Handler(context.Background(), map[string]any{"tool": "doenets_get_exam_lookup"}); err == nil {
+		t.Fatal("a tool outside the allowlist has no form")
+	}
+	if _, ok := r.Tool("doenets_start_exam_lookup"); !ok {
+		t.Fatal("the lookup tool is allowlisted")
 	}
 }

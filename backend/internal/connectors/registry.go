@@ -154,6 +154,19 @@ func scrub(result contract.Result, err error, pairs map[string]string) (contract
 	return result, err
 }
 
+var formToolNames = []string{"doenets_start_exam_lookup"}
+
+// Tool implements a2ui.ToolLookup: it returns a connector tool that has a
+// schema-driven form, and no other. It is the one allowlist behind both get_service_form and the form submit route, so a
+// tool that is not listed can be neither shown as a form nor run from one.
+func (r *Registry) Tool(name string) (contract.Tool, bool) {
+	if !slices.Contains(formToolNames, name) {
+		return contract.Tool{}, false
+	}
+	t, ok := r.byName[name]
+	return t, ok && t.Handler != nil
+}
+
 // ServiceView is a service as discovery and the HTTP catalog show it, in one language.
 type ServiceView struct {
 	ID          string                   `json:"id"`

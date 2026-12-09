@@ -5,6 +5,7 @@
   import { parseA2UI, surfaceIdOf } from '../../lib/a2ui/parser.ts';
   import type { A2UIMessage, A2UISurface } from '../../lib/a2ui/parser.ts';
   import type { A2UIRuntime } from '../../lib/a2ui/runtime.ts';
+  import { formValues, parseFormEvent, type FormEvent } from '../../lib/a2ui/forms.ts';
   import { translate, type AppLanguage } from '../../lib/i18n';
   type ExamInput = { exam: string; year: string; indexNumber: string };
   type ExamPreparation = { exam: string; year?: string };
@@ -15,6 +16,7 @@
     onsubmit,
     onprepare,
     onservice,
+    onform,
     busy = false,
     language = 'en',
   }: {
@@ -24,6 +26,8 @@
     onsubmit?: (data: ExamInput) => void | Promise<void>;
     onprepare?: (data: ExamPreparation) => void | Promise<void>;
     onservice?: (data: ServiceInput) => void | Promise<void>;
+    /** A generated form: the host keeps multi-step values (advanceForm) and calls submitForm on the last step. */
+    onform?: (event: FormEvent, values: Record<string, string>) => void | Promise<void>;
     busy?: boolean;
     language?: AppLanguage;
   } = $props();
@@ -104,6 +108,19 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!surface || !runtime || !button || submitting || busy) return;
+    if (surface.profile === 'form') {
+      for (const component of surface.components.values()) {
+        const failed = runtime.failures(component)[0];
+        if (failed) { validation = t(failed); return; }
+      }
+      const formEvent = parseFormEvent(button.action?.event.name ?? '');
+      if (!formEvent || !onform) return;
+      validation = '';
+      submitting = true;
+      try { await onform(formEvent, formValues(runtime.context(button))); }
+      finally { submitting = false; }
+      return;
+    }
     if (surface.profile === 'exam') {
       if (runtime.get('/index') !== undefined) runtime.set('/index', String(runtime.get('/index')).trim());
       for (const component of surface.components.values()) {

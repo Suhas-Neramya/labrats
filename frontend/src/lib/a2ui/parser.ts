@@ -3,6 +3,8 @@
 // Anything not explicitly allowed here is dropped: unknown components, unknown
 // keys, literal values where a binding is required, untrusted surface ids and
 // checks the server did not build.
+import { FORM_SURFACE, parseFormSurface } from './form.ts';
+
 export type A2UIMessage = Record<string, unknown>;
 export type A2UIOption = { label: string; value: string };
 export type A2UIBinding = { '@path': string };
@@ -15,7 +17,7 @@ export type A2UIComponent = {
 };
 export type A2UISurface = {
   surfaceId: string;
-  profile: 'exam' | 'doenets' | 'result' | 'sensitive';
+  profile: 'exam' | 'doenets' | 'result' | 'sensitive' | 'form';
   components: Map<string, A2UIComponent>;
   /** Initial data model. Picker paths hold string lists, text paths hold strings. */
   model: Record<string, string[] | string>;
@@ -83,6 +85,7 @@ export function parseA2UI(input: unknown): A2UISurface | null {
     const create = message.createSurface;
     if (!hasKeys(create, ['surfaceId', 'catalogId', 'dataModel', 'components']) || create.catalogId !== A2UI_CATALOG) return null;
     const surfaceId = create.surfaceId;
+    if (typeof surfaceId === 'string' && FORM_SURFACE.test(surfaceId)) return parseFormSurface(surfaceId, create);
     const profile = typeof surfaceId === 'string' ? profiles.find(([, pattern]) => pattern.test(surfaceId))?.[0] : undefined;
     if (!profile) return null;
     const sensitive = profile === 'sensitive';
