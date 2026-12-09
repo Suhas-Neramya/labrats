@@ -8,18 +8,16 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"regexp"
-	"strings"
-	"sync"
 	"time"
 
 	"gov-ai/backend/internal/chat"
+	"gov-ai/backend/internal/connectors"
 	"gov-ai/backend/internal/connectors/doenets"
 	"gov-ai/backend/internal/documents"
 	"gov-ai/backend/internal/examoptions"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/mcpserver"
-	"gov-ai/backend/internal/router"
 	"gov-ai/backend/internal/services"
 	"gov-ai/backend/internal/storage"
 )
@@ -38,7 +36,7 @@ func sameOrigin(r *http.Request) bool {
 	return origin == "" || origin == "http://"+r.Host || origin == "https://"+r.Host
 }
 
-func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store) http.Handler {
+func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Server, store *storage.Store, manager *jobs.Manager) http.Handler {
 	mux := http.NewServeMux()
 	store.Register(mux)
 	if worker.Options == nil {
@@ -48,23 +46,8 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 	mcpSvc.Registry.Register(mux)
 	doenets.RegisterWithClient(mux, doenets.NewCachedClient(nil))
 	documents.Register(mux, store, client.ExtractDocument)
-	integration := router.New(worker)
-	type lookupOwner struct {
-		owner   string
-		expires time.Time
-	}
-	var ownershipMu sync.Mutex
-	ownership := make(map[string]lookupOwner)
-	rememberLookup := func(r *http.Request, id string) {
-		ownershipMu.Lock()
-		defer ownershipMu.Unlock()
-		for key, record := range ownership {
-			if time.Now().After(record.expires) {
-				delete(ownership, key)
-			}
-		}
-		ownership[id] = lookupOwner{storage.OwnerID(r.Context()), time.Now().Add(10 * time.Minute)}
-	}
+	jobRoutes := &jobs.Routes{Manager: manager, Owner: storage.OwnerID, SameOrigin: sameOrigin, Inputs: map[string]func(json.RawMessage) (any, error){"exams": lookups.ParseInput}}
+	jobRoutes.Register(mux)
 	mux.Handle("/mcp", mcpSvc.HTTP)
 	mux.Handle("/mcp/", mcpSvc.HTTP)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
@@ -94,183 +77,6 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		})
 	}
 
-	validID := regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
-	lookupSlots := make(chan struct{}, 8)
-	enterLookup := func(w http.ResponseWriter) bool {
-		select {
-		case lookupSlots <- struct{}{}:
-			return true
-		default:
-			log.Print("exam lookup service busy; request rejected")
-			jsonResponse(w, 429, map[string]string{"error": "exam lookup service is busy; try again shortly"})
-			return false
-		}
-	}
-	idParam := func(w http.ResponseWriter, r *http.Request) (string, bool) {
-		id := r.PathValue("id")
-		if !validID.MatchString(id) {
-			log.Printf("invalid lookup id: %q", id)
-			jsonResponse(w, 400, map[string]string{"error": "invalid lookup id"})
-			return "", false
-		}
-		ownershipMu.Lock()
-		record, ok := ownership[id]
-		ownershipMu.Unlock()
-		if !ok || record.owner != storage.OwnerID(r.Context()) || time.Now().After(record.expires) {
-			log.Printf("lookup not found or expired: %s", id)
-			jsonResponse(w, 404, map[string]string{"error": "Lookup expired or was closed. Start a new lookup."})
-			return "", false
-		}
-		return id, true
-	}
-	writeGuard := func(w http.ResponseWriter, r *http.Request) bool {
-		if !sameOrigin(r) {
-			log.Printf("cross-origin request denied: %s %s", r.Method, r.URL.Path)
-			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
-			return false
-		}
-		return true
-	}
-	mux.HandleFunc("POST /api/lookups", func(w http.ResponseWriter, r *http.Request) {
-		if !writeGuard(w, r) {
-			return
-		}
-		var in lookups.Request
-		if err := decodeJSON(w, r, 4096, &in); err != nil {
-			jsonResponse(w, 400, map[string]string{"error": err.Error()})
-			return
-		}
-		if !enterLookup(w) {
-			return
-		}
-		defer func() { <-lookupSlots }()
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
-		defer cancel()
-		out, err := integration.Start(ctx, "exams", in)
-		if err != nil {
-			log.Printf("exam lookup start failed: %v", err)
-			lookupError(w, err)
-			return
-		}
-		rememberLookup(r, out.ID)
-
-		log.Printf("exam lookup started: %s", out.ID)
-		jsonResponse(w, 200, out.WithResultSurface())
-	})
-	mux.HandleFunc("GET /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := idParam(w, r)
-		if !ok {
-			return
-		}
-		if !enterLookup(w) {
-			return
-		}
-		defer func() { <-lookupSlots }()
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
-		defer cancel()
-		out, err := worker.Get(ctx, id)
-		if err != nil {
-			lookupError(w, err)
-			return
-		}
-		jsonResponse(w, 200, out.WithResultSurface())
-	})
-	mux.HandleFunc("GET /api/lookups/{id}/verification", func(w http.ResponseWriter, r *http.Request) {
-		id, ok := idParam(w, r)
-		if !ok {
-			return
-		}
-		if !enterLookup(w) {
-			return
-		}
-		defer func() { <-lookupSlots }()
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
-		defer cancel()
-		out, err := worker.Verification(ctx, id)
-		if err != nil {
-			lookupError(w, err)
-			return
-		}
-		jsonResponse(w, 200, out)
-	})
-	mux.HandleFunc("POST /api/lookups/{id}/input", func(w http.ResponseWriter, r *http.Request) {
-		if !writeGuard(w, r) {
-			return
-		}
-		id, ok := idParam(w, r)
-		if !ok {
-			return
-		}
-		var in lookups.Input
-		if err := decodeJSON(w, r, 4096, &in); err != nil {
-			jsonResponse(w, 400, map[string]string{"error": err.Error()})
-			return
-		}
-		if !enterLookup(w) {
-			return
-		}
-		defer func() { <-lookupSlots }()
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
-		defer cancel()
-		out, err := worker.Input(ctx, id, in)
-		if err != nil {
-			lookupError(w, err)
-			return
-		}
-		jsonResponse(w, 200, out.WithResultSurface())
-	})
-	mux.HandleFunc("POST /api/lookups/{id}/captcha", func(w http.ResponseWriter, r *http.Request) {
-		if !writeGuard(w, r) {
-			return
-		}
-		id, ok := idParam(w, r)
-		if !ok {
-			return
-		}
-		var in struct {
-			Token string `json:"token"`
-		}
-		if err := decodeJSON(w, r, 32<<10, &in); err != nil {
-			jsonResponse(w, 400, map[string]string{"error": err.Error()})
-			return
-		}
-		if !enterLookup(w) {
-			return
-		}
-		defer func() { <-lookupSlots }()
-		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
-		defer cancel()
-		out, err := worker.CompleteCaptcha(ctx, id, in.Token)
-		if err != nil {
-			lookupError(w, err)
-			return
-		}
-		jsonResponse(w, 200, out.WithResultSurface())
-	})
-	mux.HandleFunc("DELETE /api/lookups/{id}", func(w http.ResponseWriter, r *http.Request) {
-		if !writeGuard(w, r) {
-			return
-		}
-		id, ok := idParam(w, r)
-		if !ok {
-			return
-		}
-		if !enterLookup(w) {
-			return
-		}
-		defer func() { <-lookupSlots }()
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
-		defer cancel()
-		if err := worker.Delete(ctx, id); err != nil {
-			lookupError(w, err)
-			return
-		}
-		ownershipMu.Lock()
-		delete(ownership, id)
-		ownershipMu.Unlock()
-		log.Printf("lookup deleted: %s", id)
-		jsonResponse(w, 200, map[string]string{"status": "deleted"})
-	})
 	// Bound simultaneous model requests as well as request size and duration.
 	slots := make(chan struct{}, 4)
 	mux.HandleFunc("POST /api/chat", func(w http.ResponseWriter, r *http.Request) {
@@ -343,8 +149,11 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		response := map[string]any{"message": answer.Message, "mode": client.Mode()}
 		if answer.LookupID != "" {
-			rememberLookup(r, answer.LookupID)
-			response["lookupId"] = answer.LookupID
+			if err := manager.Claim(r.Context(), answer.LookupID, storage.OwnerID(r.Context())); err != nil {
+				log.Print("could not claim the job the agent started")
+			} else {
+				response["jobId"] = answer.LookupID
+			}
 		}
 		if len(answer.A2UI) > 0 {
 			response["a2ui"] = answer.A2UI
@@ -366,25 +175,6 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, limit int64, out any) er
 	}
 	return nil
 }
-func lookupError(w http.ResponseWriter, err error) {
-	log.Printf("exam lookup error: %v", err)
-	var lookupErr *lookups.Error
-	if errors.As(err, &lookupErr) {
-		jsonResponse(w, lookupErr.Status, map[string]string{"error": lookupErr.Message})
-		return
-	}
-	status := 502
-	msg := err.Error()
-	if strings.HasPrefix(msg, "exam, year or index number is invalid") || strings.HasPrefix(msg, "invalid lookup id") || strings.HasPrefix(msg, "invalid lookup id or input") {
-		status = 400
-	}
-	if strings.Contains(msg, "unavailable") || strings.Contains(msg, "connection refused") || strings.Contains(msg, "dial tcp") {
-		status = 503
-		msg = "exam lookup worker is unavailable; start the browser adapter on 127.0.0.1:8081"
-	}
-	jsonResponse(w, status, map[string]string{"error": msg})
-}
-
 func main() {
 	log.SetFlags(log.Lshortfile)
 	if mode := os.Getenv("LOOKUP_MODE"); mode != "" && mode != "native" && mode != "browser" {
@@ -405,7 +195,8 @@ func main() {
 	}
 	defer store.Close()
 	worker := mcpserver.DefaultWorker()
-	mcpSvc := mcpserver.New(worker)
+	manager := jobs.NewManager(store)
+	mcpSvc := mcpserver.NewFromRegistry(connectors.Default(connectors.Deps{Lookups: worker, Jobs: manager}))
 	client, err := chat.NewWithProviderAndMCP(context.Background(), provider, key, modelName, mcpSvc)
 	if err != nil {
 		log.Fatal("cannot initialize chat client: ", err)
@@ -414,7 +205,7 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	server := &http.Server{Addr: addr, Handler: routes(client, worker, mcpSvc, store), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 60 * time.Second}
+	server := &http.Server{Addr: addr, Handler: routes(client, worker, mcpSvc, store, manager), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Gov AI listening on %s (%s mode)", addr, client.Mode())
 	defer client.Close()
 	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {

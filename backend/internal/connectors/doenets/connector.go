@@ -6,6 +6,7 @@ import (
 
 	"gov-ai/backend/internal/connectors/contract"
 	"gov-ai/backend/internal/examoptions"
+	"gov-ai/backend/internal/jobs"
 	"gov-ai/backend/internal/lookups"
 	"gov-ai/backend/internal/services"
 )
@@ -16,18 +17,21 @@ type Connector struct {
 	lookups *lookups.Client
 	options *examoptions.Client
 	content *Client
+	jobs    *jobs.Manager
 }
 
-// NewConnector wires the connector. The lookup client's exam options are shared
-// with the tools, so a missing options client is created once here.
-func NewConnector(worker *lookups.Client, content *Client) *Connector {
+// NewConnector wires the connector and registers the exam lookup as the job
+// flow of the "exams" service. The lookup client's exam options are shared with
+// the tools, so a missing options client is created once here.
+func NewConnector(worker *lookups.Client, content *Client, manager *jobs.Manager) *Connector {
 	if worker.Options == nil {
 		worker.Options = &examoptions.Client{}
 	}
 	if content == nil {
 		content = NewClient(nil)
 	}
-	return &Connector{lookups: worker, options: worker.Options, content: content}
+	manager.Register("exams", worker.Flow())
+	return &Connector{lookups: worker, options: worker.Options, content: content, jobs: manager}
 }
 
 func (c *Connector) Agency() contract.Agency {
@@ -106,17 +110,12 @@ func (c *Connector) Tools() []contract.Tool {
 			}
 			return services.ExamGuide(in.Exam, options)
 		}),
-		contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI.", func(ctx context.Context, in lookups.Request) (any, error) {
-			return c.lookups.Start(ctx, in)
-		}),
-		contract.NewTool("doenets_get_exam_lookup", "Read status of a started lookup. Private candidate details are displayed directly in the app, never returned to the agent.", func(ctx context.Context, in struct {
-			ID string `json:"id"`
-		}) (any, error) {
-			out, err := c.lookups.Get(ctx, in.ID)
+		contract.NewTool("doenets_start_exam_lookup", "Start a results lookup on the fixed Department of Examinations portal as a job. Requires an exact official offered year label and numeric index number (8 digits for O/L; 7 for A/L or scholarship). Never use passwords or NICs. The user completes human verification in the chat UI. Returns the job id and status; read it later with get_job_status.", func(ctx context.Context, in lookups.Request) (any, error) {
+			job, err := c.jobs.Start(ctx, "", "exams", in)
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"id": out.ID, "status": out.Status, "message": "Lookup status updated. Any private results are available only in the app result card."}, nil
+			return job.Agent(), nil
 		}),
 	}
 }

@@ -41,24 +41,22 @@ type Lookup struct {
 	Verification *Captcha          `json:"verification,omitempty"`
 }
 
-// WithResultSurface decorates an HTTP lookup response using only a verified
-// complete result. Worker supplied surfaces are discarded; oversized display
-// data remains available through Result without an A2UI surface.
-func (l Lookup) WithResultSurface() Lookup {
-	l.A2UI = nil
-	if l.Status != "complete" || l.Result == nil {
-		return l
-	}
+// resultSurface builds the private result card from a verified result. It is
+// nil when the result is too large to display.
+func resultSurface(r *Result) []json.RawMessage {
 	data := a2ui.ResultData{
-		Exam: l.Result.Exam, Year: l.Result.Year,
-		CandidateName: l.Result.CandidateName, Details: l.Result.Details,
-		Subjects: make([]a2ui.ResultSubject, 0, len(l.Result.Subjects)),
+		Exam: r.Exam, Year: r.Year,
+		CandidateName: r.CandidateName, Details: r.Details,
+		Subjects: make([]a2ui.ResultSubject, 0, len(r.Subjects)),
 	}
-	for _, subject := range l.Result.Subjects {
+	for _, subject := range r.Subjects {
 		data.Subjects = append(data.Subjects, a2ui.ResultSubject{Subject: subject.Subject, Grade: subject.Grade})
 	}
-	l.A2UI, _ = a2ui.ExamResult(data)
-	return l
+	surface, err := a2ui.ExamResult(data)
+	if err != nil {
+		return nil
+	}
+	return surface
 }
 
 type Captcha struct {
@@ -119,7 +117,7 @@ func (c *Client) request(ctx context.Context, method, path string, body any, out
 	}
 	resp, err := c.httpClient().Do(req)
 	if err != nil {
-		return fmt.Errorf("exam lookup worker unavailable: %w", err)
+		return &Error{503, "exam lookup worker is unavailable; start the browser adapter on 127.0.0.1:8081"}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -139,29 +137,22 @@ func (c *Client) request(ctx context.Context, method, path string, body any, out
 	}
 	return nil
 }
-func (c *Client) Start(ctx context.Context, in Request) (Lookup, error) {
+// validate checks a lookup request against the live official options.
+func (c *Client) validate(ctx context.Context, in Request) (Request, error) {
 	in.Exam = strings.ToLower(strings.TrimSpace(in.Exam))
 	in.Year = strings.TrimSpace(in.Year)
 	in.IndexNumber = strings.TrimSpace(in.IndexNumber)
 	if !examPattern.MatchString(in.Exam) || !yearPattern.MatchString(in.Year) || !indexPattern.MatchString(in.IndexNumber) || (in.Exam == "ol" && len(in.IndexNumber) != 8) || (in.Exam != "ol" && len(in.IndexNumber) != 7) {
-		return Lookup{}, errors.New("exam, year or index number is invalid")
+		return Request{}, &Error{400, "exam, year or index number is invalid"}
 	}
 	options, err := c.examOptions().Fetch(ctx)
 	if err != nil {
-		return Lookup{}, &Error{503, "Official examination options are unavailable. No lookup was started; try again shortly."}
+		return Request{}, &Error{503, "Official examination options are unavailable. No lookup was started; try again shortly."}
 	}
 	if !options.Supports(in.Exam, in.Year) {
-		return Lookup{}, &Error{400, "The requested exam year is not currently offered. Choose an exact year label from the official options."}
+		return Request{}, &Error{400, "The requested exam year is not currently offered. Choose an exact year label from the official options."}
 	}
-	if c.native != nil {
-		return c.native.start(in)
-	}
-	var out Lookup
-	err = c.request(ctx, http.MethodPost, "/lookups", in, &out)
-	if err == nil && (!idPattern.MatchString(out.ID) || !validStatus(out.Status)) {
-		return Lookup{}, errors.New("lookup worker returned invalid lookup")
-	}
-	return out, err
+	return in, nil
 }
 
 func (c *Client) examOptions() *examoptions.Client {
@@ -173,12 +164,18 @@ func (c *Client) examOptions() *examoptions.Client {
 func validStatus(s string) bool {
 	return s == "loading" || s == "awaiting_verification" || s == "complete" || s == "failed"
 }
-func (c *Client) Get(ctx context.Context, id string) (Lookup, error) {
+func (c *Client) workerStart(ctx context.Context, in Request) (Lookup, error) {
+	var out Lookup
+	err := c.request(ctx, http.MethodPost, "/lookups", in, &out)
+	if err == nil && (!idPattern.MatchString(out.ID) || !validStatus(out.Status)) {
+		return Lookup{}, errors.New("lookup worker returned invalid lookup")
+	}
+	return out, err
+}
+
+func (c *Client) workerGet(ctx context.Context, id string) (Lookup, error) {
 	if !idPattern.MatchString(id) {
 		return Lookup{}, errors.New("invalid lookup id")
-	}
-	if c.native != nil {
-		return c.native.get(id)
 	}
 	var out Lookup
 	err := c.request(ctx, "GET", "/lookups/"+id, nil, &out)
@@ -187,32 +184,31 @@ func (c *Client) Get(ctx context.Context, id string) (Lookup, error) {
 	}
 	return out, err
 }
-func (c *Client) Verification(ctx context.Context, id string) (Verification, error) {
+
+func (c *Client) workerVerification(ctx context.Context, id string) (Verification, error) {
 	if !idPattern.MatchString(id) {
 		return Verification{}, errors.New("invalid lookup id")
-	}
-	if c.native != nil {
-		return Verification{}, &Error{409, "This lookup uses a native CAPTCHA in chat."}
 	}
 	var out Verification
 	err := c.request(ctx, "GET", "/lookups/"+id+"/verification", nil, &out)
 	return out, err
 }
-func (c *Client) Input(ctx context.Context, id string, in Input) (Lookup, error) {
-	if c.native != nil {
-		return Lookup{}, &Error{409, "Complete the native CAPTCHA directly in chat."}
-	}
-	valid := false
+
+func validInput(in Input) bool {
 	switch in.Type {
 	case "click":
-		valid = in.X >= 0 && in.X <= 4000 && in.Y >= 0 && in.Y <= 4000 && in.Key == "" && in.Text == ""
+		return in.X >= 0 && in.X <= 4000 && in.Y >= 0 && in.Y <= 4000 && in.Key == "" && in.Text == ""
 	case "key":
-		valid = len(in.Key) > 0 && len(in.Key) <= 32 && in.Text == "" && in.X == 0 && in.Y == 0
+		return len(in.Key) > 0 && len(in.Key) <= 32 && in.Text == "" && in.X == 0 && in.Y == 0
 	case "text":
-		valid = len(in.Text) > 0 && len(in.Text) <= 256 && in.Key == "" && in.X == 0 && in.Y == 0
+		return len(in.Text) > 0 && len(in.Text) <= 256 && in.Key == "" && in.X == 0 && in.Y == 0
 	}
-	if !idPattern.MatchString(id) || !valid {
-		return Lookup{}, errors.New("invalid lookup id or input")
+	return false
+}
+
+func (c *Client) workerInput(ctx context.Context, id string, in Input) (Lookup, error) {
+	if !idPattern.MatchString(id) || !validInput(in) {
+		return Lookup{}, &Error{400, "invalid lookup id or input"}
 	}
 	var out Lookup
 	err := c.request(ctx, "POST", "/lookups/"+id+"/input", in, &out)
@@ -221,25 +217,10 @@ func (c *Client) Input(ctx context.Context, id string, in Input) (Lookup, error)
 	}
 	return out, err
 }
-func (c *Client) Delete(ctx context.Context, id string) error {
+
+func (c *Client) workerDelete(ctx context.Context, id string) error {
 	if !idPattern.MatchString(id) {
 		return errors.New("invalid lookup id")
 	}
-	if c.native != nil {
-		c.native.mu.Lock()
-		delete(c.native.entries, id)
-		c.native.mu.Unlock()
-		return nil
-	}
 	return c.request(ctx, "DELETE", "/lookups/"+id, nil, nil)
-}
-
-func (c *Client) CompleteCaptcha(ctx context.Context, id, token string) (Lookup, error) {
-	if !idPattern.MatchString(id) || len(token) < 20 || len(token) > 24000 {
-		return Lookup{}, &Error{400, "Invalid lookup or verification token. Complete a fresh challenge."}
-	}
-	if c.native == nil {
-		return Lookup{}, &Error{409, "This lookup uses browser verification."}
-	}
-	return c.native.submit(ctx, c.httpClient(), id, token)
 }

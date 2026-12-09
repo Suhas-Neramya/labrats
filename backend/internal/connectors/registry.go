@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"gov-ai/backend/internal/connectors/contract"
+	"gov-ai/backend/internal/jobs"
 )
 
 // Registry holds the registered connectors. It is read-only after New.
@@ -20,6 +21,7 @@ type Registry struct {
 	owner      map[string]contract.Connector // service ID -> connector, connected services only
 	tools      []contract.Tool
 	byName     map[string]contract.Tool
+	jobs       *jobs.Manager
 }
 
 // New checks and registers connectors. Tool names must be "<agency>_<action>"

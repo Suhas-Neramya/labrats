@@ -53,7 +53,8 @@ func TestMCPStartReturnsCapabilityFromActualToolResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	answer, id, err := c.ReplyWithLookup(t.Context(), []Message{{Role: "user", Content: "Continue the requested lookup."}})
-	if err != nil || !strings.Contains(answer, "lookup has started") || id != "0123456789abcdef0123456789abcdef" {
+	// The id is the job's own capability, not the worker's lookup id.
+	if err != nil || !strings.Contains(answer, "lookup has started") || len(id) < 16 || id == "0123456789abcdef0123456789abcdef" {
 		t.Fatalf("answer=%q id=%q err=%v", answer, id, err)
 	}
 	if len(m.requests) != 1 {
