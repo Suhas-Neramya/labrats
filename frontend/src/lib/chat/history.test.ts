@@ -27,7 +27,8 @@ test('saving the open chat writes only its id, never message text', () => {
 
 test('the active chat id is ignored when absent or oversized', () => {
   assert.equal(loadActiveChatId(memoryStorage()), null);
-  assert.equal(loadActiveChatId(memoryStorage({ 'gov-ai.active-chat': 'x'.repeat(101) })), null);
+  assert.equal(loadActiveChatId(memoryStorage({ 'gov-ai.active-chat': 'x'.repeat(81) })), null);
+  assert.equal(loadActiveChatId(memoryStorage({ 'gov-ai.active-chat': '../x' })), null);
 });
 
 test('old stored chat bodies and recovery backups are purged; other keys stay', () => {

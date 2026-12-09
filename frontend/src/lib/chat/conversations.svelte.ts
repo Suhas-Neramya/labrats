@@ -14,7 +14,7 @@ export class Conversations {
 
   /** Remembers which chat is open. No message text is stored in the browser. */
   persist() {
-    try { saveActiveChatId(localStorage, this.activeId); } catch {}
+    try { saveActiveChatId(localStorage, this.activeId); } catch { /* best effort */ }
   }
 
   save(chat: SavedChat) {

@@ -71,17 +71,19 @@ export class ChatSession {
   /** Loads saved chats from the server; the returned cleanup cancels open requests. */
   start() {
     const { conversations } = this;
-    try {
-      purgeStoredChats(localStorage);
-      const id = loadActiveChatId(localStorage);
-      if (id) conversations.activeId = id;
-    } catch {}
+    try { purgeStoredChats(localStorage); } catch {}
+    let wanted: string | null = null;
+    try { wanted = loadActiveChatId(localStorage); } catch {}
     this.#initialized = true;
-    conversations.persist();
     const epoch = this.#epoch;
+    // The open chat is reopened only after the server copy is loaded, so a send before then cannot overwrite it with a partial chat.
     void conversations.sync(() => {
-      const active = conversations.find(conversations.activeId);
-      if (active && !this.busy && epoch === this.#epoch && !this.messages.length) this.#restore(active);
+      const active = wanted ? conversations.find(wanted) : undefined;
+      if (active && !this.busy && epoch === this.#epoch && !this.messages.length) {
+        conversations.activeId = active.id;
+        this.#restore(active);
+        void this.scrollToLatest();
+      }
     });
     this.documents.load();
 

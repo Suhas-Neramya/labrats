@@ -26,7 +26,7 @@ export function purgeStoredChats(storage: Keyed) {
 /** Only the id of the open chat is kept in the browser; it holds no message text. */
 export function loadActiveChatId(storage: Pick<Storage, 'getItem'>): string | null {
   const id = storage.getItem(ACTIVE_KEY);
-  return id && id.length <= 100 ? id : null;
+  return id && /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : null;
 }
 
 export function saveActiveChatId(storage: Pick<Storage, 'setItem'>, id: string) {
