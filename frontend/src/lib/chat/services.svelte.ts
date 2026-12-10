@@ -1,4 +1,4 @@
-import { isUpdateBatch, parseA2UI, surfaceIdOf } from '../a2ui/parser.ts';
+import { isChatProfile, isUpdateBatch, parseA2UI, surfaceIdOf } from '../a2ui/parser.ts';
 import { foldUpdates } from '../a2ui/updates.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { advanceForm, fetchFormStep, submitForm } from '../a2ui/forms.ts';
@@ -8,7 +8,7 @@ import { readDoenetsContent } from '../api/doenets.ts';
 import { requestExamLookupForm } from '../api/exams.ts';
 import type { DoenetsContent } from '../api/types.ts';
 
-type Host = { epoch: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; formChanged: () => void; contentShown: () => void; formSubmitted: (note: string, lookupId?: string) => void };
+type Host = { epoch: () => number; messageCount: () => number; busy: () => boolean; formShown: (profile: 'exam' | 'doenets') => Promise<void>; formChanged: () => void; contentShown: () => void; formSubmitted: (note: string, lookupId?: string) => void };
 type ExamContext = { exam?: 'al' | 'ol' | 'scholarship'; year?: string; surfaceId?: string };
 
 /** Official service forms and the public information retrieved through them. */
@@ -21,7 +21,9 @@ export class Services {
   /** The private result surface a submitted form returned; it is shown to the user and never saved. */
   result = $state<A2UIMessage[]>([]);
   /** Sensitive-value surfaces the user asked to see again. Each holds a placeholder handle only; the value is fetched on mount, shown to the user and never saved. */
-  revealed = $state<A2UIMessage[][]>([]);
+  revealed = $state<{ messages: A2UIMessage[]; anchor: number }[]>([]);
+  /** Messages that precede each revealed value and the result card, so each stays under the reply that produced it. The open form stays last: it is the live one and keeps its typed values. */
+  resultAnchor = $state(0);
   /** Values kept between the steps of a generated form; they stay in the browser until the last step submits. */
   #progress: FormProgress = { step: 0, values: {} };
   busy = $state(false);
@@ -37,7 +39,7 @@ export class Services {
     this.abort();
     this.#request = undefined;
     this.busy = false; this.error = ''; this.notice = '';
-    this.form = form; this.formUpdates = []; this.content = []; this.result = []; this.revealed = [];
+    this.form = form; this.formUpdates = []; this.content = []; this.result = []; this.revealed = []; this.resultAnchor = 0;
     this.#progress = { step: 0, values: {} };
   }
 
@@ -45,7 +47,7 @@ export class Services {
 
   async showForm(form: A2UIMessage[]) {
     const profile = parseA2UI(form)?.profile;
-    if (profile !== 'exam' && profile !== 'doenets' && profile !== 'form') { this.error = 'This form could not be displayed safely.'; return; }
+    if (!isChatProfile(profile)) { this.error = 'This form could not be displayed safely.'; return; }
     this.form = form; this.formUpdates = []; this.result = [];
     if (profile === 'form') { this.#progress = { step: 0, values: {} }; return; }
     await this.#host.formShown(profile);
@@ -56,15 +58,15 @@ export class Services {
    * form; update messages change the open surface in place and are dropped when
    * they are not allowed. Returns what happened.
    */
-  async accept(messages: A2UIMessage[]): Promise<'created' | 'updated' | 'deleted' | 'rejected'> {
+  async accept(messages: A2UIMessage[], anchor?: number): Promise<'created' | 'updated' | 'deleted' | 'rejected'> {
     if (!isUpdateBatch(messages)) {
       const profile = parseA2UI(messages)?.profile;
       if (profile === 'sensitive') {
         const id = surfaceIdOf(messages);
-        this.revealed = [...this.revealed.filter(item => surfaceIdOf(item) !== id), messages].slice(-3);
+        this.revealed = [...this.revealed.filter(item => surfaceIdOf(item.messages) !== id), { messages, anchor: anchor ?? this.#host.messageCount() }].slice(-3);
         return 'created';
       }
-      if (profile === 'exam' || profile === 'doenets' || profile === 'form') { await this.showForm(messages); return 'created'; }
+      if (isChatProfile(profile)) { await this.showForm(messages); return 'created'; }
       this.form = []; this.formUpdates = [];
       return 'rejected';
     }

@@ -169,14 +169,16 @@
     try { await onservice({ section, query, language: lang }); }
     finally { submitting = false; }
   }
+  // A result card is named by its own heading, so a request receipt is not announced as examination results.
+  const resultLabel = $derived((() => { const title = surface?.components.get('title')?.text; return typeof title === 'string' && title.startsWith('### ') ? title.slice(4) : 'Examination results'; })());
   const resultLike = $derived(Array.isArray(messages) && /^exam_result_/.test(String((messages[0] as any)?.createSurface?.surfaceId ?? '')));
 </script>
 
-{#if surface && runtime}
+{#if surface && runtime && runtime.surface.surfaceId === surface.surfaceId}
   {#if surface.profile === 'sensitive'}
     <SensitiveValue handle={surface.model.handle as string} label={(() => { const text = surface.components.get('label')?.text; return typeof text === 'string' ? text : 'Your value'; })()} {language} />
   {:else if surface.profile === 'result'}
-    <section class="a2ui-card a2ui-result" aria-label={t('Examination results')}>
+    <section class="a2ui-card a2ui-result" aria-label={t(resultLabel)}>
       <A2UITree {surface} values={model} {language} onchange={updateValue} />
     </section>
   {:else}
@@ -188,6 +190,7 @@
     </section>
   {/if}
 {:else if surface && !failed}
+  <!-- A new surface is drawn only once its own runtime exists; until then the old model must not meet the new components. -->
   <p class="a2ui-text" role="status" aria-busy="true">{t('Working…')}</p>
 {:else}
   <p class="a2ui-error" role="status">{t(resultLike ? 'These examination results could not be displayed safely.' : 'This interactive form could not be displayed safely. Ask Gov AI to show it again.')}</p>

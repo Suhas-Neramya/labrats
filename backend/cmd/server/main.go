@@ -276,7 +276,7 @@ func routes(client *chat.Client, worker *lookups.Client, mcpSvc *mcpserver.Serve
 		}
 		jsonResponse(w, 200, response)
 	})
-	return store.SessionMiddleware(mux)
+	return jsonErrors(store.SessionMiddleware(mux))
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, limit int64, out any) error {

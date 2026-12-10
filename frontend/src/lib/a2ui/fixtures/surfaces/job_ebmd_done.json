@@ -1,0 +1,60 @@
+{
+  "id": "job_fixture",
+  "serviceId": "ebmd-certificate-copy",
+  "status": "done",
+  "progress": [
+    {
+      "en": "Request submitted"
+    }
+  ],
+  "summary": "Request submitted. It is awaiting officer approval; the Registrar General's Department will text a payment link.",
+  "surface": [
+    {
+      "createSurface": {
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          {
+            "component": "Text",
+            "id": "title",
+            "text": "### Certificate request submitted",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "id",
+            "text": "Request ID: BC-2026-0001",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "next",
+            "text": "An officer will check availability and approve your request. The Registrar General's Department will then text a payment link to the phone you verified. Pay only on the official page that link opens.",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "link",
+            "text": "Official portal: https://online.ebmd.rgd.gov.lk/",
+            "variant": "caption"
+          },
+          {
+            "children": [
+              "title",
+              "id",
+              "next",
+              "link"
+            ],
+            "component": "Column",
+            "id": "root"
+          }
+        ],
+        "dataModel": {},
+        "surfaceId": "ebmd_result_0123456789abcdef01234567"
+      },
+      "version": "1.0"
+    }
+  ],
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

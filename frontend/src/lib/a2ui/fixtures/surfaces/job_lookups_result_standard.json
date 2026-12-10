@@ -1,0 +1,109 @@
+{
+  "id": "job_fixture",
+  "serviceId": "exams",
+  "status": "done",
+  "progress": [
+    {
+      "en": "Results received"
+    }
+  ],
+  "summary": "Results received. They are shown only to the user in the app, not to you.",
+  "surface": [
+    {
+      "createSurface": {
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          {
+            "children": [
+              "title",
+              "exam",
+              "year",
+              "candidate_name",
+              "subject_row_0",
+              "subject_row_1",
+              "details"
+            ],
+            "component": "Column",
+            "id": "root"
+          },
+          {
+            "component": "Text",
+            "id": "title",
+            "text": "### Examination results",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "exam",
+            "text": "G.C.E. Advanced Level",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "year",
+            "text": "2025",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "candidate_name",
+            "text": "Sample Candidate",
+            "variant": "body"
+          },
+          {
+            "children": [
+              "subject_0",
+              "grade_0"
+            ],
+            "component": "Row",
+            "id": "subject_row_0"
+          },
+          {
+            "component": "Text",
+            "id": "subject_0",
+            "text": "Physics",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "grade_0",
+            "text": "A",
+            "variant": "body"
+          },
+          {
+            "children": [
+              "subject_1",
+              "grade_1"
+            ],
+            "component": "Row",
+            "id": "subject_row_1"
+          },
+          {
+            "component": "Text",
+            "id": "subject_1",
+            "text": "Chemistry",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "grade_1",
+            "text": "B",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "details",
+            "text": "Z-score 1.2",
+            "variant": "caption"
+          }
+        ],
+        "dataModel": {},
+        "surfaceId": "exam_result_0123456789abcdef01234567"
+      },
+      "version": "1.0"
+    }
+  ],
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

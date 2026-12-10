@@ -97,4 +97,11 @@ export default {
   "Your chat, uploaded PDFs and images, and selected document text are shared with the AI provider. Lookup details go to the official results site; index numbers stay out of chat. Protected credentials stay hidden from AI. Never share secrets in chat.": "PDF மற்றும் படங்களிலிருந்து தகவலைப் பெற அவை AI சேவைக்கு அனுப்பப்படும். உங்கள் அரட்டையும் தேர்ந்தெடுத்த உரையும் அந்தச் சேவைக்கு அனுப்பப்படும். தேடல் விவரங்கள் அதிகாரப்பூர்வ முடிவு தளத்திற்கு நேரடியாகச் செல்லும். குறியீட்டு எண்கள் அரட்டையில் சேர்க்கப்படாது. ரகசியங்களை சாதாரண அரட்டையில் பகிர வேண்டாம்.",
   "Your message": "உங்கள் செய்தி",
   "Click the official verification challenge": "அதிகாரப்பூர்வ சரிபார்ப்பைச் சொடுக்கவும்",
+  "The service is temporarily unavailable. Please try again shortly.": "சேவை தற்காலிகமாகக் கிடைக்கவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.",
+  "The service sent a reply that could not be read. Please try again.": "சேவையின் பதிலைப் படிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "Could not reach the service. Check your connection and try again.": "சேவையை அடைய முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+  "This page or service is not available.": "இந்தப் பக்கம் அல்லது சேவை கிடைக்கவில்லை.",
+  "This request is not allowed here.": "இந்தக் கோரிக்கை இங்கு அனுமதிக்கப்படவில்லை.",
+  "That request is too large.": "அந்தக் கோரிக்கை மிகவும் பெரியது.",
+  "The request could not be completed.": "கோரிக்கையை முடிக்க முடியவில்லை.",
 } as Record<string, string>;

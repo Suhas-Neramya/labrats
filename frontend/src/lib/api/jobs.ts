@@ -14,6 +14,9 @@ export type Job = {
   surface?: A2UIMessage[];
 };
 
+/** Steps the card answers or explains itself. Only an image captcha and a captcha with a native widget are drawn from the verification; any other kind is shown as its prompt. */
+const stepKinds = ['otp', 'confirm', 'payment_handoff', 'upload'];
+const drawnAsChallenge = (pending: NonNullable<Job['pending']>) => pending.kind === 'captcha_image' || (pending.kind === 'captcha_click' && pending.widget?.type === 'hcaptcha');
 const statuses: Record<Job['status'], LookupStatus> = { running: 'loading', needs_input: 'awaiting_verification', done: 'complete', failed: 'failed', expired: 'failed' };
 
 /** Shows an exam lookup job as the lookup card expects it. Messages stay English keys for t(). */
@@ -26,7 +29,7 @@ export function toLookup(job: Job): Lookup {
     message: job.progress.at(-1)?.en ?? '',
     a2ui: job.surface,
     verification: widget?.type === 'hcaptcha' ? { type: 'hcaptcha', siteKey: widget.siteKey } : undefined,
-    step: job.pending && (kind === 'otp' || kind === 'confirm') ? { kind, prompt: job.pending.prompt.en } : undefined,
+    step: job.pending && !drawnAsChallenge(job.pending) ? { kind: (stepKinds.includes(kind as string) ? kind : 'other') as NonNullable<Lookup['step']>['kind'], prompt: job.pending.prompt.en, ...(job.pending.url ? { url: job.pending.url } : {}) } : undefined,
   };
 }
 

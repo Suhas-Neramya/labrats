@@ -97,4 +97,11 @@ export default {
   "Your chat, uploaded PDFs and images, and selected document text are shared with the AI provider. Lookup details go to the official results site; index numbers stay out of chat. Protected credentials stay hidden from AI. Never share secrets in chat.": "PDF සහ රූපවලින් තොරතුරු ලබාගැනීම සඳහා ඒවා AI සේවාව වෙත යවනු ලැබේ. ඔබගේ කතාබහ සහ තෝරාගත් ලේඛන පෙළද එම සේවාව වෙත යවනු ලැබේ. විභාග අංක නිල ප්‍රතිඵල වෙබ් අඩවියට පමණක් යවයි. රහස්‍ය තොරතුරු කතාබහට ඇතුළත් නොකරන්න.",
   "Your message": "ඔබගේ පණිවිඩය",
   "Click the official verification challenge": "නිල තහවුරු කිරීමේ පියවර ක්ලික් කරන්න",
+  "The service is temporarily unavailable. Please try again shortly.": "සේවාව තාවකාලිකව නොමැත. මඳ වේලාවකින් නැවත උත්සාහ කරන්න.",
+  "The service sent a reply that could not be read. Please try again.": "සේවාවෙන් ලැබුණු පිළිතුර කියවිය නොහැකි විය. නැවත උත්සාහ කරන්න.",
+  "Could not reach the service. Check your connection and try again.": "සේවාව වෙත ළඟා විය නොහැකි විය. ඔබගේ සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+  "This page or service is not available.": "මෙම පිටුව හෝ සේවාව නොමැත.",
+  "This request is not allowed here.": "මෙම ඉල්ලීමට මෙහි අවසර නැත.",
+  "That request is too large.": "එම ඉල්ලීම ඉතා විශාලය.",
+  "The request could not be completed.": "ඉල්ලීම සම්පූර්ණ කළ නොහැකි විය.",
 } as Record<string, string>;

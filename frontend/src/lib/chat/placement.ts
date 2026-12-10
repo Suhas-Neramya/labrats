@@ -13,11 +13,11 @@ export function formVisible(submitted: boolean, status: LookupStatus | undefined
 }
 
 /** Cards that sit directly under message `index` (never the last one: those render after the conversation). */
-export function cardsAfter(cards: Lookup[], index: number, count: number): Lookup[] {
+export function cardsAfter<T extends { anchor?: unknown }>(cards: T[], index: number, count: number): T[] {
   return cards.filter(card => lookupSlot(card.anchor, count) === index + 1 && index + 1 < count);
 }
 
-export function cardsAtEnd(cards: Lookup[], count: number): Lookup[] {
+export function cardsAtEnd<T extends { anchor?: unknown }>(cards: T[], count: number): T[] {
   return cards.filter(card => lookupSlot(card.anchor, count) >= count);
 }
 
