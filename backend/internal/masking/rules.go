@@ -5,7 +5,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // PIIKind names the sort of value a placeholder stands for.
@@ -42,17 +41,17 @@ const (
 )
 
 var (
-	nicOld      = regexp.MustCompile(`\b\d{9}[VvXx]\b`)
-	nicNew      = regexp.MustCompile(`\b\d{12}\b`)
-	phone       = regexp.MustCompile(`(?:\+\s?94|\b0094|\b0)[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}\b`)
-	passport    = regexp.MustCompile(`\b[A-Za-z]\d{7}\b`)
-	vehicle     = regexp.MustCompile(`\b(?:[A-Z]{2}\s)?[A-Z]{2,3}-\d{4}\b|\b\d{1,3}\s?(?i:sri)\s?\d{4}\b`)
-	examIndex   = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + indexWords + `)` + joiner + filler + `(\d+)`)
-	tinCtx      = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + tinWords + `)` + joiner + filler + `(\d+)`)
-	bankCtx     = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + bankWords + `)` + joiner + `(\d{3,}(?:[ -]\d{3,})*)`)
-	nonDigit    = regexp.MustCompile(`\D`)
-	sriLankaMob = regexp.MustCompile(`^7[0-8]\d{7}$`)
-	sriLankaTel = regexp.MustCompile(`^[1-689]\d{8}$`)
+	nicOld       = regexp.MustCompile(`\b\d{9}[VvXx]\b`)
+	nicLookalike = regexp.MustCompile(`\b(?:\d{9}[VvXx]|\d{12,13})\b`)
+	phone        = regexp.MustCompile(`(?:\+\s?94|\b0094|\b0)[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}\b`)
+	passport     = regexp.MustCompile(`\b[A-Za-z]\d{7}\b`)
+	vehicle      = regexp.MustCompile(`\b(?:[A-Z]{2}\s)?[A-Z]{2,3}-\d{4}\b|\b\d{1,3}\s?(?i:sri)\s?\d{4}\b`)
+	examIndex    = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + indexWords + `)` + joiner + filler + `(\d+)`)
+	tinCtx       = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + tinWords + `)` + joiner + filler + `(\d+)`)
+	bankCtx      = regexp.MustCompile(`(?:^|[^A-Za-z0-9])(?i:` + bankWords + `)` + joiner + `(\d{3,}(?:[ -]\d{3,})*)`)
+	nonDigit     = regexp.MustCompile(`\D`)
+	sriLankaMob  = regexp.MustCompile(`^7[0-8]\d{7}$`)
+	sriLankaTel  = regexp.MustCompile(`^[1-689]\d{8}$`)
 )
 
 // notPlate lists letter prefixes that look like a plate but are exam and paperwork terms.
@@ -93,12 +92,6 @@ func Detect(text string) []Match {
 			add(Match{loc[0], loc[1], KindNIC, key})
 		}
 	}
-	thisYear := time.Now().Year()
-	for _, loc := range nicNew.FindAllStringIndex(text, -1) {
-		if validNIC(text[loc[0]:loc[1]], thisYear) {
-			add(Match{loc[0], loc[1], KindNIC, text[loc[0]:loc[1]]})
-		}
-	}
 	for _, loc := range phone.FindAllStringIndex(text, -1) {
 		if key, ok := phoneKey(text[loc[0]:loc[1]]); ok {
 			add(Match{loc[0], loc[1], KindPhone, key})
@@ -113,14 +106,12 @@ func Detect(text string) []Match {
 		}
 		add(Match{loc[0], loc[1], KindVehicle, strings.ToUpper(strings.Join(strings.Fields(text[loc[0]:loc[1]]), ""))})
 	}
+	// Fail toward masking: an NIC-shaped value that failed validation (a typo) is still an identifier.
+	for _, loc := range nicLookalike.FindAllStringIndex(text, -1) {
+		add(Match{loc[0], loc[1], KindNIC, strings.ToUpper(text[loc[0]:loc[1]])})
+	}
 	sort.Slice(found, func(i, j int) bool { return found[i].Start < found[j].Start })
 	return found
-}
-
-// validNIC checks a 12-digit NIC: year, then a day of year (women add 500).
-func validNIC(s string, thisYear int) bool {
-	year := atoi(s[:4])
-	return year >= 1900 && year <= thisYear && validDay(year, atoi(s[4:7]))
 }
 
 func validDay(year, day int) bool {
