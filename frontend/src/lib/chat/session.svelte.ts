@@ -2,6 +2,7 @@ import { tick } from 'svelte';
 import { surfaceIdOf } from '../a2ui/parser.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
+import { resolveSensitiveValues } from '../api/sensitive.ts';
 import { deleteLookup, getLookup } from '../api/jobs.ts';
 import type { Message } from '../api/types.ts';
 import { renderer } from '../content/renderer.svelte.ts';
@@ -12,6 +13,8 @@ import { loadActiveChatId, purgeStoredChats, savableSurface } from './history.ts
 import type { SavedChat } from './history.ts';
 import { LookupController } from './lookup.svelte.ts';
 import { saveLookups } from './placement.ts';
+import { ownHandles } from './placeholders.ts';
+import type { Resolved } from './placeholders.ts';
 import { Services } from './services.svelte.ts';
 
 type ChatReply = { message: string; mode: string; jobId?: string; a2ui?: A2UIMessage[] };
@@ -24,6 +27,8 @@ const formContext: Record<'exam' | 'doenets', Message[]> = {
 /** The open conversation; coordinates lookups, services, documents and history. */
 export class ChatSession {
   messages = $state<Message[]>([]);
+  /** Own values for placeholders in a reloaded chat; memory only. */
+  resolved = $state<Resolved>({});
   /** The form whose submission started the open lookup; it stays out of the way until that lookup fails. */
   submittedForm = $state<A2UIMessage[] | null>(null);
   input = $state('');
@@ -193,16 +198,29 @@ export class ChatSession {
     this.submittedForm = null;
     this.conversations.activeId = id;
     this.documents.selected = [];
+    this.resolved = {};
     this.messages = []; this.input = ''; this.error = ''; this.busy = false;
   }
 
   #restore(chat: SavedChat | undefined) {
     if (!chat) return;
+    this.resolved = {};
     this.messages = chat.messages;
+    void this.#resolveOwn(chat.id, chat.messages);
     this.services.form = chat.a2ui ?? [];
     this.documents.selected = chat.documentIds ?? [];
     if (chat.lookup) this.lookup.show(chat.lookup);
     this.submittedForm = chat.lookup ? this.services.form : null;
+  }
+
+  async #resolveOwn(chatId: string, messages: Message[]) {
+    const handles = ownHandles(messages);
+    if (!handles.length) return;
+    const epoch = this.#epoch;
+    try {
+      const values = await resolveSensitiveValues(chatId, handles);
+      if (epoch === this.#epoch) this.resolved = values;
+    } catch {}
   }
 
   async #openLookup(id: string, epoch: number, anchor: number) {

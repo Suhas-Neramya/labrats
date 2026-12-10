@@ -5,3 +5,16 @@ export function revealSensitiveValue(handle: string, signal?: AbortSignal) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }), signal,
   });
 }
+
+const BATCH = 50; // server cap: resolveMaxIDs
+
+export async function resolveSensitiveValues(chatId: string, handles: string[], signal?: AbortSignal): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < handles.length; i += BATCH) {
+    const { values } = await api<{ values: Record<string, { kind: string; value: string }> }>('/api/sensitive-values/resolve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId, handles: handles.slice(i, i + BATCH) }), signal,
+    });
+    for (const [handle, item] of Object.entries(values)) out[handle] = item.value;
+  }
+  return out;
+}
