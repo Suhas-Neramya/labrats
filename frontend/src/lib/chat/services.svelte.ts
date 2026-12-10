@@ -1,4 +1,4 @@
-import { isUpdateBatch, parseA2UI } from '../a2ui/parser.ts';
+import { isUpdateBatch, parseA2UI, surfaceIdOf } from '../a2ui/parser.ts';
 import { foldUpdates } from '../a2ui/updates.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { advanceForm, fetchFormStep, submitForm } from '../a2ui/forms.ts';
@@ -20,6 +20,8 @@ export class Services {
   content = $state<DoenetsContent[]>([]);
   /** The private result surface a submitted form returned; it is shown to the user and never saved. */
   result = $state<A2UIMessage[]>([]);
+  /** Sensitive-value surfaces the user asked to see again. Each holds a placeholder handle only; the value is fetched on mount, shown to the user and never saved. */
+  revealed = $state<A2UIMessage[][]>([]);
   /** Values kept between the steps of a generated form; they stay in the browser until the last step submits. */
   #progress: FormProgress = { step: 0, values: {} };
   busy = $state(false);
@@ -35,7 +37,7 @@ export class Services {
     this.abort();
     this.#request = undefined;
     this.busy = false; this.error = ''; this.notice = '';
-    this.form = form; this.formUpdates = []; this.content = []; this.result = [];
+    this.form = form; this.formUpdates = []; this.content = []; this.result = []; this.revealed = [];
     this.#progress = { step: 0, values: {} };
   }
 
@@ -57,6 +59,11 @@ export class Services {
   async accept(messages: A2UIMessage[]): Promise<'created' | 'updated' | 'deleted' | 'rejected'> {
     if (!isUpdateBatch(messages)) {
       const profile = parseA2UI(messages)?.profile;
+      if (profile === 'sensitive') {
+        const id = surfaceIdOf(messages);
+        this.revealed = [...this.revealed.filter(item => surfaceIdOf(item) !== id), messages].slice(-3);
+        return 'created';
+      }
       if (profile === 'exam' || profile === 'doenets' || profile === 'form') { await this.showForm(messages); return 'created'; }
       this.form = []; this.formUpdates = [];
       return 'rejected';

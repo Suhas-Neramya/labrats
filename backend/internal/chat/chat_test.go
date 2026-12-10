@@ -560,6 +560,29 @@ func TestShowSensitiveValueReachesTheUserNotTheModel(t *testing.T) {
 	}
 }
 
+func TestWhatWasMyNICShowsTheSurfaceForEveryNICShape(t *testing.T) {
+	for _, nic := range []string{"912345678V", "200012345678", "1220934811234"} {
+		t.Run(nic, func(t *testing.T) {
+			var got []string
+			m := &placeholderCopier{tool: "show_sensitive_value", arg: "handle"}
+			c := unmaskingClient(t, m, &got)
+			ctx := masking.WithScope(t.Context(), masking.Scope{OwnerID: "o1", ChatID: "c1"})
+			answer, err := c.ReplyWithDocumentsLanguage(ctx, []Message{
+				{Role: "user", Content: "Hi My Nic is " + nic}, {Role: "assistant", Content: "Hello."}, {Role: "user", Content: "what was my NIC"},
+			}, nil, "en")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(answer.A2UI) != 1 || !nicPlaceholder.Match(answer.A2UI[0]) || strings.Contains(string(answer.A2UI[0]), nic) {
+				t.Fatalf("want one surface that holds the handle and not the value: %s", answer.A2UI)
+			}
+			if seen := modelSaw(&m.scriptedModel); strings.Contains(seen, nic) {
+				t.Fatalf("model saw the raw value:\n%s", seen)
+			}
+		})
+	}
+}
+
 func TestDocumentWithNICReachesModelMasked(t *testing.T) {
 	m := &scriptedModel{responses: []*genai.Content{genai.NewContentFromText("Noted", genai.RoleModel)}}
 	c := maskedClient(t, m)
