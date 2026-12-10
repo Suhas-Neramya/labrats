@@ -18,7 +18,7 @@ func ResultSurface(requestID string) ([]json.RawMessage, error) {
 		a2ui.Heading("title", "Certificate request submitted"),
 		a2ui.Text("id", "Request ID: "+requestID, "body"),
 		a2ui.Text("next", "An officer will check availability and approve your request. The Registrar General's Department will then text a payment link to the phone you verified. Pay only on the official page that link opens.", "body"),
-		a2ui.Text("link", "Official portal: ["+OfficialURL+"]("+OfficialURL+")", "caption"),
+		a2ui.Text("link", "Official portal: "+OfficialURL, "caption"),
 		a2ui.Column("root", []string{"title", "id", "next", "link"}),
 	)
 	return s.Messages()

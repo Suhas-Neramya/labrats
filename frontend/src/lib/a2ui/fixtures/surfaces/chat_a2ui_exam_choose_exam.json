@@ -1,0 +1,89 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "exam",
+            "prepare"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Start an examination results lookup",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/exam"
+                  }
+                }
+              },
+              "message": "Choose an examination."
+            }
+          ],
+          "component": "ChoicePicker",
+          "id": "exam",
+          "label": "Examination",
+          "options": [
+            {
+              "label": "Official A/L",
+              "value": "al"
+            },
+            {
+              "label": "Official O/L",
+              "value": "ol"
+            },
+            {
+              "label": "Official Scholarship",
+              "value": "scholarship"
+            }
+          ],
+          "value": {
+            "@path": "/exam"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "exam": {
+                  "@path": "/exam"
+                }
+              },
+              "name": "prepareExamLookup"
+            }
+          },
+          "child": "prepare_label",
+          "component": "Button",
+          "id": "prepare",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "prepare_label",
+          "text": "Continue",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "exam": [],
+        "index": "",
+        "year": []
+      },
+      "surfaceId": "exam_lookup_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

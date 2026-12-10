@@ -1,0 +1,169 @@
+{
+  "base": [
+    {
+      "createSurface": {
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          {
+            "children": [
+              "title",
+              "exam",
+              "year",
+              "index_hint",
+              "index",
+              "submit"
+            ],
+            "component": "Column",
+            "id": "root"
+          },
+          {
+            "component": "Text",
+            "id": "title",
+            "text": "### Start an examination results lookup",
+            "variant": "body"
+          },
+          {
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/exam"
+                    }
+                  }
+                },
+                "message": "Choose an examination."
+              }
+            ],
+            "component": "ChoicePicker",
+            "id": "exam",
+            "label": "Examination",
+            "options": [
+              {
+                "label": "Official A/L",
+                "value": "al"
+              },
+              {
+                "label": "Official O/L",
+                "value": "ol"
+              },
+              {
+                "label": "Official Scholarship",
+                "value": "scholarship"
+              }
+            ],
+            "value": {
+              "@path": "/exam"
+            },
+            "variant": "mutuallyExclusive"
+          },
+          {
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/year"
+                    }
+                  }
+                },
+                "message": "Choose an offered year."
+              }
+            ],
+            "component": "ChoicePicker",
+            "id": "year",
+            "label": "Year",
+            "options": [
+              {
+                "label": "2025",
+                "value": "2025"
+              }
+            ],
+            "value": {
+              "@path": "/year"
+            },
+            "variant": "mutuallyExclusive"
+          },
+          {
+            "component": "Text",
+            "id": "index_hint",
+            "text": "Index numbers for this examination have 7 digits.",
+            "variant": "caption"
+          },
+          {
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "regex",
+                  "args": {
+                    "pattern": "^\\d{7}$",
+                    "value": {
+                      "@path": "/index"
+                    }
+                  }
+                },
+                "message": "Enter a valid index number."
+              }
+            ],
+            "component": "TextField",
+            "id": "index",
+            "label": "Index number",
+            "value": {
+              "@path": "/index"
+            },
+            "variant": "shortText"
+          },
+          {
+            "action": {
+              "event": {
+                "context": {
+                  "exam": {
+                    "@path": "/exam"
+                  },
+                  "index": {
+                    "@path": "/index"
+                  },
+                  "year": {
+                    "@path": "/year"
+                  }
+                },
+                "name": "submitExamLookup"
+              }
+            },
+            "child": "submit_label",
+            "component": "Button",
+            "id": "submit",
+            "variant": "primary"
+          },
+          {
+            "component": "Text",
+            "id": "submit_label",
+            "text": "Continue",
+            "variant": "body"
+          }
+        ],
+        "dataModel": {
+          "exam": [
+            "al"
+          ],
+          "index": "",
+          "year": [
+            "2025"
+          ]
+        },
+        "surfaceId": "exam_lookup_0123456789abcdef01234567"
+      },
+      "version": "1.0"
+    }
+  ],
+  "updates": [
+    {
+      "deleteSurface": {
+        "surfaceId": "exam_lookup_0123456789abcdef01234567"
+      },
+      "version": "1.0"
+    }
+  ]
+}

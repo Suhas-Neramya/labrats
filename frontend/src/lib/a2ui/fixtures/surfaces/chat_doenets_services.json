@@ -1,0 +1,179 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "description",
+            "section",
+            "language",
+            "query",
+            "continue"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Government services",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "description",
+          "text": "Selecting examination results opens the protected form. This browser reads official information only; external workflows are not submitted here.",
+          "variant": "body"
+        },
+        {
+          "component": "ChoicePicker",
+          "id": "section",
+          "label": "Government service",
+          "options": [
+            {
+              "label": "Examination results · lookup",
+              "value": "examresults"
+            },
+            {
+              "label": "Examination calendar · read",
+              "value": "examcalendar"
+            },
+            {
+              "label": "Downloads · read",
+              "value": "downloads"
+            },
+            {
+              "label": "Gallery · read",
+              "value": "gallery"
+            },
+            {
+              "label": "Contact us · external",
+              "value": "contactus"
+            },
+            {
+              "label": "Tell the Commissioner · external",
+              "value": "tellcommissioner"
+            },
+            {
+              "label": "Procurement notices · read",
+              "value": "procurementnotices"
+            },
+            {
+              "label": "Services · read",
+              "value": "services"
+            },
+            {
+              "label": "News · read",
+              "value": "news"
+            },
+            {
+              "label": "Articles · read",
+              "value": "articles"
+            },
+            {
+              "label": "Evaluation reports · read",
+              "value": "evaluationreports"
+            },
+            {
+              "label": "Past papers · read",
+              "value": "pastpapers"
+            },
+            {
+              "label": "Other examination results · external",
+              "value": "otherexamresults"
+            },
+            {
+              "label": "Statistics · read",
+              "value": "statistics"
+            },
+            {
+              "label": "Applications called examinations · read",
+              "value": "applicationcalledexams"
+            },
+            {
+              "label": "Results released · read",
+              "value": "resultsreleased"
+            }
+          ],
+          "value": {
+            "@path": "/section"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "component": "ChoicePicker",
+          "id": "language",
+          "label": "Language",
+          "options": [
+            {
+              "label": "English",
+              "value": "en"
+            },
+            {
+              "label": "සිංහල",
+              "value": "si"
+            },
+            {
+              "label": "தமிழ்",
+              "value": "ta"
+            }
+          ],
+          "value": {
+            "@path": "/language"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "component": "TextField",
+          "id": "query",
+          "label": "Search official information (optional)",
+          "value": {
+            "@path": "/query"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "language": {
+                  "@path": "/language"
+                },
+                "query": {
+                  "@path": "/query"
+                },
+                "section": {
+                  "@path": "/section"
+                }
+              },
+              "name": "readDoenetsService"
+            }
+          },
+          "child": "continue_label",
+          "component": "Button",
+          "id": "continue",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "continue_label",
+          "text": "Continue",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "language": [
+          "en"
+        ],
+        "query": "",
+        "section": [
+          "news"
+        ]
+      },
+      "surfaceId": "doenets_services_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

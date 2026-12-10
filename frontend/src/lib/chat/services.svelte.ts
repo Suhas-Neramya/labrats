@@ -1,4 +1,4 @@
-import { isUpdateBatch, parseA2UI } from '../a2ui/parser.ts';
+import { isChatProfile, isUpdateBatch, parseA2UI } from '../a2ui/parser.ts';
 import { foldUpdates } from '../a2ui/updates.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { advanceForm, fetchFormStep, submitForm } from '../a2ui/forms.ts';
@@ -43,7 +43,7 @@ export class Services {
 
   async showForm(form: A2UIMessage[]) {
     const profile = parseA2UI(form)?.profile;
-    if (profile !== 'exam' && profile !== 'doenets' && profile !== 'form') { this.error = 'This form could not be displayed safely.'; return; }
+    if (!isChatProfile(profile)) { this.error = 'This form could not be displayed safely.'; return; }
     this.form = form; this.formUpdates = []; this.result = [];
     if (profile === 'form') { this.#progress = { step: 0, values: {} }; return; }
     await this.#host.formShown(profile);
@@ -57,7 +57,7 @@ export class Services {
   async accept(messages: A2UIMessage[]): Promise<'created' | 'updated' | 'deleted' | 'rejected'> {
     if (!isUpdateBatch(messages)) {
       const profile = parseA2UI(messages)?.profile;
-      if (profile === 'exam' || profile === 'doenets' || profile === 'form') { await this.showForm(messages); return 'created'; }
+      if (isChatProfile(profile)) { await this.showForm(messages); return 'created'; }
       this.form = []; this.formUpdates = [];
       return 'rejected';
     }

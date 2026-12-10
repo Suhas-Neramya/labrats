@@ -1,0 +1,25 @@
+{
+  "id": "job_fixture",
+  "serviceId": "exams",
+  "status": "needs_input",
+  "pending": {
+    "kind": "captcha_click",
+    "prompt": {
+      "en": "Complete verification below to retrieve your results."
+    },
+    "widget": {
+      "type": "hcaptcha",
+      "siteKey": "883479e0-e276-482c-915f-00b65eaa4356"
+    },
+    "expiresAt": "0001-01-01T00:00:00Z"
+  },
+  "progress": [
+    {
+      "en": "Complete verification below to retrieve your results."
+    }
+  ],
+  "summary": "Waiting for the user to complete human verification in the app.",
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

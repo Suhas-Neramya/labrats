@@ -1,0 +1,21 @@
+{
+  "id": "job_fixture",
+  "serviceId": "ebmd-certificate-copy",
+  "status": "needs_input",
+  "pending": {
+    "kind": "confirm",
+    "prompt": {
+      "en": "Check your request, then confirm to submit it to the portal.\nCertificate: birth. District: Colombo."
+    },
+    "expiresAt": "0001-01-01T00:00:00Z"
+  },
+  "progress": [
+    {
+      "en": "Ready to submit"
+    }
+  ],
+  "summary": "Waiting for the person to confirm the request before it is submitted.",
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

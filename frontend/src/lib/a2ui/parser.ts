@@ -31,6 +31,8 @@ export type A2UISurface = {
 
 export const A2UI_VERSION = '1.0';
 export const A2UI_CATALOG = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+/** The profiles a chat reply may open as the form of the conversation; others are drawn by the card that carries them. */
+export const isChatProfile = (profile?: A2UISurface['profile']): profile is 'exam' | 'doenets' | 'form' => profile === 'exam' || profile === 'doenets' || profile === 'form';
 const examValues = new Set(['al', 'ol', 'scholarship']);
 const serviceSections = new Set([
   'examresults', 'examcalendar', 'downloads', 'gallery', 'contactus', 'tellcommissioner',
@@ -41,7 +43,8 @@ const languages = new Set(['en', 'si', 'ta']);
 const profiles = [
   ['exam', /^exam_lookup_[a-f0-9]{24}$/],
   ['doenets', /^doenets_services_[a-f0-9]{24}$/],
-  ['result', /^exam_result_[a-f0-9]{24}$/],
+  // Read-only result cards: the examination result, and the eBMD request receipt (static text, no data model).
+  ['result', /^(?:exam|ebmd)_result_[a-f0-9]{24}$/],
   ['sensitive', /^sensitive_value_[a-f0-9]{24}$/],
 ] as const;
 const placeholderPattern = /^⟦pii:[a-z_]+:[0-9a-f]{32}⟧$/;

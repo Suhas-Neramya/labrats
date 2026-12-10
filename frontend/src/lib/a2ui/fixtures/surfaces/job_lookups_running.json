@@ -1,0 +1,14 @@
+{
+  "id": "job_fixture",
+  "serviceId": "exams",
+  "status": "running",
+  "progress": [
+    {
+      "en": "Opening the official results page"
+    }
+  ],
+  "summary": "running",
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

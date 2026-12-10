@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { isUpdateBatch, parseA2UI, surfaceIdOf } from '../a2ui/parser.ts';
+import { surfaceIdOf } from '../a2ui/parser.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
 import { deleteLookup, getLookup } from '../api/jobs.ts';
@@ -125,9 +125,9 @@ export class ChatSession {
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
       const surface = Array.isArray(result.a2ui) ? result.a2ui : undefined;
-      const update = surface ? isUpdateBatch(surface) : false;
       const reply = this.messages.length - 1;
-      if (surface && await this.services.accept(surface) === 'rejected' && !update && !parseA2UI(surface)) {
+      // Whatever the host refuses (a form, an update, a card it does not show), the reply's "below" must not point at nothing.
+      if (surface && await this.services.accept(surface) === 'rejected') {
         console.warn('a2ui: surface dropped by the policy layer', { surfaceId: surfaceIdOf(surface), messages: surface.length });
         this.messages = this.messages.map((message, i) => i === reply ? { ...message, content: 'I could not display that form safely. Please try again, or use the official website.' } : message);
       }
