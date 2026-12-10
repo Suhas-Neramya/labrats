@@ -92,3 +92,7 @@
 .a2ui-secure { display: flex; align-items: center; gap: 6px; margin: 0; }
 .a2ui-secure-icon { display: inline-flex; flex: none; }
 .a2ui-secure-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.a2ui-sensitive { display: grid; gap: 8px; }
+.a2ui-sensitive .a2ui-label { margin: 0; }
+.a2ui-sensitive .a2ui-value { color: var(--text); font-size: 18px; font-weight: 600; letter-spacing: 0.4px; }

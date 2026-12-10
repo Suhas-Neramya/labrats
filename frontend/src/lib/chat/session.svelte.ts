@@ -50,6 +50,7 @@ export class ChatSession {
   });
   services = new Services({
     epoch: () => this.#epoch,
+    messageCount: () => this.messages.length,
     busy: () => this.busy,
     formShown: async profile => {
       if (!this.messages.length) this.messages = [...formContext[profile]];
@@ -60,6 +61,7 @@ export class ChatSession {
     contentShown: () => { void this.scrollToLatest(); },
     formSubmitted: (note, lookupId) => {
       this.messages = [...this.messages, { role: 'user', content: 'I submitted the form.' }, { role: 'assistant', content: note }];
+      this.services.resultAnchor = this.messages.length;
       this.save();
       if (lookupId) void this.#openLookup(lookupId, this.#epoch, this.messages.length);
       void this.scrollToLatest();
@@ -127,7 +129,7 @@ export class ChatSession {
       const surface = Array.isArray(result.a2ui) ? result.a2ui : undefined;
       const reply = this.messages.length - 1;
       // Whatever the host refuses (a form, an update, a card it does not show), the reply's "below" must not point at nothing.
-      if (surface && await this.services.accept(surface) === 'rejected') {
+      if (surface && await this.services.accept(surface, this.messages.length) === 'rejected') {
         console.warn('a2ui: surface dropped by the policy layer', { surfaceId: surfaceIdOf(surface), messages: surface.length });
         this.messages = this.messages.map((message, i) => i === reply ? { ...message, content: 'I could not display that form safely. Please try again, or use the official website.' } : message);
       }

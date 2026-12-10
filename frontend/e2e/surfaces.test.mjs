@@ -105,3 +105,23 @@ test('a finished lookup shows the result card, not only its heading', async () =
   await page.getByText('Physics').waitFor();
   await page.getByText('Chemistry').waitFor();
 });
+
+test('a revealed value stays under the reply that produced it as the chat goes on', async () => {
+  await open({
+    'POST /api/chat': () => requests.filter((request) => request === 'POST /api/chat').length === 1
+      ? { message: "Your value is shown below, only to you. I can't see it.", a2ui: fixture('chat_a2ui_sensitive_value') }
+      : { message: 'You are welcome.' },
+    'POST /api/sensitive-values/reveal': { kind: 'nic', value: '199123405678' },
+  });
+  await say('what was my NIC');
+  await page.getByText('199123405678').waitFor();
+  await say('Thank you');
+  await page.getByText('You are welcome.').first().waitFor();
+  await say('Thanks again');
+  await page.getByText('You are welcome.').nth(1).waitFor();
+  const order = await page.evaluate(() => {
+    const top = (text) => [...document.querySelectorAll('.chat-scroll *')].filter((el) => el.children.length === 0 && el.textContent.includes(text)).map((el) => el.getBoundingClientRect().top)[0];
+    return { reply: top('only to you'), value: top('199123405678'), next: top('Thank you') };
+  });
+  assert.ok(order.reply < order.value && order.value < order.next, `the card moved: ${JSON.stringify(order)}`);
+});
