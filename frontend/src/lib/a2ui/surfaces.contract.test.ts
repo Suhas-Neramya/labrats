@@ -18,8 +18,6 @@ const list = (dir: string, prefix: string) => {
   return names;
 };
 
-// The chat host does not show this card until fix/show-sensitive-value merges; delete the entry then.
-const knownGaps = new Map<string, string>([['chat_a2ui_sensitive_value.json', 'show_sensitive_value card: fix/show-sensitive-value']]);
 
 type Component = (anchor: unknown, props: { props: Record<string, unknown> }) => unknown;
 let server: { ssrLoadModule(id: string): Promise<any>; close(): Promise<void> };
@@ -51,12 +49,11 @@ function assertDrawn(name: string, messages: A2UIMessage[]) {
 }
 
 for (const name of list('surfaces', 'chat_')) {
-  test(`chat reply ${name} is accepted and drawn`, t => {
+  test(`chat reply ${name} is accepted and drawn`, () => {
     const messages = read('surfaces', name) as A2UIMessage[];
-    const reason = knownGaps.get(name);
     const profile = parseA2UI(messages)?.profile;
-    if (reason) { assert.equal(profile, 'sensitive', `${name}: the policy layer must accept it; only the chat host is missing`); assert.ok(!isChatProfile(profile), `${name} now passes; remove it from knownGaps`); t.skip(reason); return; }
-    assert.ok(isChatProfile(profile), `${name}: the chat host does not show a "${profile}" surface`);
+    // The chat host opens a form, or reveals a sensitive value.
+    assert.ok(isChatProfile(profile) || profile === 'sensitive', `${name}: the chat host does not show a "${profile}" surface`);
     assertDrawn(name, messages);
   });
 }

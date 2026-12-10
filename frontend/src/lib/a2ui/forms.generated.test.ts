@@ -27,3 +27,12 @@ test('a reply that carries several createSurface messages is dropped whole, so g
   assert.ok(steps.length > 1);
   assert.equal(parseA2UI(steps), null);
 });
+
+// Written by the same `UPDATE_FIXTURES=1 go test ./internal/a2ui`: the reveal surface exactly as the Go builder emits it.
+test('the policy layer accepts the sensitive_value surface the Go builder emits', () => {
+  const messages = JSON.parse(readFileSync(new URL('./fixtures/sensitive_value.json', import.meta.url), 'utf8'));
+  const surface = parseA2UI(messages);
+  assert.ok(surface, 'sensitive_value was dropped by the parser');
+  assert.equal(surface.profile, 'sensitive');
+  assert.match(String(surface.model.handle), /^⟦pii:[a-z_]+:[0-9a-f]{32}⟧$/);
+});
