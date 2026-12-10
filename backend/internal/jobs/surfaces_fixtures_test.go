@@ -8,8 +8,7 @@ import (
 	"gov-ai/backend/internal/connectors/contract"
 )
 
-// TestHumanStepFixtures keeps a job for every human step kind the contract
-// names, even those no connector emits yet: the card must show each one.
+// Payment and upload steps have no producer yet; the card must still show them.
 func TestHumanStepFixtures(t *testing.T) {
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	steps := map[contract.HumanStepKind]HumanStep{

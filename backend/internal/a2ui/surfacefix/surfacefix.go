@@ -1,6 +1,3 @@
-// Package surfacefix keeps the surfaces and jobs the backend can emit as JSON
-// fixtures that the frontend contract test (surfaces.contract.test.ts) feeds to
-// its parser and renderer. Only tests import it.
 package surfacefix
 
 import (
@@ -13,7 +10,6 @@ import (
 	"testing"
 )
 
-// Dir is the fixture directory, found from this file so any test package can use it.
 var Dir = func() string {
 	_, file, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "frontend", "src", "lib", "a2ui", "fixtures", "surfaces")
@@ -21,8 +17,7 @@ var Dir = func() string {
 
 var randomID = regexp.MustCompile(`_[0-9a-f]{24}`)
 
-// Check compares the fixtures with the given prefix on disk with want (name
-// without extension to value). UPDATE_FIXTURES=1 rewrites them.
+// UPDATE_FIXTURES=1 rewrites the fixtures instead of comparing them.
 func Check(t *testing.T, prefix string, want map[string]any) {
 	t.Helper()
 	if len(want) == 0 {

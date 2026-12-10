@@ -25,13 +25,11 @@ const composedLayout = `{"components":[
  {"id":"grade","component":"Text","text":{"@path":"grade"}},
  {"id":"note","component":"Text","text":{"@path":"/result/details"},"variant":"caption"}]}`
 
-// jobOf shows an update the way the jobs API returns it.
 func jobOf(u jobs.Update) jobs.Job {
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	return jobs.Job{ID: "job_fixture", ServiceID: "exams", Status: u.Status, Pending: u.Pending, Progress: []contract.I18n{u.Progress}, Summary: u.Summary, Surface: u.Surface, CreatedAt: at, UpdatedAt: at, ExpiresAt: at}
 }
 
-// TestJobSurfaceFixtures keeps the lookup job states the UI card must show.
 func TestJobSurfaceFixtures(t *testing.T) {
 	result := &Result{Exam: "G.C.E. Advanced Level", Year: "2025", CandidateName: "Sample Candidate", Details: "Z-score 1.2", Subjects: []Subject{{Subject: "Physics", Grade: "A"}, {Subject: "Chemistry", Grade: "B"}}}
 	layout, err := a2ui.ParseLayout([]byte(composedLayout))

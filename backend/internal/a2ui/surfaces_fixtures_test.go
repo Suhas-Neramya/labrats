@@ -7,8 +7,6 @@ import (
 	"gov-ai/backend/internal/a2ui/surfacefix"
 )
 
-// TestChatSurfaceFixtures keeps every surface a chat reply or an exam/service
-// route can carry as a fixture for the frontend contract test.
 func TestChatSurfaceFixtures(t *testing.T) {
 	const placeholder = "⟦pii:student_id:0123456789abcdef0123456789abcdef⟧"
 	sensitive, err := SensitiveValue(placeholder, "Your student ID")
@@ -24,7 +22,6 @@ func TestChatSurfaceFixtures(t *testing.T) {
 	}
 	surfacefix.Check(t, "chat_a2ui_", chat)
 
-	// An update batch is stored with the surface it changes.
 	base := ExamLookup("al", "2025", "", testExams, yearsOf("al"))
 	var id struct {
 		CreateSurface struct {

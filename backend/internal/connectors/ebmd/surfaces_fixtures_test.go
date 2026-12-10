@@ -15,7 +15,6 @@ func jobOf(u jobs.Update) jobs.Job {
 	return jobs.Job{ID: "job_fixture", ServiceID: ServiceID, Status: u.Status, Pending: u.Pending, Progress: []contract.I18n{u.Progress}, Summary: u.Summary, Surface: u.Surface, CreatedAt: at, UpdatedAt: at, ExpiresAt: at}
 }
 
-// TestJobSurfaceFixtures keeps each state the eBMD job can reach, as the jobs API returns it.
 func TestJobSurfaceFixtures(t *testing.T) {
 	states := map[string]string{
 		"running": `{"status":"running","message":"Sending the PIN"}`,

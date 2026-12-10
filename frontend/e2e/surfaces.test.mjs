@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
-// Backend surfaces in the real UI, with the API mocked by the fixtures the Go tests write.
 const fixture = (name) => JSON.parse(readFileSync(new URL(`../src/lib/a2ui/fixtures/surfaces/${name}.json`, import.meta.url), 'utf8'));
 let server, browser, page, url, errors, warnings, requests;
 
@@ -20,7 +19,6 @@ after(async () => {
 
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-/** Opens a fresh page; `api` maps "METHOD /path" to a body or a function returning one. */
 async function open(api) {
   page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   errors = []; warnings = []; requests = [];
@@ -87,6 +85,7 @@ for (const kind of ['payment_handoff', 'upload']) {
     await page.getByText(job.pending.prompt.en).waitFor();
     if (job.pending.url) assert.equal(await page.getByRole('link', { name: job.pending.url }).count(), 1);
     assert.ok(!requests.some((request) => request.endsWith('/step/image')), 'the card asked for a captcha image');
+    assert.equal(await page.getByText('Loading the verification challenge').count(), 0);
   });
 }
 
@@ -95,4 +94,14 @@ test('a result card the chat does not show is reported, not silently dropped', a
   await say('show my results');
   await page.getByText('I could not display that form safely.').waitFor();
   assert.ok(warnings.some((text) => text.includes('surface dropped')), 'no console.warn for the dropped surface');
+});
+
+test('a finished lookup shows the result card, not only its heading', async () => {
+  await open({
+    'POST /api/chat': { message: 'Your lookup has started.', jobId: 'job_fixture' },
+    'GET /api/jobs/job_fixture': fixture('job_lookups_result_standard'),
+  });
+  await say('start');
+  await page.getByText('Physics').waitFor();
+  await page.getByText('Chemistry').waitFor();
 });
