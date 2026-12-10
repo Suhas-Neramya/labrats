@@ -27,7 +27,7 @@ const formContext: Record<'exam' | 'doenets', Message[]> = {
 /** The open conversation; coordinates lookups, services, documents and history. */
 export class ChatSession {
   messages = $state<Message[]>([]);
-  /** The person's own values for placeholders in a reloaded chat. In memory only: never stored, saved or sent back. */
+  /** Own values for placeholders in a reloaded chat; memory only. */
   resolved = $state<Resolved>({});
   /** The form whose submission started the open lookup; it stays out of the way until that lookup fails. */
   submittedForm = $state<A2UIMessage[] | null>(null);
@@ -204,6 +204,7 @@ export class ChatSession {
 
   #restore(chat: SavedChat | undefined) {
     if (!chat) return;
+    this.resolved = {};
     this.messages = chat.messages;
     void this.#resolveOwn(chat.id, chat.messages);
     this.services.form = chat.a2ui ?? [];
@@ -212,7 +213,6 @@ export class ChatSession {
     this.submittedForm = chat.lookup ? this.services.form : null;
   }
 
-  /** Fetches the person's own values for placeholders in their messages. A failure leaves lock chips. */
   async #resolveOwn(chatId: string, messages: Message[]) {
     const handles = ownHandles(messages);
     if (!handles.length) return;
@@ -220,7 +220,7 @@ export class ChatSession {
     try {
       const values = await resolveSensitiveValues(chatId, handles);
       if (epoch === this.#epoch) this.resolved = values;
-    } catch { /* the lock chips stay */ }
+    } catch {}
   }
 
   async #openLookup(id: string, epoch: number, anchor: number) {

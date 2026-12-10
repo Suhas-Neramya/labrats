@@ -129,13 +129,13 @@ func TestResolveReturnsOnlyTheCallersValuesForOneChat(t *testing.T) {
 	defer log.SetOutput(os.Stderr)
 	store, do, whoami := resolveHarness(t)
 	owner, stranger := whoami(), whoami()
-	handleRE := regexp.MustCompile(`⟦pii:[a-z_]+:[0-9a-f]{32}⟧`)
+	findHandle := regexp.MustCompile(`⟦pii:[a-z_]+:[0-9a-f]{32}⟧`)
 	mask := func(ownerID, chat, text string) string {
 		masked, err := store.Masker().Mask(t.Context(), masking.Scope{OwnerID: ownerID, ChatID: chat}, text)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return handleRE.FindString(masked)
+		return findHandle.FindString(masked)
 	}
 	mine := mask(owner.Body.String(), "c1", "My NIC is 912345678V")
 	otherChat := mask(owner.Body.String(), "c2", "My NIC is 200012345678")

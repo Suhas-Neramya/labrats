@@ -9,7 +9,6 @@
 
   let { message, resolved = {} }: { message: Message; resolved?: Resolved } = $props();
   const assistant = $derived(message.role === 'assistant');
-  // Placeholders in assistant text show as lock chips; only the person's own messages show their values.
   const shown = $derived(assistant ? hidePlaceholders(message.content) : message.content);
   const html = $derived(assistant ? renderer.parser?.renderMarkdown(shown) : undefined);
   const files = $derived(assistant ? renderer.parser?.extractResourceFiles(shown) ?? [] : []);

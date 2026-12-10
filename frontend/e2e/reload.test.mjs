@@ -22,7 +22,7 @@ after(async () => {
 async function reload(resolve) {
   const seen = { puts: [], chats: [], resolves: [] };
   const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
-  await context.addInitScript(() => { try { localStorage.setItem('gov-ai.active-chat', 'chat-1'); } catch {} });
+  await context.addInitScript(() => localStorage.setItem('gov-ai.active-chat', 'chat-1'));
   const page = await context.newPage();
   await page.route('**/api/**', (route) => {
     const request = route.request();
@@ -55,7 +55,7 @@ test('after a reload the person sees their own value, kept only in memory', asyn
   // Nothing in browser storage holds the value.
   const stored = await page.evaluate(async () => {
     const dump = [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })];
-    for (const { name } of (await indexedDB.databases?.()) ?? []) dump.push(name);
+    for (const { name } of await indexedDB.databases()) dump.push(name);
     return dump.join('|');
   });
   assert.ok(!stored.includes(NIC));

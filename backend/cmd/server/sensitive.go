@@ -20,35 +20,37 @@ const (
 
 var handleRE = regexp.MustCompile(`^⟦pii:[a-z_]+:[0-9a-f]{32}⟧$`)
 
-// ownerLimiter is a fixed-window counter per owner, held in memory.
 type ownerLimiter struct {
 	mu      sync.Mutex
-	windows map[string]*struct {
-		start time.Time
-		n     int
-	}
+	swept   time.Time
+	windows map[string]*window
+}
+
+type window struct {
+	start time.Time
+	n     int
 }
 
 func (l *ownerLimiter) allow(owner string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.windows == nil {
-		l.windows = map[string]*struct {
-			start time.Time
-			n     int
-		}{}
+		l.windows = map[string]*window{}
 	}
-	for id, w := range l.windows {
-		if now.Sub(w.start) >= resolveWindow {
-			delete(l.windows, id)
+	if now.Sub(l.swept) >= resolveWindow {
+		for id, w := range l.windows {
+			if now.Sub(w.start) >= resolveWindow {
+				delete(l.windows, id)
+			}
 		}
+		l.swept = now
+	}
+	if w := l.windows[owner]; w != nil && now.Sub(w.start) >= resolveWindow {
+		delete(l.windows, owner)
 	}
 	w := l.windows[owner]
 	if w == nil {
-		w = &struct {
-			start time.Time
-			n     int
-		}{start: now}
+		w = &window{start: now}
 		l.windows[owner] = w
 	}
 	w.n++
@@ -57,19 +59,12 @@ func (l *ownerLimiter) allow(owner string, now time.Time) bool {
 
 func registerSensitiveValues(mux *http.ServeMux, masker masking.Masker) {
 	limiter := &ownerLimiter{}
-	// Resolve gives a signed-in browser back the caller's own values for one chat, so a reloaded
-	// chat can show what the person typed. Handles of another owner or another chat are left out,
-	// the same as unknown ones. Values are never logged.
 	mux.HandleFunc("POST /api/sensitive-values/resolve", func(w http.ResponseWriter, r *http.Request) {
 		if !sameOrigin(r) {
 			jsonResponse(w, 403, map[string]string{"error": "cross-origin request denied"})
 			return
 		}
 		owner := storage.OwnerID(r.Context())
-		if owner == "" {
-			jsonResponse(w, 404, map[string]string{"error": "value not found for this session"})
-			return
-		}
 		if !limiter.allow(owner, time.Now()) {
 			w.Header().Set("Retry-After", "60")
 			jsonResponse(w, 429, map[string]string{"error": "too many requests"})

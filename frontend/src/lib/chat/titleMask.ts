@@ -1,6 +1,6 @@
 // Display-only mask for sidebar titles; mirrors backend/internal/masking/rules.go and masks more, never less.
 
-const LABELS: Record<string, string> = { nic: 'NIC', phone: 'PHONE', passport: 'PASSPORT', exam_index: 'EXAM INDEX', vehicle: 'VEHICLE', tin: 'TIN', bank_account: 'BANK ACCOUNT' };
+export const LABELS: Record<string, string> = { nic: 'NIC', phone: 'PHONE', passport: 'PASSPORT', exam_index: 'EXAM INDEX', vehicle: 'VEHICLE', tin: 'TIN', bank_account: 'BANK ACCOUNT' };
 
 const indexWords = String.raw`index(?:\s*(?:number|no\.?|#))?|exam(?:ination)?\s*(?:number|no\.?)|දර්ශක\s*අංකය|ඉන්ඩෙක්ස්(?:\s*අංකය)?|சுட்டெண்|சுட்டி\s*எண்`;
 const tinWords = String.raw`tin(?:\s*(?:number|no\.?))?|tax\s+identification(?:\s+(?:number|no\.?))?|බදු\s*(?:ගෙවන්නාගේ\s*)?හඳුනාගැනීමේ\s*අංකය|வரி\s*அடையாள\s*எண்`;

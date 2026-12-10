@@ -1,18 +1,14 @@
-// Placeholders in saved chats. A reloaded chat holds the server's masked copy; the person's own messages
-// show their values again (fetched into memory only), and every other placeholder shows as a lock chip.
-// The raw token is never displayed.
 import type { Message } from '../api/types.ts';
+import { LABELS } from './titleMask.ts';
 
 const TOKEN = /⟦pii:([a-z_]+):([0-9a-f]{32})⟧/g;
-const LABELS: Record<string, string> = { nic: 'NIC', phone: 'PHONE', passport: 'PASSPORT', exam_index: 'EXAM INDEX', vehicle: 'VEHICLE', tin: 'TIN', bank_account: 'BANK ACCOUNT' };
 
-/** Placeholder text to display value, by full handle. Held in memory only. */
+/** Handle to display value. */
 export type Resolved = Readonly<Record<string, string>>;
 export type Segment = { text: string } | { chip: string };
 
 export const lockChip = (kind: string) => `🔒 ${LABELS[kind] ?? 'PRIVATE'}`;
 
-/** The distinct handles in the person's own messages; assistant text is never resolved. */
 export function ownHandles(messages: readonly Message[]): string[] {
   const found = new Set<string>();
   for (const message of messages) {
@@ -21,7 +17,6 @@ export function ownHandles(messages: readonly Message[]): string[] {
   return [...found];
 }
 
-/** A user message as text and chips: resolved handles become their value, the rest a lock chip. */
 export function userSegments(content: string, resolved: Resolved): Segment[] {
   const out: Segment[] = [];
   let last = 0;
@@ -35,7 +30,6 @@ export function userSegments(content: string, resolved: Resolved): Segment[] {
   return out;
 }
 
-/** Assistant text with every placeholder shown as a lock chip; nothing is revealed there. */
 export function hidePlaceholders(content: string): string {
   return content.replace(TOKEN, (_m, kind: string) => lockChip(kind));
 }
