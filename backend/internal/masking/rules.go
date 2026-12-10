@@ -44,7 +44,7 @@ const (
 var (
 	nicOld       = regexp.MustCompile(`\b\d{9}[VvXx]\b`)
 	nicNew       = regexp.MustCompile(`\b\d{12}\b`)
-	nicLookalike = regexp.MustCompile(`\b\d{12,13}\b`)
+	nicLookalike = regexp.MustCompile(`\b(?:\d{9}[VvXx]|\d{12,13})\b`)
 	phone        = regexp.MustCompile(`(?:\+\s?94|\b0094|\b0)[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}\b`)
 	passport     = regexp.MustCompile(`\b[A-Za-z]\d{7}\b`)
 	vehicle      = regexp.MustCompile(`\b(?:[A-Z]{2}\s)?[A-Z]{2,3}-\d{4}\b|\b\d{1,3}\s?(?i:sri)\s?\d{4}\b`)
@@ -114,12 +114,8 @@ func Detect(text string) []Match {
 		}
 		add(Match{loc[0], loc[1], KindVehicle, strings.ToUpper(strings.Join(strings.Fields(text[loc[0]:loc[1]]), ""))})
 	}
-	// Fail toward masking: a 12 or 13 digit run or a 9 digit + V/X that is not a valid NIC (a typo) is
-	// still an identifier, so mask it rather than let it through.
+	// Fail toward masking: an NIC-shaped value that failed validation (a typo) is still an identifier.
 	for _, loc := range nicLookalike.FindAllStringIndex(text, -1) {
-		add(Match{loc[0], loc[1], KindNIC, text[loc[0]:loc[1]]})
-	}
-	for _, loc := range nicOld.FindAllStringIndex(text, -1) {
 		add(Match{loc[0], loc[1], KindNIC, strings.ToUpper(text[loc[0]:loc[1]])})
 	}
 	sort.Slice(found, func(i, j int) bool { return found[i].Start < found[j].Start })
