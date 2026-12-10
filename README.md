@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/GovAI-Banner.png" alt="GOVAI banner" width="100%">
+  <img src="assets/GovAI-Banner.webp" alt="GOVAI banner" width="100%">
 </p>
 
 ## What it does
