@@ -19,6 +19,7 @@ export default {
   "What do I need to look up O/L results?": "O/L ප්‍රතිඵල බැලීමට අවශ්‍ය වන්නේ මොනවාද?",
   "Check Grade 5 Scholarship results": "5 ශ්‍රේණිය ශිෂ්‍යත්ව ප්‍රතිඵල පරීක්ෂා කරන්න",
   "Conversation": "කතාබහ",
+  "Hidden value": "සැඟවූ අගය",
   "You": "ඔබ",
   "OFFICIAL RESULTS LOOKUP": "නිල ප්‍රතිඵල සෙවීම",
   "Results received": "ප්‍රතිඵල ලැබුණි",

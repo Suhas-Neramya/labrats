@@ -3,12 +3,17 @@
   import FileCard from './FileCard.svelte';
   import type { Message } from '../../lib/api';
   import { renderer } from '../../lib/content/renderer.svelte';
+  import { hidePlaceholders, userSegments } from '../../lib/chat/placeholders.ts';
+  import type { Resolved } from '../../lib/chat/placeholders.ts';
   import { t } from '../../lib/preferences/preferences.svelte';
 
-  let { message }: { message: Message } = $props();
+  let { message, resolved = {} }: { message: Message; resolved?: Resolved } = $props();
   const assistant = $derived(message.role === 'assistant');
-  const html = $derived(assistant ? renderer.parser?.renderMarkdown(message.content) : undefined);
-  const files = $derived(assistant ? renderer.parser?.extractResourceFiles(message.content) ?? [] : []);
+  // Placeholders in assistant text show as lock chips; only the person's own messages show their values.
+  const shown = $derived(assistant ? hidePlaceholders(message.content) : message.content);
+  const html = $derived(assistant ? renderer.parser?.renderMarkdown(shown) : undefined);
+  const files = $derived(assistant ? renderer.parser?.extractResourceFiles(shown) ?? [] : []);
+  const segments = $derived(assistant ? [] : userSegments(message.content, resolved));
 </script>
 
 <article class:user-message={!assistant} class="message">
@@ -20,7 +25,7 @@
       <div class="markdown">{@html html}</div>
       {#if files.length}<div class="message-file-cards" role="group" aria-label={t('Files mentioned in this response')}>{#each files as file (file.url)}<FileCard {file} />{/each}</div>{/if}
     {:else}
-      <p>{message.content}</p>
+      <p>{#each segments as segment}{#if 'chip' in segment}<span class="value-chip" role="img" aria-label={t('Hidden value')}>{segment.chip}</span>{:else}{segment.text}{/if}{/each}</p>
     {/if}
   </div>
 </article>

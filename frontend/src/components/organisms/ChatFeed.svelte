@@ -35,7 +35,7 @@
     <Welcome disabled={session.busy} onselect={(text) => void session.send(text)} />
   {:else}
     <div role="log" aria-label={t('Conversation')} aria-live="polite" aria-relevant="additions" class="messages">
-      {#each session.messages as message, index}<ChatMessage {message} />{#each cardsAfter(cards, index, count) as item (item.id)}{@render lookupCard(item)}{/each}{@render generatedCards(anchor => at(anchor, index))}{/each}
+      {#each session.messages as message, index}<ChatMessage {message} resolved={session.resolved} />{#each cardsAfter(cards, index, count) as item (item.id)}{@render lookupCard(item)}{/each}{@render generatedCards(anchor => at(anchor, index))}{/each}
     </div>
   {/if}
   {#each cardsAtEnd(cards, count) as item (item.id)}{@render lookupCard(item)}{/each}
