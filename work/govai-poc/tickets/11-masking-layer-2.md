@@ -6,10 +6,10 @@ Owner: Akindu
 
 **Blocked by:** 05
 
-**Status:** todo
+**Status:** done, superseded by [26](26-local-pii-pipeline.md) (2026-12-10): the Gemini call was replaced by local models
 
-- [ ] Chat-seam test with a scripted classifier: a name and address reach the main model only as placeholders
-- [ ] The classifier call carries no chat history
-- [ ] A classifier error refuses the message
+- [x] Chat-seam test with a scripted classifier: a name and address reach the main model only as placeholders
+- [x] The classifier call carries no chat history
+- [x] A classifier error refuses the message
 
 Spec: [spec.md](../spec.md)

@@ -4,6 +4,9 @@ Owner: Akindu
 
 Section 1 masking, rehydration, the vault, and the search connectors. Follow the protocol in [BOTS.md](../BOTS.md).
 
+
+**Takeover (2026-12-09):** to unblock the a2ui lane, Suhas's bot built T05 and T10 (T05 is merged, T10 is PR #20) and is building T11, T12, T14, T21 and T22. The PRs say so. Akindu stays the owner and reviews them.
+
 ## Queue (priority order)
 
 ### T05: Masking layer 1

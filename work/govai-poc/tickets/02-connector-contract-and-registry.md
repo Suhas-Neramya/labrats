@@ -6,11 +6,11 @@ Owner: Ashen
 
 **Blocked by:** 01
 
-**Status:** todo
+**Status:** done
 
-- [ ] An MCP client sees `doenets_*` tools plus the 4 core tools
-- [ ] Discovery filters by need and category, and returns connected and guidance-only services
-- [ ] Every existing exam behaviour still passes its tests
-- [ ] The add-a-connector how-to exists and DoENETS follows it
+- [x] An MCP client sees `doenets_*` tools plus the 4 core tools
+- [x] Discovery filters by need and category, and returns connected and guidance-only services
+- [x] Every existing exam behaviour still passes its tests
+- [x] The add-a-connector how-to exists and DoENETS follows it
 
 Spec: [spec.md](../spec.md)

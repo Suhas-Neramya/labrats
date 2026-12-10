@@ -1,0 +1,21 @@
+{
+  "id": "job_fixture",
+  "serviceId": "ebmd-certificate-copy",
+  "status": "needs_input",
+  "pending": {
+    "kind": "otp",
+    "prompt": {
+      "en": "Enter the 6 character PIN sent to your phone."
+    },
+    "expiresAt": "0001-01-01T00:00:00Z"
+  },
+  "progress": [
+    {
+      "en": "A PIN was sent"
+    }
+  ],
+  "summary": "Waiting for the person to type the PIN the portal texted to their phone.",
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

@@ -4,6 +4,9 @@ Owner: Rukshan
 
 CI, Postgres, the browser worker, deploy, and the feed connectors. Follow the protocol in [BOTS.md](../BOTS.md).
 
+
+**Takeover (2026-12-09):** to unblock the a2ui lane, Suhas's bot built T08 (PR #16) and is building T06, T07, T19 and T20. The PRs say so. Rukshan stays the owner and reviews them.
+
 ## Queue (priority order)
 
 ### T06: CI and `make ci`

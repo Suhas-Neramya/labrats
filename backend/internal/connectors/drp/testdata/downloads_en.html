@@ -1,0 +1,530 @@
+
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>DRP</title>
+  <meta content="Department for Registration of persons" name="description">
+  <meta content="DRP, NIC, ID, Identity card, identy card, identy, identity, enic, id office, identy office, identity office" name="keywords">
+
+  <!-- Favicons -->
+  <link href="assets/img/favicon.png" rel="icon">
+  <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="assets/vendor/animate.css/animate.min.css" rel="stylesheet">
+  <link href="assets/vendor/aos/aos.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+  <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  </head>
+
+   <script type="text/javascript">
+   
+     $('#v-pills-audit a').click(function(){
+      var el = $(this).attr("href")
+      $(el).trigger('click');
+      });
+ </script>
+<body>
+
+
+ 
+  <!-- ======= Top Bar ======= -->
+ <section id="topbar" class="d-flex align-items-center">
+  <div class="container d-flex justify-content-between">
+    <div class="contact-info">
+            <div class="cta d-flex justify-content-center">
+        <a href="../si/downloads.php" class="scrollto">සිංහල</a>
+        <a href="../ta/downloads.php" class="scrollto">தமிழ்</a>
+        <button onclick="changeFontSize('increase')">A+</button>
+        <button onclick="changeFontSize('decrease')">A-</button>
+      </div>
+    </div>
+    <button type="button" class="button" data-bs-toggle="modal" data-bs-target="#searchModal"><i class="bi bi-search"></i></button>
+    <div class="modal fade" id="searchModal" tabindex="-1">
+        
+
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content" style="background: rgba(9, 10, 30, .7);">
+                <div class="modal-header border-0">
+                    <button type="button" class="btn bg-white btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+               
+                     
+
+  <form action="search.php" method="POST">
+     <div class="modal-body d-flex align-items-center justify-content-center">
+                    <div class="input-group" style="max-width: 600px;">
+                        <input type="text" class="form-control bg-transparent border-warning p-3" placeholder="Type search keyword"  name="query" style="color: #fff;" >
+                        <button class="btn2 px-4" type="submit" value="Search"><i class="bi bi-search"></i></button> 
+                    </div>
+                </div>
+                    </form>
+                    </div>
+                </div>
+            </div>
+    <div class="social-links">
+      <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+      <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+      <a href="contact.php" ><i class="bi bi-telephone">&nbsp;0115226100</i></a>
+    </div>
+    
+  </div>
+</section>
+
+  <!-- ======= Header ======= -->
+     
+<header id="header" class="header">
+    <div class="container">
+      <div class="logo align-items-center">
+       <h1>
+          <a href='home.php'><img src='assets/img/logo5.png' title="Department logo" alt='department logo' class='img-responsive'></a></h1>
+          </div>
+        </div>
+<div class="container">
+<div id="navbar-right">
+      <nav id="navbar" class="navbar order-last order-lg-0 py-0">
+        <ul>
+          <li><a class="nav-link scrollto active" title="home" href="home.php">Home </a></li>
+          <li class="dropdown"><a href="#about"><span> About us </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="overview.php">Overview </a></li>
+             <li><a href="structure.php">Organization Structure </a></li>
+			  <li><a href="staff1.php">Cadre Details  </a></li>			
+             <li><a href="divisions.php">Divisions </a></li>
+			<!--<li><a href="vacancy.php">Vacancy </a></li>-->
+			
+			
+           </ul>
+</li>
+          <li class="dropdown"><a href="normal.php">Obtaining NIC <i class="bi bi-chevron-down"></i></a>
+            <ul>
+               <li><a href="normal.php#v-pills-home-tab"> Obtaining NIC for the first time</a></li>
+              <li><a href="normal.php#v-pills-profile-tab">Obtaining NIC for a Lost NIC </a></li>
+              <li><a href="normal.php#v-pills-operation-tab">Amendment of NIC </a></li>
+               <li><a href="normal.php#v-pills-development-tab">Obtaining NIC  for Dual Citizens</a></li>
+              <li><a href="normal.php#v-pills-audit-tab">  Obtaining NIC under the Oneday Service</a></li>
+            </ul>
+          </li>
+          <li><a class="nav-link scrollto" href="procurement.php">Procurement </a></li>
+          <li><a class="nav-link scrollto" href="downloads.php">Downloads </a></li>
+          <li><a class="nav-link scrollto" href="faq.php">FAQs </a></li>
+			<li><a class="nav-link scrollto" href="iau.php">I.A.U </a></li>
+           <li><a class="nav-link scrollto" href="rif.php">R.T.I </a></li>
+			<li><a class="nav-link scrollto" href="GN.php">Ad.Grama Niladhari </a></li>
+          <li class="dropdown"><a href="#"><span> Contact Us </span><i class="bi-chevron-down"></i></a>
+          <ul>
+             <li><a href="inquire.php">Suggesions</a></li>
+			  <li><a href="contact.php">Contact Info </a></li>
+           </ul>
+</li>
+
+
+        </ul>
+        <i class ="bi bi-list mobile-nav-toggle"></i>
+      </nav><!-- .navbar -->
+
+      </div>
+    </div>
+  </header><!-- End Header -->
+<script>
+  function changeFontSize(action) {
+    var bodyElement = document.body;
+    var headerElement = document.getElementById('header');
+    var footerElement = document.getElementById('footer');
+    
+    var currentFontSize = parseInt(getComputedStyle(bodyElement).fontSize);
+    
+    if (action === 'increase') {
+      bodyElement.style.fontSize = (currentFontSize + 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize + 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize + 1) + 'px';
+    } else if (action === 'decrease') {
+      bodyElement.style.fontSize = (currentFontSize - 1) + 'px';
+      headerElement.style.fontSize = (currentFontSize - 1) + 'px';
+      footerElement.style.fontSize = (currentFontSize - 1) + 'px';
+    }
+  }
+</script>
+
+  <script>
+  function changeLang(){
+  document.getElementById('form_lang').submit();
+  }
+  </script>
+
+
+
+ 
+  <style type="text/css">
+
+  .nav-pills-custom .nav-link {
+      color:   #ff5821;
+      background: #fff;
+      position: relative;
+  }
+
+  .nav-pills-custom .nav-link.active {
+      color: #fff;
+      background:  #ff5821;
+  }
+
+
+  /* Add indicator arrow for the active tab */
+  @media (min-width: 992px) {
+      .nav-pills-custom .nav-link::before {
+          content: '';
+          display: block;
+          border-top: 8px solid transparent;
+          border-left: 10px solid  #ff5821;
+          border-bottom: 8px solid transparent;
+          position: absolute;
+          top: 50%;
+          right: -10px;
+          transform: translateY(-50%);
+          opacity: 0;
+      }
+  }
+
+  .nav-pills-custom .nav-link.active::before {
+      opacity: 1;
+  }
+
+  }
+  </style>
+
+    <main id="main">
+
+    <!-- ======= Breadcrumbs ======= -->
+    
+    <section id="breadcrumbs" class="breadcrumbs">
+      <div class="container">
+        <ol>
+          <li><a href="home_en.php">Home  </a></li>
+          <li>Downloads </li>
+        </ol>
+        <h5>Downloads</h5>
+      </div>
+    </section>
+    <!-- End Breadcrumbs -->
+
+
+    <!-- ======= downloads Section ======= -->
+<section class="downloads">
+    <div class="container py-3">
+
+       <div class='row'>
+            <div class='col-md-3'>
+       
+                <!-- Tabs nav -->
+                <div class='nav flex-column nav-pills nav-pills-custom' id='v-pills-tab' role='tablist' aria-orientation='vertical'>
+
+                    <a class='nav-link mb-3 p-3 shadow active' id='v-pills-home-tab' data-toggle='pill' href='#v-pills-home' role='tab' aria-controls='v-pills-home' aria-selected='true'>
+                        <i class='fa fa-user-circle-o mr-2'></i>
+                        <span class='font-weight-bold '><i class='bi bi-file-ruled'></i> <strong>  Forms and Guidelines </strong></span></a>
+ 
+                    <a class='nav-link mb-3 p-3 shadow' id='v-pills-profile-tab' data-toggle='pill' href='#v-pills-profile' role='tab' aria-controls='v-pills-profile' aria-selected='false'>
+                        <i class='fa fa-calendar-minus-o mr-2'></i>
+                        <span class='font-weight-bold '><i class='bi bi-person-lines-fill'></i><strong>  Acts</strong></span></a>
+ 
+					                    
+                    </div>
+            </div>
+
+  <div class='col-md-9'>
+    
+    <!-- Tabs content -->
+    <div class='tab-content' id='v-pills-tabContent'>
+                    
+    <div class='tab-pane fade shadow rounded bg-white show active p-3 ' id='v-pills-home' role='tabpanel' aria-labelledby='v-pills-home-tab'>
+
+     <section class='ftco-section'>
+      <div class='container'>
+        
+        <div class='row mb-2'>
+          <div class='col-md-7  heading-section ftco-animate'>
+          <h5> <strong> Forms and Guidelines  </strong></h5>
+          </div>
+          </div>
+
+          <table class="table table-hover" border='0' cellspacing='0' cellpadding='10px' >
+            <tbody>
+              <tr>
+              <td  width='900'><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Application for a National Identity card  
+              </td>
+               <td><a href='assets/formats/application.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a>
+               </td>
+            </tr>
+            <tr>
+              <td ><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Application form to be filled for translation of National Identity card into English  
+              </td>
+              <td><a href='assets/formats/english_translation.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a>
+              </td>
+            </tr>
+				  <tr>
+              <td ><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Authorization to obtain an English translation of the National Identity Card  
+              </td>
+              <td><a href='assets/formats/engtranseng.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a>
+              </td>
+            </tr>
+				  <tr>
+              <td ><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Verification of Temporary Residential Address
+              </td>
+              <td><a href='assets/formats/0207.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a>
+              </td>
+            </tr>
+            <tr>
+              <td width='900'><p> <i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Form (DRP/OP/01/3) to be filled when handing over the national Identity card of a deceased person to DRP </td>
+              <td><a href='assets/formats/D format/annexure.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a></td>
+            </tr>
+            <tr>
+              <td width='900'><p> <i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Form to be filled by a dual citizen applying for a new National Identity card (under 19(2)) when handing over the previous National Identity card to the department.    </p>
+              </td>
+              <td><a href='assets/downloads/0007.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a>
+              </td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Declaration that an Identity card has not been obtained within the prescribed period,  and that an application has not been submitted for the same.  
+              </td>
+              <td><a href='assets/downloads/D.R.POP023.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a></td>
+            </tr>
+            <tr>
+              <td><p><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Verification of address of non-resident National Identity card applicants who have obtained dual citizenship    </p></td>
+              <td><a href='assets/downloads/104.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Form and general instructions on confirmation of National Identity card numbers of deceased persons </td>
+              <td><a href='assets/formats/0008.pdf' target='new'><input type='submit' value='Downloads' class='btn py-1 px-1'></a></td>
+            </tr>
+              <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp  Applicant’s declaration about the delay        </td>
+              <td><a href='assets/downloads/23.pdf' target='new'><input type='submit' value='Downloads ' class='btn py-1 px-1'></a></td>
+            </tr>
+
+              <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Certificate issued at the registration of a person born outside Sri Lanka   </td>
+              <td><a href='assets/downloads/24.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td width='512'><p><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Declaration at the renouncing of Sri Lankan citizenship     </p></td>
+              <td><a href='assets/downloads/25.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Citizenship certificate issued after registration of Indian and Pakistani residents   </td>
+              <td><a href='assets/downloads/7.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Citizenship certificate issued under Awarding Citizenship to Substitutes Act    </td>
+              <td><a href='assets/downloads/9.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Certificate issued at the registration of a person born outside Sri Lanka      </td>
+              <td><a href='assets/downloads/24.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Declaration at the renouncing of Sri Lankan citizenship   </td>
+              <td><a href='#' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Citizenship certificate issued after registration of Indian and Pakistani residents      </td>
+              <td><a href='#' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Citizenship certificate issued under Awarding Citizenship to Substitutes Act     </td>
+              <td><a href='assets/downloads/9.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Affidavit on the citizenship by registration of persons of Indian origin   </td>
+              <td><a href='assets/downloads/10.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Citizenship certificate issued (upon awarding of citizenship) to persons of Indian origin    </td>
+              <td><a href='assets/downloads/11.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Citizenship certificate issued (upon awarding of citizenship) to persons of Chinese origin    </td>
+              <td><a href='assets/downloads/12.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Specimens of Birth certificate     </td>
+              <td><a href='assets/downloads/13.png' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Extract of the Birth Registry      </td>
+              <td><a href='assets/downloads/14.png' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp  Probable Age Certificate    </td>
+              <td><a href='assets/downloads/15.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Certificate of Adoption    </td>
+              <td><a href='assets/downloads/16.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr> 
+             
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Results of search of registers
+              </td>
+              <td><a href='assets/downloads/17.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Specimens of Marriage certificate     </td>
+              <td><a href='assets/downloads/19.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+             <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Specimens of Death certificate     </td>
+              <td><a href='assets/downloads/20.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a>
+              </td>
+           </tr>
+</tbody>
+</table>
+          <p>&nbsp;</p>
+          <p>&nbsp;</p>
+        </div>
+    </section>
+
+</div>
+
+     <div class='tab-pane fade shadow rounded bg-white p-3' id='v-pills-profile' role='tabpanel' aria-labelledby='v-pills-profile-tab'>
+      
+     <section class='ftco-section'>
+      <div class='container'>
+        
+        <div class='row mb-3'>
+          <div class='col-md-7 heading-section ftco-animate'>
+          <h5>  <strong> Acts and regulations  </strong></h5>
+          </div>
+          </div>
+
+
+         <table class="table table-hover" border='0' cellspacing='0' cellpadding='10px' >
+            <tbody>
+			
+              <tr>
+              <td  width='900'><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp    Registration of Persons Act No.32 of 1968  </td>
+              <td><a href='assets/downloads/rules/RPD ACT NO 32 OF 1968.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td ><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Registration of Persons Amendment Act No 8 of 2016   </td>
+              <td><a href='assets/downloads/rules/08-2016_E.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td width='900'><p> <i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Regulations dated 22.12.2015 published in gazette notification dated No.1946/31 dated 22.12.2015
+   </p></td>
+              <td><a href='assets/downloads/rules/2015 english.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            <tr>
+              <td><i class='bi bi-file-pdf-fill text-danger'></i> &nbsp Regulations of 30.05.2017 published in gazette notification no 2021/28 dated 31.05.2017  </td>
+              <td><a href='assets/downloads/rules/2017 english.pdf' target='new'><input type='submit' value='View' class='btn py-1 px-3'></a></td>
+            </tr>
+            </tbody>
+        </table>
+          <p>&nbsp;</p>
+          <p>&nbsp;</p>
+        </div>
+      
+    </section>
+    </div>
+                    
+  </p></div>
+ </main><!-- End #main -->
+<!-- =======  Section ======= -->
+
+
+<!-- ======= Footer ======= -->
+  <footer id="footer">
+    <div class="footer-top">
+      <div class="container">
+        <div class="row">
+          <div class="col-lg-3 col-md-6">
+            <div class="footer-info">
+              <p>           
+               Department for Registration of Persons,<br>Suhurupaya,<br>Subuthipura rd,<br>Battaramulla. <br>
+               </p>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links">
+             <h4>Useful Links  </h4>
+            <ul>
+             <li><i class='bx bx-chevron-right'></i><a href='https://mode.gov.lk/'>Ministry of Digital Economy </a></li>
+              <li><i class='bx bx-chevron-right'></i><a href="https://www.immigration.gov.lk/index_e.php">Department of Immigration and Emigration</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://www.rgd.gov.lk/web/index.php/en/'>Registrar General's Department</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='http://apps.moha.gov.lk:8090/moha/'>State Ministry of Home Affairs</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='https://www.gov.lk/index.php'>Gov.lk</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='http://www.rticommission.lk/'>Right to Information Commission of Sri Lanka  </a></li>
+            </ul>
+   
+          </div>
+
+          <div class="col-lg-3 col-md-6 footer-links" >
+         <h4>Our Services</h4>
+            <ul >
+              <li><i class='bx bx-chevron-right'></i> <a href='normal.php'>Obtaining NIC</a></li>
+              <li><i class='bx bx-chevron-right'></i> <a href='nicverification.php'>Verification of information on NIC</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='icao.php'>ICAO Standard Studio Details</a></li>
+               <li><i class='bx bx-chevron-right'></i> <a href='other_service.php'>Other services</a></li>
+              </ul>
+          </div>
+
+   <div class="col-lg-3 col-md-6 footer-links"> 
+      <h4>Contacts</h4>
+       <ul>
+      <li> <i class='bx bx-chevron-right'></i> Tel : (011) 5226100/(011) 5226126</li>
+      <li><i class='bx bx-chevron-right'></i> Fax : (011) 2862290 </li>
+      <li> <i class='bx bx-chevron-right'></i>  email :  info@drp.lk </li>
+    </ul></p>
+
+            <div class="footer-info">
+              <div class="social-links mt-3">
+                <a href="https://www.facebook.com/drp.lk/" class="facebook"><i class="bx bxl-facebook"></i></a>
+                <a href="https://www.youtube.com/@drpmedia" class="google-plus"><i class="bx bxl-youtube"></i></a>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="copyright">
+        &copy; Copyright <strong><span>DRP</span></strong>. All Rights Reserved.
+<br>
+ Last update 09 December 2026           
+       </div>
+</div>
+     
+    </div>
+  </footer><!-- End Footer -->
+  
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Vendor JS Files -->
+  <script src="assets/vendor/aos/aos.js"></script>
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
+  <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+  <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="assets/vendor/php-email-form/validate.js"></script>
+<script src='https://code.jquery.com/jquery-3.6.0.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js'></script>
+
+  <!-- Template Main JS File -->
+  <script src="assets/js/main.js"></script>
+
+</body>
+
+</html>

@@ -1,21 +1,23 @@
 import { tick } from 'svelte';
-import { parseA2UI } from '../a2ui/parser.ts';
+import { surfaceIdOf } from '../a2ui/parser.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { api } from '../api/client.ts';
-import { deleteLookup, getLookup } from '../api/lookups.ts';
+import { resolveSensitiveValues } from '../api/sensitive.ts';
+import { deleteLookup, getLookup } from '../api/jobs.ts';
 import type { Message } from '../api/types.ts';
 import { renderer } from '../content/renderer.svelte.ts';
 import { preferences } from '../preferences/preferences.svelte.ts';
-import { registerExamTools } from '../webmcp/index.ts';
-import type { ModelContext } from '../webmcp/index.ts';
 import { Conversations } from './conversations.svelte.ts';
 import { Documents } from './documents.svelte.ts';
-import { restoreHistory } from './history.ts';
+import { loadActiveChatId, purgeStoredChats, savableSurface } from './history.ts';
 import type { SavedChat } from './history.ts';
 import { LookupController } from './lookup.svelte.ts';
+import { saveLookups } from './placement.ts';
+import { ownHandles } from './placeholders.ts';
+import type { Resolved } from './placeholders.ts';
 import { Services } from './services.svelte.ts';
 
-type ChatReply = { message: string; mode: string; lookupId?: string; a2ui?: A2UIMessage[] };
+type ChatReply = { message: string; mode: string; jobId?: string; a2ui?: A2UIMessage[] };
 
 const formContext: Record<'exam' | 'doenets', Message[]> = {
   doenets: [{ role: 'user', content: 'Show official government services.' }, { role: 'assistant', content: 'Choose a service and language. Search terms stay in this form and are not added to chat.' }],
@@ -25,6 +27,10 @@ const formContext: Record<'exam' | 'doenets', Message[]> = {
 /** The open conversation; coordinates lookups, services, documents and history. */
 export class ChatSession {
   messages = $state<Message[]>([]);
+  /** Own values for placeholders in a reloaded chat; memory only. */
+  resolved = $state<Resolved>({});
+  /** The form whose submission started the open lookup; it stays out of the way until that lookup fails. */
+  submittedForm = $state<A2UIMessage[] | null>(null);
   input = $state('');
   busy = $state(false);
   error = $state('');
@@ -49,46 +55,46 @@ export class ChatSession {
   });
   services = new Services({
     epoch: () => this.#epoch,
+    messageCount: () => this.messages.length,
     busy: () => this.busy,
     formShown: async profile => {
       if (!this.messages.length) this.messages = [...formContext[profile]];
       this.save();
       await this.scrollToLatest();
     },
+    formChanged: () => this.save(),
     contentShown: () => { void this.scrollToLatest(); },
+    formSubmitted: (note, lookupId) => {
+      this.messages = [...this.messages, { role: 'user', content: 'I submitted the form.' }, { role: 'assistant', content: note }];
+      this.services.resultAnchor = this.messages.length;
+      this.save();
+      if (lookupId) void this.#openLookup(lookupId, this.#epoch, this.messages.length);
+      void this.scrollToLatest();
+    },
   });
 
-  get started() { return this.messages.length > 0 || !!this.lookup.current || this.services.content.length > 0; }
+  get started() { return this.messages.length > 0 || !!this.lookup.current || this.lookup.earlier.length > 0 || this.services.content.length > 0; }
 
-  /** Restores saved state and registers WebMCP tools until the returned cleanup runs. */
+  /** Loads saved chats from the server; the returned cleanup cancels open requests. */
   start() {
     const { conversations } = this;
-    try {
-      const saved = restoreHistory(localStorage);
-      if (saved) {
-        conversations.list = saved.chats;
-        conversations.activeId = saved.activeId;
-        this.#restore(conversations.find(saved.activeId));
+    try { purgeStoredChats(localStorage); } catch {}
+    let wanted: string | null = null;
+    try { wanted = loadActiveChatId(localStorage); } catch {}
+    this.#initialized = true;
+    const epoch = this.#epoch;
+    // The open chat is reopened only after the server copy is loaded, so a send before then cannot overwrite it with a partial chat.
+    void conversations.sync(() => {
+      const active = wanted ? conversations.find(wanted) : undefined;
+      if (active && !this.busy && epoch === this.#epoch && !this.messages.length) {
+        conversations.activeId = active.id;
+        this.#restore(active);
         void this.scrollToLatest();
       }
-      conversations.storageReady = true;
-    } catch { conversations.cacheError = 'This device’s chat storage is unavailable. Existing saved history has not been overwritten.'; }
-    this.#initialized = true;
-    conversations.persist();
-    const epoch = this.#epoch;
-    void conversations.sync(() => {
-      const active = conversations.find(conversations.activeId);
-      if (active && !this.busy && epoch === this.#epoch && !this.messages.length) this.#restore(active);
     });
     this.documents.load();
 
-    const controller = new AbortController();
-    const context = (document as Document & { modelContext?: ModelContext }).modelContext
-      ?? (navigator as Navigator & { modelContext?: ModelContext }).modelContext;
-    void registerExamTools(context, controller.signal, content => this.services.showContent(content), form => { void this.services.showForm(form); })
-      .catch(() => { controller.abort(); });
     return () => {
-      controller.abort();
       this.#request?.abort();
       this.services.abort();
       this.lookup.clear(false);
@@ -99,8 +105,8 @@ export class ChatSession {
     if (!this.#initialized) return;
     const { conversations, documents, lookup, services } = this;
     const messages = this.messages.at(-1)?.role === 'user' ? this.messages.slice(0, -1) : this.messages;
-    if (messages.length || lookup.current || services.form.length || documents.selected.length) {
-      conversations.save({ id: conversations.activeId, messages, lookup: lookup.current, a2ui: services.form.length ? services.form : undefined, documentIds: documents.selected, updatedAt: Date.now() });
+    if (messages.length || lookup.current || lookup.earlier.length || savableSurface(services.form) || documents.selected.length) {
+      conversations.save({ id: conversations.activeId, messages, lookup: saveLookups(lookup.earlier, lookup.current && { ...lookup.current, anchor: lookup.anchor }), a2ui: savableSurface(services.form), documentIds: documents.selected, updatedAt: Date.now() });
     }
     conversations.persist();
   }
@@ -117,20 +123,24 @@ export class ChatSession {
     try {
       const result = await api<ChatReply>('/api/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: this.messages.slice(-21), documentIds: this.documents.selected.slice(0, 3), language: preferences.language }),
+        body: JSON.stringify({ messages: this.messages.slice(-21), documentIds: this.documents.selected.slice(0, 3), language: preferences.language, chatId: this.conversations.activeId }),
         signal: this.#request.signal,
       });
       if (epoch !== this.#epoch) {
-        if (result.lookupId) void deleteLookup(result.lookupId).catch(() => {});
+        if (result.jobId) void deleteLookup(result.jobId).catch(() => {});
         return;
       }
       this.messages = [...this.messages, { role: 'assistant', content: result.message }];
-      if (Array.isArray(result.a2ui)) {
-        const profile = parseA2UI(result.a2ui)?.profile;
-        this.services.form = profile === 'exam' || profile === 'doenets' ? result.a2ui : [];
+      const surface = Array.isArray(result.a2ui) ? result.a2ui : undefined;
+      const reply = this.messages.length - 1;
+      // Whatever the host refuses (a form, an update, a card it does not show), the reply's "below" must not point at nothing.
+      if (surface && await this.services.accept(surface, this.messages.length) === 'rejected') {
+        console.warn('a2ui: surface dropped by the policy layer', { surfaceId: surfaceIdOf(surface), messages: surface.length });
+        this.messages = this.messages.map((message, i) => i === reply ? { ...message, content: 'I could not display that form safely. Please try again, or use the official website.' } : message);
       }
+      if (epoch !== this.#epoch) return;
       this.save();
-      if (result.lookupId) await this.#openLookup(result.lookupId, epoch);
+      if (result.jobId) await this.#openLookup(result.jobId, epoch, this.messages.length);
     } catch (err) {
       if (epoch !== this.#epoch) return;
       this.messages = previous; this.input = content;
@@ -138,13 +148,18 @@ export class ChatSession {
     } finally { if (epoch === this.#epoch) { this.busy = false; void this.scrollToLatest(); } }
   }
 
-  submitExamLookup(data: { exam: string; year: string; indexNumber: string }) {
+  async submitExamLookup(data: { exam: string; year: string; indexNumber: string }) {
     if (this.busy) return;
     const epoch = this.#epoch;
-    return this.lookup.start(data, () => epoch === this.#epoch, () => { this.services.form = []; });
+    const form = this.services.form;
+    const before = this.lookup.current?.id;
+    await this.lookup.start(data, () => epoch === this.#epoch, this.messages.length);
+    if (epoch === this.#epoch && this.lookup.current && this.lookup.current.id !== before) this.submittedForm = form;
   }
 
   dismissLookup() { this.lookup.clear(); this.save(); }
+
+  dismissEarlierLookup(id: string) { this.lookup.removeEarlier(id); this.save(); }
 
   newChat() {
     this.save();
@@ -177,29 +192,44 @@ export class ChatSession {
   #switchTo(id: string) {
     this.#epoch++;
     this.#request?.abort();
-    this.lookup.clear(false);
+    this.lookup.reset();
     this.lookup.busy = false;
     this.services.reset();
+    this.submittedForm = null;
     this.conversations.activeId = id;
     this.documents.selected = [];
+    this.resolved = {};
     this.messages = []; this.input = ''; this.error = ''; this.busy = false;
   }
 
   #restore(chat: SavedChat | undefined) {
     if (!chat) return;
+    this.resolved = {};
     this.messages = chat.messages;
+    void this.#resolveOwn(chat.id, chat.messages);
     this.services.form = chat.a2ui ?? [];
     this.documents.selected = chat.documentIds ?? [];
     if (chat.lookup) this.lookup.show(chat.lookup);
+    this.submittedForm = chat.lookup ? this.services.form : null;
   }
 
-  async #openLookup(id: string, epoch: number) {
+  async #resolveOwn(chatId: string, messages: Message[]) {
+    const handles = ownHandles(messages);
+    if (!handles.length) return;
+    const epoch = this.#epoch;
+    try {
+      const values = await resolveSensitiveValues(chatId, handles);
+      if (epoch === this.#epoch) this.resolved = values;
+    } catch {}
+  }
+
+  async #openLookup(id: string, epoch: number, anchor: number) {
     try {
       const item = await getLookup(id);
-      if (epoch === this.#epoch) this.lookup.show(item);
+      if (epoch === this.#epoch) this.lookup.show(item, anchor);
       else void deleteLookup(id).catch(() => {});
     } catch (err) {
-      if (epoch === this.#epoch) this.lookup.show({ id, status: 'failed', message: err instanceof Error ? err.message : 'Unable to load this lookup. Start a new lookup and try again.' });
+      if (epoch === this.#epoch) this.lookup.show({ id, status: 'failed', message: err instanceof Error ? err.message : 'Unable to load this lookup. Start a new lookup and try again.' }, anchor);
     }
   }
 }

@@ -1,0 +1,167 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "title",
+            "f1",
+            "f2",
+            "f3",
+            "f4",
+            "f5",
+            "f6",
+            "f7",
+            "submit"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "title",
+          "text": "### Delivery",
+          "variant": "body"
+        },
+        {
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/delivery_type"
+                  }
+                }
+              },
+              "message": "Delivery type is required."
+            }
+          ],
+          "component": "ChoicePicker",
+          "id": "f1",
+          "label": "Delivery type",
+          "options": [
+            {
+              "label": "Collect",
+              "value": "Collect"
+            },
+            {
+              "label": "Speed Post",
+              "value": "Speed Post"
+            }
+          ],
+          "value": {
+            "@path": "/delivery_type"
+          },
+          "variant": "mutuallyExclusive"
+        },
+        {
+          "component": "TextField",
+          "id": "f2",
+          "label": "Collection district",
+          "value": {
+            "@path": "/collection_district"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f3",
+          "label": "Collection DS division",
+          "value": {
+            "@path": "/collection_ds"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f4",
+          "label": "Address",
+          "value": {
+            "@path": "/address_line1"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f5",
+          "label": "City",
+          "value": {
+            "@path": "/city"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f6",
+          "label": "Delivery district",
+          "value": {
+            "@path": "/delivery_district"
+          },
+          "variant": "shortText"
+        },
+        {
+          "component": "TextField",
+          "id": "f7",
+          "label": "Delivery DS division",
+          "value": {
+            "@path": "/delivery_ds"
+          },
+          "variant": "shortText"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "address_line1": {
+                  "@path": "/address_line1"
+                },
+                "city": {
+                  "@path": "/city"
+                },
+                "collection_district": {
+                  "@path": "/collection_district"
+                },
+                "collection_ds": {
+                  "@path": "/collection_ds"
+                },
+                "delivery_district": {
+                  "@path": "/delivery_district"
+                },
+                "delivery_ds": {
+                  "@path": "/delivery_ds"
+                },
+                "delivery_type": {
+                  "@path": "/delivery_type"
+                }
+              },
+              "name": "submit:ebmd_request_certificate"
+            }
+          },
+          "child": "submit_label",
+          "component": "Button",
+          "id": "submit",
+          "variant": "primary"
+        },
+        {
+          "component": "Text",
+          "id": "submit_label",
+          "text": "Submit",
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "address_line1": "",
+        "city": "",
+        "collection_district": "",
+        "collection_ds": "",
+        "delivery_district": "",
+        "delivery_ds": "",
+        "delivery_type": []
+      },
+      "surfaceId": "form_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

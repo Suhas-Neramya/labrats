@@ -14,11 +14,15 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   console.info(`api ${options.method ?? 'GET'} ${path}`);
   try {
     const response = await fetch(path, { ...options, signal });
-    const data = response.status === 204 ? undefined : await response.json();
-    if (!response.ok) throw new APIError(data.error || 'The service is unavailable. Please try again.', response.status);
+    const text = response.status === 204 ? '' : await response.text();
+    let data: any;
+    try { data = text ? JSON.parse(text) : undefined; } catch { data = undefined; }
+    if (!response.ok) throw new APIError(typeof data?.error === 'string' && data.error ? data.error : 'The service is temporarily unavailable. Please try again shortly.', response.status);
+    if (text && data === undefined) throw new APIError('The service sent a reply that could not be read. Please try again.', response.status);
     return data;
   } catch (error) {
     console.error(`api ${options.method ?? 'GET'} ${path} failed`, error);
+    if (error instanceof TypeError) throw new APIError('Could not reach the service. Check your connection and try again.', 0);
     throw error;
   }
 }

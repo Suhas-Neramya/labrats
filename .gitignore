@@ -12,3 +12,9 @@ backend/bin/
 # my-agent-skills: skill trees are restored with `npx my-agent-skills@latest sync -p -y`
 .agents/skills/
 .claude/skills/
+
+# GCP deploy settings
+deploy/config.env
+
+# Local PII models built by `make pii-models`
+models/

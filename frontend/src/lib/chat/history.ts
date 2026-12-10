@@ -1,83 +1,42 @@
 import type { Lookup, Message } from '../api/types.ts';
 import type { A2UIMessage } from '../a2ui/parser.ts';
 import { parseA2UI } from '../a2ui/parser.ts';
+import { maskForTitle } from './titleMask.ts';
 
 export const HISTORY_KEY = 'gov-ai.chats.v1';
 export type SavedChat = { id: string; messages: Message[]; lookup: Lookup | null; a2ui?: A2UIMessage[]; documentIds?: string[]; updatedAt: number };
-export type History = { activeId: string; chats: SavedChat[] };
 
-export function loadHistory(storage: Pick<Storage, 'getItem'>): History | null {
-  const raw = storage.getItem(HISTORY_KEY);
-  if (!raw) return null;
-  const data = JSON.parse(raw);
-  if (!data || typeof data.activeId !== 'string' || !Array.isArray(data.chats)) throw new Error('Invalid saved history');
-  const ids = new Set<string>();
-  for (const chat of data.chats) {
-    if (!chat || typeof chat.id !== 'string' || ids.has(chat.id) || !Number.isFinite(chat.updatedAt) || !Array.isArray(chat.messages) || chat.messages.length % 2 !== 0) throw new Error('Invalid saved chat');
-    ids.add(chat.id);
-    for (const [i, message] of chat.messages.entries()) {
-      if (!message || message.role !== (i % 2 ? 'assistant' : 'user') || typeof message.content !== 'string') throw new Error('Invalid saved message');
-    }
-    if (chat.a2ui !== undefined && !['exam', 'doenets'].includes(parseA2UI(chat.a2ui)?.profile ?? '')) throw new Error('Invalid saved A2UI surface');
-    if (chat.documentIds !== undefined && (!Array.isArray(chat.documentIds) || chat.documentIds.length > 3 || chat.documentIds.some((id: unknown) => typeof id !== 'string' || id.length > 100))) throw new Error('Invalid saved document selection');
-    if (chat.lookup !== null) {
-      const lookup = chat.lookup;
-      if (!lookup || typeof lookup.id !== 'string' || typeof lookup.message !== 'string' || !['loading', 'awaiting_verification', 'complete', 'failed'].includes(lookup.status)) throw new Error('Invalid saved lookup');
-      if (lookup.a2ui !== undefined && (lookup.status !== 'complete' || parseA2UI(lookup.a2ui)?.profile !== 'result')) throw new Error('Invalid saved result surface');
-      if (lookup.verification && (lookup.verification.type !== 'hcaptcha' || typeof lookup.verification.siteKey !== 'string')) throw new Error('Invalid saved verification');
-      if (lookup.result && (typeof lookup.result.exam !== 'string' || typeof lookup.result.year !== 'string' || !Array.isArray(lookup.result.subjects) || lookup.result.subjects.some((item: { subject: unknown; grade: unknown }) => !item || typeof item.subject !== 'string' || typeof item.grade !== 'string') || (lookup.result.candidateName !== undefined && typeof lookup.result.candidateName !== 'string') || (lookup.result.details !== undefined && typeof lookup.result.details !== 'string'))) throw new Error('Invalid saved result');
-    }
-  }
-  return data as History;
+/** The open form as it may be saved with a chat. Only the fixed exam and DoENETS surfaces are kept; a form generated from a tool schema is not, because it names protected fields. */
+export function savableSurface(form: A2UIMessage[]): A2UIMessage[] | undefined {
+  return form.length && ['exam', 'doenets'].includes(parseA2UI(form)?.profile ?? '') ? form : undefined;
 }
 
-export function restoreHistory(storage: Pick<Storage, 'getItem' | 'setItem'>): History | null {
-  const raw = storage.getItem(HISTORY_KEY);
-  if (!raw) return null;
-  try {
-    return loadHistory({ getItem: () => raw });
-  } catch {
-    // Keep the original bytes recoverable before returning any salvaged data.
-    storage.setItem(`${HISTORY_KEY}.recovery.${crypto.randomUUID()}`, raw);
-  }
+const ACTIVE_KEY = 'gov-ai.active-chat';
+type Keyed = Pick<Storage, 'length' | 'key' | 'removeItem'>;
 
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    data = null;
+/** Deletes chat text an earlier version cached in this browser. Chats now live only on the server. */
+export function purgeStoredChats(storage: Keyed) {
+  const stale: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key === HISTORY_KEY || key?.startsWith(`${HISTORY_KEY}.`)) stale.push(key);
   }
-  const source = data && typeof data === 'object' ? data as { activeId?: unknown; chats?: unknown } : null;
-  const activeId = typeof source?.activeId === 'string' ? source.activeId : crypto.randomUUID();
-  if (!source || !Array.isArray(source.chats)) return { activeId, chats: [] };
-
-  const chats: SavedChat[] = [];
-  const ids = new Set<string>();
-  for (const value of source.chats) {
-    if (!value || typeof value !== 'object') continue;
-    const candidate = { ...(value as Record<string, unknown>) };
-    if (candidate.a2ui !== undefined && !['exam', 'doenets'].includes(parseA2UI(candidate.a2ui)?.profile ?? '')) delete candidate.a2ui;
-    try {
-      const restored = loadHistory({ getItem: () => JSON.stringify({ activeId, chats: [candidate] }) });
-      const chat = restored?.chats[0];
-      if (chat && !ids.has(chat.id)) {
-        ids.add(chat.id);
-        chats.push(chat);
-      }
-    } catch {
-      // A malformed chat should not prevent recovering its valid siblings.
-    }
-  }
-  return { activeId, chats };
+  for (const key of stale) storage.removeItem(key);
 }
 
-export function saveHistory(storage: Pick<Storage, 'setItem'>, history: History) {
-  // Only conversation and lookup state are persisted; challenge images stay in memory.
-  storage.setItem(HISTORY_KEY, JSON.stringify(history));
+/** Only the id of the open chat is kept in the browser; it holds no message text. */
+export function loadActiveChatId(storage: Pick<Storage, 'getItem'>): string | null {
+  const id = storage.getItem(ACTIVE_KEY);
+  return id && /^[A-Za-z0-9_-]{1,80}$/.test(id) ? id : null;
+}
+
+export function saveActiveChatId(storage: Pick<Storage, 'setItem'>, id: string) {
+  storage.setItem(ACTIVE_KEY, id);
 }
 
 export function chatTitle(chat: SavedChat) {
-  return chat.messages[0]?.content.slice(0, 160) || 'Examination lookup';
+  // Masked before it is cut, so a value split by the limit cannot leave a readable prefix.
+  return maskForTitle(chat.messages[0]?.content ?? '').slice(0, 160) || 'Examination lookup';
 }
 
 export function mergeChats(local: SavedChat[], remote: SavedChat[]): SavedChat[] {

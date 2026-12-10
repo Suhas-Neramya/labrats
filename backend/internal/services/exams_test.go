@@ -2,6 +2,7 @@ package services
 
 import (
 	"encoding/json"
+	"gov-ai/backend/internal/a2ui"
 	"gov-ai/backend/internal/testfixtures"
 	"net/http"
 	"net/http/httptest"
@@ -25,24 +26,6 @@ func TestExamGuides(t *testing.T) {
 	}
 }
 
-func TestCatalogAndPlanKeepUnconnectedServicesHonest(t *testing.T) {
-	if len(Catalog()) != 4 {
-		t.Fatalf("catalog size=%d", len(Catalog()))
-	}
-	for _, id := range []string{"ird", "police", "registrar"} {
-		p, err := Plan(id, "check status")
-		if err != nil || p.Connected || len(p.Steps) == 0 {
-			t.Fatalf("plan for %s: %+v %v", id, p, err)
-		}
-	}
-	if _, err := Plan("not-a-service", "pay tax"); err == nil {
-		t.Fatal("unknown service accepted")
-	}
-	if _, err := Plan("ird", " "); err == nil {
-		t.Fatal("empty task accepted")
-	}
-}
-
 func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 	mux := http.NewServeMux()
 	Register(mux, testfixtures.ExamOptionsClient())
@@ -56,7 +39,7 @@ func TestServiceFormOnlyReturnsTrustedExamForm(t *testing.T) {
 		RequiredFields []string          `json:"requiredFields"`
 		MissingFields  []string          `json:"missingFields"`
 	}
-	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || len(response.A2UI) != 3 {
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil || len(response.A2UI) != 1 {
 		t.Fatalf("invalid a2ui response: %s %v", w.Body, err)
 	}
 	if !equalStrings(response.RequiredFields, []string{"exam", "year", "indexNumber"}) || !equalStrings(response.MissingFields, []string{"exam", "year", "indexNumber"}) {
@@ -116,6 +99,19 @@ func TestPrepareExamLookupValidatesPublicContext(t *testing.T) {
 	}
 }
 
+func TestPrepareExamLookupBoundsTheYearItEchoesInItsNotice(t *testing.T) {
+	options, err := testfixtures.ExamOptionsClient().Fetch(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, year := range []string{strings.Repeat("9", 3900), strings.Repeat("\x00", 1000), strings.Repeat("é", 2000)} {
+		form, err := PrepareExamLookup("al", year, options)
+		if err != nil || form.A2UI == nil || form.Notice == "" || len(form.Notice) > 600 {
+			t.Fatalf("oversized year was not handled: notice=%d err=%v", len(form.Notice), err)
+		}
+	}
+}
+
 func equalStrings(a, b []string) bool {
 	if len(a) != len(b) {
 		return false
@@ -126,4 +122,51 @@ func equalStrings(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+func TestServiceFormUpdatesAnExistingSurface(t *testing.T) {
+	mux := http.NewServeMux()
+	Register(mux, testfixtures.ExamOptionsClient())
+	const id = "exam_lookup_0123456789abcdef01234567"
+	post := func(body string) (int, []json.RawMessage) {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/services/exams/form", strings.NewReader(body)))
+		var response struct {
+			A2UI []json.RawMessage `json:"a2ui"`
+		}
+		_ = json.Unmarshal(w.Body.Bytes(), &response)
+		return w.Code, response.A2UI
+	}
+	kinds := func(messages []json.RawMessage) []string {
+		var out []string
+		for _, raw := range messages {
+			var m map[string]json.RawMessage
+			_ = json.Unmarshal(raw, &m)
+			for k, v := range m {
+				if k != "version" {
+					out = append(out, k)
+					if k != "createSurface" && !strings.Contains(string(v), `"surfaceId":"`+id+`"`) {
+						t.Fatalf("%s targets another surface: %s", k, v)
+					}
+				}
+			}
+		}
+		return out
+	}
+	code, messages := post(`{"exam":"ol","surfaceId":"` + id + `"}`)
+	if code != 200 || !equalStrings(kinds(messages), []string{"updateComponents", "updateDataModel", "updateDataModel"}) || a2ui.Validate(messages) != nil {
+		t.Fatalf("update response: %d %s", code, messages)
+	}
+	code, messages = post(`{"exam":"ol"}`)
+	if code != 200 || !equalStrings(kinds(messages), []string{"createSurface"}) {
+		t.Fatalf("create response: %d %s", code, messages)
+	}
+	if code, _ = post(`{"exam":"ol","surfaceId":"nope"}`); code != 400 {
+		t.Fatalf("bad surface id status=%d", code)
+	}
+	code, messages = post(`{"exam":"ol","year":"1999","surfaceId":"` + id + `"}`)
+	joined := string(messages[0]) + string(messages[2])
+	if code != 200 || !strings.Contains(string(messages[2]), `"path":"/year"`) && strings.Contains(string(messages[2]), `"value":[]}`) || !strings.Contains(joined, "Requested year") {
+		t.Fatalf("unoffered year: %d %s", code, joined)
+	}
 }

@@ -1,24 +1,28 @@
 # Backend guide
 
-Go 1.26, standard `net/http`, SQLite (pure Go, no CGO), Google ADK, MCP Go SDK.
+Go 1.26, standard `net/http`, Postgres (pgx), Google ADK, MCP Go SDK.
 
 | Package | Owns |
 | --- | --- |
 | `cmd/server` | Routes, limits, lookup ownership, wiring |
 | `internal/chat` | Agent, instruction, document extraction |
-| `internal/mcpserver` | MCP tools, shared by external clients and the built-in agent |
-| `internal/services` | Agency catalog, exam guide and form preparation |
-| `internal/doenets` | Public Department content and the file relay |
+| `internal/mcpserver` | GOVAIMCP: registers the registry's tools for external clients and the built-in agent |
+| `internal/connectors` | Connector registry, guidance-only inventory, core tools, catalog routes; `all.go` lists connectors |
+| `internal/connectors/contract` | Contract 1 types: Connector, Agency, Service, Tool |
+| `internal/connectors/doenets` | DoENETS connector (reference): public Department content, the file relay, exam tools |
+| `internal/services` | Exam guide and form preparation |
 | `internal/examoptions` | Official exam and year choices |
-| `internal/lookups` | Candidate lookups: native hCaptcha flow or browser worker |
-| `internal/a2ui` | Server-built form and result surfaces |
+| `internal/jobs` | Contract 2: jobs, human steps, the jobs HTTP API |
+| `internal/lookups` | DoENETS candidate lookup job flows: native hCaptcha or browser worker |
+| `internal/a2ui` | A2UI v1.0 builder and validator; the exam form, service browser and result surfaces |
 | `internal/documents` | Document upload and extraction routes |
-| `internal/storage` | Sessions, chats, documents, credential vault |
+| `internal/storage` | Postgres tables (one file and one migration each, applied on startup; add new ones to `migrate.go`), document `BlobStore` (local files in dev, Cloud Storage when `GCS_BUCKET` is set; `VAULT_KEY` replaces the key file), credential vault |
+| `internal/masking` | Placeholder store and masking: layer 1 Go rules (`rules.go`), layer 2 local gate and extractor (`local.go`, `sidecar.go` calls `pii-sidecar/`, see [docs/pii-models.md](../docs/pii-models.md)) |
 | `internal/cache` | Bounded TTL cache |
 
-## Chat behaviour is frozen
+## Changing chat behaviour
 
-Do not change the system prompt (`chat/instructions.go`), language instructions, conversation history, agent tool names, descriptions, limits or results without the maintainers' explicit request. This includes changes meant only to save tokens.
+The system prompt (`chat/instructions.go`), language instructions, conversation history, agent tool names, descriptions, limits and results may change when the chat tests pass and one teammate reviews the PR. Say in the PR what the model now sees differently.
 
 ## Caching
 
@@ -26,9 +30,4 @@ Cache only successful public upstream responses: one minute for exam options, fi
 
 ## Adding an agency
 
-1. Confirm an official, permitted data source and record it in `docs/agencies.md`.
-2. Create `internal/<agency>` modelled on `internal/doenets`: fixed hosts, body cap, timeout, redirect check, cache.
-3. Register HTTP routes in `cmd/server` and MCP tools in `mcpserver`. MCP tools also reach the built-in agent, so get the maintainers' agreement first.
-4. Add it to `services.Catalog()`, with `Connected: true` once the adapter works.
-5. Add WebMCP tools in `frontend/src/lib/webmcp/` calling the same HTTP routes.
-6. Add fixture tests, including malformed, oversized, redirected and unavailable upstreams.
+Follow [internal/connectors/README.md](internal/connectors/README.md). Connector tools reach the built-in agent, so the chat tests must pass and a teammate must review the PR.

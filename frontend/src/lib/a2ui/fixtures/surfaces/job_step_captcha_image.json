@@ -1,0 +1,22 @@
+{
+  "id": "job_fixture",
+  "serviceId": "sample",
+  "status": "needs_input",
+  "pending": {
+    "kind": "captcha_image",
+    "prompt": {
+      "en": "Sample prompt for captcha_image"
+    },
+    "imageUrl": "/api/jobs/job_fixture/step/image",
+    "expiresAt": "2026-01-02T03:04:05Z"
+  },
+  "progress": [
+    {
+      "en": "Waiting for you"
+    }
+  ],
+  "summary": "waiting",
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

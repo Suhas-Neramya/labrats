@@ -1,0 +1,143 @@
+{
+  "id": "job_fixture",
+  "serviceId": "exams",
+  "status": "done",
+  "progress": [
+    {
+      "en": "Results received"
+    }
+  ],
+  "summary": "Results received. They are shown only to the user in the app, not to you.",
+  "surface": [
+    {
+      "createSurface": {
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "components": [
+          {
+            "children": [
+              "card"
+            ],
+            "component": "Column",
+            "id": "root"
+          },
+          {
+            "child": "body",
+            "component": "Card",
+            "id": "card"
+          },
+          {
+            "align": "start",
+            "children": [
+              "title",
+              "who",
+              "rule",
+              "subjects",
+              "note"
+            ],
+            "component": "Column",
+            "id": "body"
+          },
+          {
+            "component": "Text",
+            "id": "title",
+            "text": "### Your results",
+            "variant": "body"
+          },
+          {
+            "children": [
+              "exam",
+              "year"
+            ],
+            "component": "Row",
+            "id": "who",
+            "justify": "spaceBetween"
+          },
+          {
+            "component": "Text",
+            "id": "exam",
+            "text": {
+              "@path": "/result/exam"
+            },
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "year",
+            "text": {
+              "@path": "/result/year"
+            },
+            "variant": "caption"
+          },
+          {
+            "component": "Divider",
+            "id": "rule"
+          },
+          {
+            "children": {
+              "componentId": "line",
+              "path": "/result/subjects"
+            },
+            "component": "List",
+            "id": "subjects"
+          },
+          {
+            "children": [
+              "subject",
+              "grade"
+            ],
+            "component": "Row",
+            "id": "line",
+            "justify": "spaceBetween"
+          },
+          {
+            "component": "Text",
+            "id": "subject",
+            "text": {
+              "@path": "subject"
+            },
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "grade",
+            "text": {
+              "@path": "grade"
+            },
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "note",
+            "text": {
+              "@path": "/result/details"
+            },
+            "variant": "caption"
+          }
+        ],
+        "dataModel": {
+          "result": {
+            "details": "Z-score 1.2",
+            "exam": "G.C.E. Advanced Level",
+            "name": "Sample Candidate",
+            "subjects": [
+              {
+                "grade": "A",
+                "subject": "Physics"
+              },
+              {
+                "grade": "B",
+                "subject": "Chemistry"
+              }
+            ],
+            "year": "2025"
+          }
+        },
+        "surfaceId": "exam_result_0123456789abcdef01234567"
+      },
+      "version": "1.0"
+    }
+  ],
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

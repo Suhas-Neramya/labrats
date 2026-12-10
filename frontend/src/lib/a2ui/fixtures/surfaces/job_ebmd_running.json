@@ -1,0 +1,14 @@
+{
+  "id": "job_fixture",
+  "serviceId": "ebmd-certificate-copy",
+  "status": "running",
+  "progress": [
+    {
+      "en": "Sending the PIN"
+    }
+  ],
+  "summary": "The request is running on the official portal.",
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:05Z",
+  "expiresAt": "2026-01-02T03:04:05Z"
+}

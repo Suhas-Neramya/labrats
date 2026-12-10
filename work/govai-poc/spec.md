@@ -108,13 +108,15 @@ type Connector interface {
 
 type Service struct {
     ID, AgencyID   string
-    Title          I18n             // en/si/ta
+    Title, Summary I18n             // en/si/ta
+    Category       string           // one of the fixed discovery categories
     Kind           ServiceKind      // info | lookup | application | booking | status
     Connected      bool             // false = guidance + official link only
     Inputs         []InputSpec      // what the user must provide
     HumanSteps     []HumanStepKind  // captcha_image | captcha_click | otp | confirm | payment_handoff | upload
     Steps          []I18n           // plan shown by plan_service_task
     OfficialURL    string
+    Keywords       []string         // words people use; discovery matches them
 }
 
 type Tool struct {
@@ -122,7 +124,16 @@ type Tool struct {
     InputSchema       *jsonschema.Schema  // drives the generated form (Contract 4)
     Handler           func(ctx context.Context, in map[string]any) (Result, error)
 }
+
+type Result struct{ Data any }  // what the agent sees; never private results
+
+// Optional: a connector with trusted forms; get_service_form calls it.
+type FormProvider interface {
+    ServiceForm(ctx context.Context, serviceID string, in map[string]any) (Result, error)
+}
 ```
+
+As built in T02: the types live in `backend/internal/connectors/contract`, and `contract.NewTool` infers a tool's schema from a Go input struct. A connector's service replaces the guidance-only inventory entry with the same ID, so connectors use the IDs in `backend/internal/connectors/inventory.go`.
 
 - The registry holds every connector. GOVAIMCP registers their tools at startup, plus four core tools:
   - `discover_government_services` (filter by need, category, language)
@@ -164,6 +175,10 @@ type HumanStep struct {
 - Jobs are stored in Postgres, not in process memory, so they survive restarts and work across replicas. Today's in-memory maps go away.
 - Every submit to a portal needs a `confirm` step first, unless the connector is read-only.
 
+As built in T03: the types and `jobs.Manager` live in `backend/internal/jobs`. A connector registers a `jobs.Flow` per service (Start, Answer, Refresh, Image, Cancel); the flow keeps its private inputs in an opaque state blob that storage encrypts. `HumanStep` also has `Widget` for challenges the UI renders itself (hCaptcha). The agent-facing tool is the core tool `get_job_status`. The jobs API is `POST /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/step`, `GET /api/jobs/{id}/step/image` and `DELETE /api/jobs/{id}`.
+
+Contract 2 note (T23, Suhas, 2026-12-09): a job may end at "submitted, awaiting officer approval" when the agency sends the payment link later by SMS. The job's summary says so, the result card links the official payment page as guidance, and the job has no `payment_handoff` step; `payment_handoff` stays for flows where the portal shows a payment link on screen. A pending step is stored unencrypted, so a `confirm` prompt carries a masked read-back (no names, last four characters of NIC and phone) and never the portal's own summary. A connector that makes a portal send an SMS (eBMD Send PIN) starts only from a submitted form (`a2ui.FromForm`), never from the agent, and rate-limits per owner and per phone. Tool calls the built-in agent makes carry the owner and chat in their context (`masking.ScopeFrom`); outside `/mcp` clients carry none.
+
 ### Contract 3: Masking
 
 ```go
@@ -177,17 +192,25 @@ type Value struct{ Kind PIIKind; Text string; OwnerID, ChatID string }
 ```
 
 - **Detection, layer 1**: Go rules for NIC (old 9 digits + V/X and new 12 digits, with date-of-birth and day-of-year checks), phone (Sri Lankan formats), passport, exam index (with context), vehicle number, TIN and bank account (with context). It also links an NIC in its old and new forms to one placeholder.
-- **Detection, layer 2**: an isolated, stateless Gemini Flash-Lite call that first classifies (does this contain sensitive data?) and then extracts names, addresses, dates of birth and anything layer 1 missed. Accepted trade-off: that call sees the raw text, but it keeps no history, and the main agent's context never holds the value.
+- **Detection, layer 2**: local models, run in an internal-only sidecar container. A binary gate (our fine-tuned XLM-R, int8 ONNX; score at or above 0.05 means "may hold personal data", tuned for at least 99% recall) decides per text whether to run the extractor (`Ramosh99/mixcode_pii_detector_v3`, XLM-R, fp32 ONNX), which finds names, addresses, dates and other personal values. The models see the raw text, and nothing outside the deployment does: no text goes to an LLM for detection. Layer 1 runs on every message regardless of the gate. The two sets of spans are unioned, and layer 1's type wins for IDs (the extractor often mislabels them). Year labels such as `2025(2026)` and existing placeholders are never masked. Long texts (documents) are split into overlapping token windows.
 - **Placeholders**: `⟦pii:<kind>:<random 128-bit id>⟧`. They are random, not hashes, so they can't be reversed. The same value in the same chat reuses its placeholder. Mappings are stored encrypted (AES-GCM, like the vault), scoped to the owner and chat.
 - **Capability handles**: placeholders and vault handles are unguessable. GOVAIMCP can unmask from the handle alone, so the MCP transport doesn't need to carry who the user is. The HTTP endpoints that show values to a user still check the owner.
 - **Where masking applies**: every user message before the runner, every document's extracted text before it enters the context, and saved chats (only placeholders are stored).
 - **Rehydration**: the GOVAIMCP dispatcher calls `UnmaskArgs` before every connector handler. `show_sensitive_value` returns an A2UI surface with a protected binding; the frontend fetches the value from the backend for the owner, so it never passes through the model.
-- **Failing closed**: if either detection layer fails, the message is refused with a retry prompt. Nothing unmasked is ever sent.
+- **Failing closed**: if either detection layer fails (models not loaded, not ready, timed out, or an answer the backend cannot read), the message is refused with "Privacy check is unavailable" and a retry prompt. Nothing unmasked is ever sent. Only an explicit `PII_MODELS=off` (local development) runs layer 1 alone.
 
 ### Contract 4: A2UI forms
 
 - Both sides move to A2UI v1.0: `createSurface`, `@path` bindings, `@checks` validation, the Basic catalog.
-- **Backend**: a Go builder and validator. `FormFromTool(tool, prefill, lang)` turns a tool's JSON Schema into a v1.0 form. The model never writes raw A2UI; it only picks a tool and sends prefill values, which are already masked.
+- **Live surfaces**: a surface is created once and then changed in place with `updateComponents`, `updateDataModel` and `deleteSurface` on the same `surfaceId`. The backend answers a field change for a surface the client names (for example a new examination: year list, index rule and hint) with updates for that surface, not a new form. The client drops updates that do not come from the trusted tool-result path or that name a surface it does not hold.
+- **Backend**: a Go builder and validator. `FormFromTool(tool, prefill, lang)` turns a tool's JSON Schema into a v1.0 form. **Forms**: the model never writes raw A2UI; it only picks a tool and sends prefill values, which are already masked.
+- **Agent-composed result layouts** (changed 2026-12-09, replaces "the model never writes A2UI" for result cards only): the agent may design the layout of a private result card by calling `compose_surface` with a component tree. Rules:
+  - The agent learns only the shape of the result from `describe_result_schema` (paths, types, meanings), never a value. It composes before the lookup exists, so no private value can reach it.
+  - The tree is a flat list rooted at a Column `root`, using only Column, Row, Card, List, Divider and Text. At most 60 components and depth 8. Values appear only as `@path` bindings to the schema's paths; list items are bound with a `List` template over `/result/subjects` and the relative paths `subject` and `grade`. Literal text is limited to labels (60 bytes, no long digit runs) and must not repeat a result value. No buttons, actions, images or function calls.
+  - The server validates the tree, keeps it for the owner's next lookup, and binds the verified result into the data model when the lookup completes (`createSurface` with `dataModel.result`). The tree never reaches the browser unbound, and the values never reach the model.
+  - Fail closed: an invalid tree, a bind failure or no composition falls back to the built-in result layout. A result card always stays under its own message; a new result never replaces an earlier one.
+  - The frontend policy layer accepts the same components, paths and data shape for result surfaces only, from the trusted lookup path. Result surfaces are static: updates to their data model are refused.
+  - Applies to the exam result first. Other results add their own schema; forms are unchanged.
 - **Field types**: schema keywords map to components and checks (string/enum/pattern/format/minLength → TextField, ChoicePicker or checks).
 - **Protected fields**: the schema extension `x-govai-protected: "secret" | "sensitive"` turns a field into a **ProtectedField**.
   - Secret values (passwords) go to the vault.

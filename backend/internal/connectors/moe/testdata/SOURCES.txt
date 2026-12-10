@@ -1,0 +1,8 @@
+Saved once from the live Ministry of Education site on 2026-12-09 (about 12:15 UTC)
+with curl plain GETs and a desktop browser User-Agent. https://moe.gov.lk/robots.txt
+only disallows /wp-admin/. Base: https://moe.gov.lk/en/wp-json/wp/v2
+
+list.json    /circulars?per_page=5&_fields=<fields in moe.go>            (X-WP-Total: 626)
+search.json  same with &search=grade%201                                 (X-WP-Total: 35)
+empty.json   same with &search=zzqxqzz                                   (X-WP-Total: 0)
+media.json   /media?include=<attachment ids of list and search>&per_page=100&_fields=id,source_url,mime_type

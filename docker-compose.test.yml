@@ -1,0 +1,44 @@
+# Backend tests against a real Postgres: `make test-backend`.
+name: govai-test
+
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_PASSWORD: govai
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  fake-gcs:
+    image: fsouza/fake-gcs-server:1.52.2
+    command: ["-scheme", "http", "-port", "4443", "-backend", "memory"]
+
+  backend-test:
+    image: golang:1.26.10-alpine
+    working_dir: /src
+    volumes:
+      - ./backend:/src
+      # The chat tests read the synthetic PII benchmark set, at ../../../tools/pii-bench/data from internal/chat.
+      - ./tools/pii-bench/data:/tools/pii-bench/data:ro
+      # The fixture tests compare against the frontend's A2UI fixtures (generated forms and surfaces), at ../../../frontend from the package.
+      - ./frontend/src/lib/a2ui/fixtures:/frontend/src/lib/a2ui/fixtures:ro
+      - gomod:/go/pkg/mod
+      - gocache:/root/.cache/go-build
+    environment:
+      TEST_DATABASE_URL: postgres://postgres:govai@postgres:5432/postgres?sslmode=disable
+      STORAGE_EMULATOR_HOST: fake-gcs:4443
+    depends_on:
+      fake-gcs:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    command: sh -c 'go test ./... && go vet ./...'
+
+volumes:
+  gomod:
+  gocache:

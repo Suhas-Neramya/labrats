@@ -1,0 +1,37 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "children": [
+            "label",
+            "value"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "component": "Text",
+          "id": "label",
+          "text": "Your student ID",
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "value",
+          "text": {
+            "@path": "/value"
+          },
+          "variant": "body"
+        }
+      ],
+      "dataModel": {
+        "handle": "⟦pii:student_id:0123456789abcdef0123456789abcdef⟧",
+        "value": ""
+      },
+      "surfaceId": "sensitive_value_0123456789abcdef01234567"
+    },
+    "version": "1.0"
+  }
+]

@@ -53,3 +53,17 @@ test('Doenets helpers preserve backend errors', async () => {
     await assert.rejects(readDoenetsContent('missing'), (error: unknown) => error instanceof APIError && error.status === 404 && error.message === 'Unknown section.');
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('a plain-text or network failure becomes a readable error, never a JSON parse message', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const [reply, status] of [['session unavailable', 500], ['<html>bad gateway</html>', 502]] as const) {
+      globalThis.fetch = async (input) => input === '/api/health' ? new Response('{}') : new Response(reply, { status });
+      await assert.rejects(api('/api/chat'), error => error instanceof APIError && error.status === status && error.message === 'The service is temporarily unavailable. Please try again shortly.');
+    }
+    globalThis.fetch = async (input) => input === '/api/health' ? new Response('{}') : new Response('not json', { status: 200 });
+    await assert.rejects(api('/api/x'), error => error instanceof APIError && /could not be read/.test(error.message));
+    globalThis.fetch = async (input) => { if (input === '/api/health') return new Response('{}'); throw new TypeError('Failed to fetch'); };
+    await assert.rejects(api('/api/x'), error => error instanceof APIError && /Could not reach/.test(error.message));
+  } finally { globalThis.fetch = originalFetch; }
+});
