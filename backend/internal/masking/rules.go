@@ -5,7 +5,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // PIIKind names the sort of value a placeholder stands for.
@@ -43,7 +42,6 @@ const (
 
 var (
 	nicOld       = regexp.MustCompile(`\b\d{9}[VvXx]\b`)
-	nicNew       = regexp.MustCompile(`\b\d{12}\b`)
 	nicLookalike = regexp.MustCompile(`\b(?:\d{9}[VvXx]|\d{12,13})\b`)
 	phone        = regexp.MustCompile(`(?:\+\s?94|\b0094|\b0)[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{4}\b`)
 	passport     = regexp.MustCompile(`\b[A-Za-z]\d{7}\b`)
@@ -94,12 +92,6 @@ func Detect(text string) []Match {
 			add(Match{loc[0], loc[1], KindNIC, key})
 		}
 	}
-	thisYear := time.Now().Year()
-	for _, loc := range nicNew.FindAllStringIndex(text, -1) {
-		if validNIC(text[loc[0]:loc[1]], thisYear) {
-			add(Match{loc[0], loc[1], KindNIC, text[loc[0]:loc[1]]})
-		}
-	}
 	for _, loc := range phone.FindAllStringIndex(text, -1) {
 		if key, ok := phoneKey(text[loc[0]:loc[1]]); ok {
 			add(Match{loc[0], loc[1], KindPhone, key})
@@ -120,12 +112,6 @@ func Detect(text string) []Match {
 	}
 	sort.Slice(found, func(i, j int) bool { return found[i].Start < found[j].Start })
 	return found
-}
-
-// validNIC checks a 12-digit NIC: year, then a day of year (women add 500).
-func validNIC(s string, thisYear int) bool {
-	year := atoi(s[:4])
-	return year >= 1900 && year <= thisYear && validDay(year, atoi(s[4:7]))
 }
 
 func validDay(year, day int) bool {

@@ -560,6 +560,7 @@ func TestShowSensitiveValueReachesTheUserNotTheModel(t *testing.T) {
 	}
 }
 
+// The 13-digit shape failed before the fix (layer 1 skipped it); the valid shapes guard against regressions.
 func TestWhatWasMyNICShowsTheSurfaceForEveryNICShape(t *testing.T) {
 	for _, nic := range []string{"912345678V", "200012345678", "1220934811234"} {
 		t.Run(nic, func(t *testing.T) {
