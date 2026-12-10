@@ -108,3 +108,13 @@ for (const name of list('surfaces', 'job_')) {
     }
   });
 }
+
+// A kind the UI does not know, or a captcha without a widget, still shows what the job asks.
+for (const [label, pending] of [['an unknown kind', { kind: 'selfie', prompt: { en: 'Hold your ID next to your face.' } }], ['a click captcha without a widget', { kind: 'captcha_click', prompt: { en: 'Complete the check.' } }]] as const) {
+  test(`a job waiting on ${label} shows its prompt`, () => {
+    const job = { ...(read('surfaces', 'job_step_upload.json') as Job), pending: { ...pending, expiresAt: '2026-01-02T03:04:05Z' } };
+    const card = cardText(job);
+    assert.ok(card.includes(pending.prompt.en), `the card does not show "${pending.prompt.en}"`);
+    assert.ok(!card.includes('Loading the verification challenge'));
+  });
+}

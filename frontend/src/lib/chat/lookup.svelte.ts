@@ -171,6 +171,9 @@ export class LookupController {
         this.current = { ...this.current!, status: 'failed', message: message(err, 'Unable to check lookup status.') };
         this.#host.changed();
       }
+    } finally {
+      // A poll that stopped at a human step must let the next answer start another.
+      if (this.#pollEpoch === epoch) this.#pollEpoch = 0;
     }
   }
 }

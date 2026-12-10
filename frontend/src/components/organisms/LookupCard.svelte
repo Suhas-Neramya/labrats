@@ -43,7 +43,7 @@
         <button disabled={lookup.busy} onclick={() => void lookup.interact({ type: 'confirm', confirm: true })}>{t('Confirm and submit')}</button>
         <button class="secondary-button" disabled={lookup.busy} onclick={() => void lookup.interact({ type: 'confirm', confirm: false })}>{t('Do not submit')}</button>
       </div>
-    {:else if item.step?.kind === 'payment_handoff' || item.step?.kind === 'upload'}
+    {:else if item.step}
       <div class="step-form">
         <p class="step-summary">{item.step.prompt}</p>
         {#if officialLink(item.step.url)}<p><a href={officialLink(item.step.url)} target="_blank" rel="noopener noreferrer">{officialLink(item.step.url)}</a></p>{/if}
