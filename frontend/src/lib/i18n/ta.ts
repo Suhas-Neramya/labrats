@@ -18,6 +18,8 @@ export default {
   "How can I check A/L results?": "A/L முடிவுகளை எப்படிச் சரிபார்ப்பது?",
   "What do I need to look up O/L results?": "O/L முடிவுகளைப் பார்க்க என்ன தேவை?",
   "Check Grade 5 Scholarship results": "தரம் 5 புலமைப்பரிசில் முடிவுகளைச் சரிபார்க்கவும்",
+  "I need a copy of my birth certificate": "என் பிறப்புச் சான்றிதழின் நகல் எனக்குத் தேவை",
+  "Find my Grama Niladhari officer": "என் கிராம உத்தியோகத்தரைக் கண்டறிக",
   "Conversation": "உரையாடல்",
   "Hidden value": "மறைக்கப்பட்ட மதிப்பு",
   "You": "நீங்கள்",

@@ -14,6 +14,8 @@
     document: '<path d="M8 3h8l4 4v14H4V3h4Zm6 0v6h6M8 13h8M8 17h5" />',
     search: '<circle cx="11" cy="10" r="6" /><path d="m16 15 5 5M8 10h6M11 7v6" />',
     graduation: '<path d="m3 9 9-5 9 5-9 5-9-5Zm4 3v5c3 3 7 3 10 0v-5M21 9v8" />',
+    certificate: '<rect x="3" y="4" width="18" height="13" rx="2" /><path d="M7 9h10M7 12h6m1 5 1 4 2-1.5 2 1.5 1-4" />',
+    pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11Z" /><circle cx="12" cy="10" r="2.5" />',
     send: '<path d="m5 12 7-7 7 7M12 5v15" />',
   } as const;
   export type IconName = keyof typeof paths;
